@@ -4,20 +4,20 @@ Foundation preview for a bilingual Myanmar gold shop POS and pawn system. **It i
 
 ## Files
 
-| File                     | Purpose                                                                  |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `AGENTS.md`              | Standing instructions for coding agents                                  |
-| `TASKS.md`               | Phased work and unresolved owner decisions                               |
-| `docs/architecture.md`   | Platforms, offline design, data flow                                     |
-| `docs/features.md`       | Feature scope and acceptance criteria                                    |
-| `docs/business-rules.md` | Calculation and workflow rules; missing rules marked TBD                 |
-| `docs/database.md`       | Proposed entities, invariants, migrations                                |
-| `docs/localization.md`   | Burmese/English UI and printing                                          |
-| `docs/security.md`       | Staff access, approvals, audit, backup                                   |
-| `docs/open-questions.md` | Owner decisions blocking live workflows                                  |
-| `src/app/`               | Responsive navigation and unfinished pages                               |
-| `src/core/`              | Exact MMK helpers and typed domain foundations                           |
-| `src/services/`          | Interfaces for security, local persistence, devices, printing and backup |
+| File                     | Purpose                                                        |
+| ------------------------ | -------------------------------------------------------------- |
+| `AGENTS.md`              | Standing instructions for coding agents                        |
+| `TASKS.md`               | Phased work and unresolved owner decisions                     |
+| `docs/architecture.md`   | Platforms, offline design, data flow                           |
+| `docs/features.md`       | Feature scope and acceptance criteria                          |
+| `docs/business-rules.md` | Calculation and workflow rules; missing rules marked TBD       |
+| `docs/database.md`       | Proposed entities, invariants, migrations                      |
+| `docs/localization.md`   | Burmese/English UI and printing                                |
+| `docs/security.md`       | Staff access, approvals, audit, backup                         |
+| `docs/open-questions.md` | Owner decisions blocking live workflows                        |
+| `src/app/`               | Responsive navigation and unfinished pages                     |
+| `src/core/`              | Exact money/weight helpers, typed records and ownership checks |
+| `src/services/`          | Query and command ports; no live adapters                      |
 
 ## Run the foundation preview
 
@@ -28,13 +28,13 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Use the language selector to switch between English and Burmese. Every business route is a labelled placeholder. The selector stores a preview-only preference in browser storage; per-user preferences require the later authenticated user store.
+Open the local URL printed by Vite. Use the language selector to switch between English and Burmese. Dashboard and Pawn are non-operational overviews; Inventory, Customers, and Suppliers show read-only list/detail layouts with no connected records. Other business routes remain labelled placeholders. The selector stores a preview-only preference in browser storage; per-user preferences require the later authenticated user store.
 
-Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run format:check`, and `npm run build`.
+Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run format:check`, `npm run build`, and `npm audit`.
 
 ## Intended implementation
 
-Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. No Electron, SQLite, sync, authentication, or printing implementation exists yet.
+Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. No Electron, SQLite, sync, authentication, printer driver, or financial command service exists yet. Exact helpers do not define shop rounding, pricing, conversion, or pawn policy.
 
 ## Before processing real transactions
 

@@ -2,7 +2,7 @@
 
 **TBD means blocked for real calculations.** Example figures in a planning discussion are illustrative, not a tariff, conversion standard, or contract term. The shop owner should supply signed-off worked examples for each case, including exact expected receipt amounts.
 
-The unresolved decisions are tracked in `open-questions.md`. The current TypeScript models are data shapes only; they do not approve a conversion, price, charge, or rounding rule.
+The unresolved decisions are tracked in `open-questions.md`. The current TypeScript models and exact rational helpers do not approve a conversion, price, charge, payment allocation, or rounding rule. A fractional MMK intermediate must remain exact until a signed-off rule says how to settle it.
 
 ## Exact units and rounding
 

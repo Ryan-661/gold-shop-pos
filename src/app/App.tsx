@@ -17,6 +17,10 @@ import {
   Routes,
 } from "react-router-dom";
 import { PlaceholderPage } from "./PlaceholderPage";
+import { RecordListPage, type RecordListKind } from "./RecordListPage";
+import { DashboardPage } from "./DashboardPage";
+import { PawnOverviewPage } from "./PawnOverviewPage";
+import { RecordDetailPage } from "./RecordDetailPage";
 import { appRoutes } from "./routes";
 
 function AppLayout() {
@@ -56,11 +60,35 @@ function AppLayout() {
       <main id="main-content" className="main-content">
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route
+            path="/inventory/:id"
+            element={<RecordDetailPage kind="inventory" />}
+          />
+          <Route
+            path="/customers/:id"
+            element={<RecordDetailPage kind="customers" />}
+          />
+          <Route
+            path="/suppliers/:id"
+            element={<RecordDetailPage kind="suppliers" />}
+          />
           {appRoutes.map((route) => (
             <Route
               key={route.path}
               path={route.path}
-              element={<PlaceholderPage route={route} />}
+              element={
+                route.labelKey === "dashboard" ? (
+                  <DashboardPage />
+                ) : route.labelKey === "pawn" ? (
+                  <PawnOverviewPage />
+                ) : route.labelKey === "inventory" ||
+                  route.labelKey === "customers" ||
+                  route.labelKey === "suppliers" ? (
+                  <RecordListPage kind={route.labelKey as RecordListKind} />
+                ) : (
+                  <PlaceholderPage route={route} />
+                )
+              }
             />
           ))}
           <Route path="*" element={<PlaceholderPage />} />

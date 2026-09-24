@@ -7,6 +7,7 @@ Supported locales: English (`en`) and Burmese (`my`). Use Unicode for all Burmes
 - Use i18next translation keys in components and shared receipts; keep translations in `src/locales/en.json` and `src/locales/my.json` once code exists. Do not hard-code visible messages, validation, empty states or permission errors.
 - Persist each user's language preference. Allow switching language without losing a draft transaction. Default language is a shop decision.
 - The current preview uses a browser-local language preference and starts in English when none exists. This is provisional UI behavior, not the final per-user or shop-default policy. It contains no transaction draft. The English and Burmese resource files are bundled for offline use; Burmese wording needs native-speaker review before printing.
+- Dashboard, Pawn, and read-only list text use translation keys. The new Burmese wording is draft UI copy and needs the same review. The core MMK grouping helper uses Western digits and commas only for preview formatting; final number and receipt conventions remain TBD.
 - Use a Burmese-capable font, check glyph shaping, line wrapping, digits, keyboard input and search on target Windows and phones. Do not assume either language fits a fixed-width button.
 - Format dates/times using the selected locale and the branch time zone, while storing a precise UTC timestamp. Keep transaction numbers, weights, units and money unambiguous; **TBD:** Burmese versus Western digits, number separators, unit spellings and print conventions.
 

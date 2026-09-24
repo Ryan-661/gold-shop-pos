@@ -10,6 +10,9 @@ import type { CompletedGoldPurchase } from "../core/gold/buyback";
 import type { CompletedExchange } from "../core/gold/exchange";
 import type { CompletedSale } from "../core/gold/sale";
 import type { PawnContract } from "../core/gold/pawn";
+import type { GoldMovement } from "../core/gold/movement";
+import type { AuditEvent } from "../core/security/audit";
+import type { PermissionKey } from "../core/security/authorization";
 
 export interface AuthenticatedContext {
   readonly staffId: StaffId;
@@ -43,28 +46,15 @@ export interface AuthenticationPort {
   closeSession(context: AuthenticatedContext): Promise<void>;
 }
 
-/** The final action/role matrix and thresholds require owner approval. */
-export type SensitiveAction =
-  | "complete_sale"
-  | "complete_purchase"
-  | "complete_exchange"
-  | "issue_pawn"
-  | "record_pawn_payment"
-  | "extend_pawn"
-  | "release_collateral"
-  | "change_rate"
-  | "correct_record"
-  | "adjust_stock";
-
 export interface SecurityPort {
   requireAuthenticatedContext(): Promise<AuthenticatedContext>;
   assertPermission(
     context: AuthenticatedContext,
-    action: SensitiveAction,
+    action: PermissionKey,
   ): Promise<void>;
   assertManagerApproval(
     context: AuthenticatedContext,
-    action: SensitiveAction,
+    action: PermissionKey,
     approvalId: RecordId,
   ): Promise<ApprovalEvidence>;
 }
@@ -73,32 +63,11 @@ export interface ApprovalEvidence {
   readonly id: RecordId;
   readonly actorId: StaffId;
   readonly approverId: StaffId;
-  readonly action: SensitiveAction;
+  readonly action: PermissionKey;
   readonly reason: string;
   readonly branchId: BranchId;
   readonly deviceId: DeviceId;
   readonly approvedAtUtc: UtcTimestamp;
-}
-
-export interface AuditEntry {
-  readonly id: RecordId;
-  readonly actorId: StaffId;
-  readonly approverId?: StaffId;
-  readonly reason?: string;
-  readonly deviceId: DeviceId;
-  readonly branchId: BranchId;
-  readonly occurredAtUtc: UtcTimestamp;
-  readonly action: SensitiveAction;
-  readonly subjectId: RecordId;
-}
-
-export interface ItemMovement {
-  readonly id: RecordId;
-  readonly itemId: RecordId;
-  readonly ownership: "shop" | "customer";
-  readonly fromLocationId?: RecordId;
-  readonly toLocationId?: RecordId;
-  readonly occurredAtUtc: UtcTimestamp;
 }
 
 export interface PaymentMovement {
@@ -117,9 +86,9 @@ export type FinancialSnapshot =
 export interface AtomicBusinessCommit {
   readonly idempotencyKey: string;
   readonly record: FinancialSnapshot;
-  readonly itemMovements: readonly ItemMovement[];
+  readonly itemMovements: readonly GoldMovement[];
   readonly paymentMovements: readonly PaymentMovement[];
-  readonly auditEntries: readonly AuditEntry[];
+  readonly auditEntries: readonly AuditEvent[];
   readonly humanNumberAllocation?: string;
 }
 

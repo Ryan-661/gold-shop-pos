@@ -33,10 +33,38 @@ describe("pawn history", () => {
     expect(summarizePawnHistory(events)).toEqual({
       hasPayments: true,
       hasExtensions: true,
+      hasRedemption: false,
+      hasCustodyRelease: false,
     });
     expect(summarizePawnHistory([])).toEqual({
       hasPayments: false,
       hasExtensions: false,
+      hasRedemption: false,
+      hasCustodyRelease: false,
+    });
+  });
+
+  it("keeps redemption and physical release as separate history facts", () => {
+    const events: PawnHistoryEvent[] = [
+      {
+        kind: "redemption_recorded",
+        id: "redemption-1",
+        settlementPaymentIds: ["payment-1"],
+        recordedBy,
+      },
+      {
+        kind: "collateral_released",
+        id: "release-1",
+        collateralItemIds: ["collateral-1"],
+        fromLocationId: "vault-1",
+        releasedToCustomerId: "customer-1",
+        approvalId: "approval-1",
+        recordedBy,
+      },
+    ];
+    expect(summarizePawnHistory(events)).toMatchObject({
+      hasRedemption: true,
+      hasCustodyRelease: true,
     });
   });
 });

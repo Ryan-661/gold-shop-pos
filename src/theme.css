@@ -141,6 +141,87 @@ body {
   line-height: 1.6;
 }
 
+.record-panel {
+  max-width: 900px;
+  border: 1px solid #e7ddc7;
+  border-radius: 14px;
+  padding: 12px;
+  background: #fffefa;
+  box-shadow: 0 8px 22px rgb(57 42 13 / 6%);
+}
+
+.record-panel ion-searchbar {
+  max-width: 440px;
+  --background: #f8f7f3;
+  --box-shadow: none;
+}
+
+.record-table-wrap {
+  overflow-x: auto;
+}
+
+.record-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.record-table th,
+.record-table td {
+  border-top: 1px solid #eee6d8;
+  padding: 13px 15px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.record-table th {
+  color: #675b48;
+  font-weight: 650;
+}
+
+.record-empty {
+  color: #6b6353;
+  text-align: center;
+}
+
+.detail-back-link {
+  display: inline-block;
+  min-height: 44px;
+  margin-top: 8px;
+  color: #705012;
+  font-weight: 600;
+  line-height: 44px;
+}
+
+.metric-grid,
+.workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.metric-card,
+.workflow-card {
+  min-width: 0;
+  border: 1px solid #e7ddc7;
+  border-radius: 14px;
+  padding: 18px;
+  background: #fffefa;
+}
+
+.metric-card h2,
+.workflow-card h2 {
+  margin: 0 0 14px;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.metric-card p {
+  margin: 0;
+  color: #6b6353;
+}
+
 .mobile-bottom-nav {
   display: none;
 }

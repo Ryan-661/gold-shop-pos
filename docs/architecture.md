@@ -37,8 +37,12 @@ Keep device and branch IDs, UTC timestamps plus local business date/time zone, s
 
 ## Current foundation and Windows adapter plan
 
-`src/app/` is a preview-only Ionic React shell. `src/core/` contains exact MMK parsing/arithmetic and typed models but no shop-specific calculation or state transition policy. `src/services/ports.ts` defines boundaries for authorization, atomic persistence, device identity, printing, and backup. There is no real adapter or business command service yet, so no financial action is available.
+`src/app/` is a preview-only Ionic React shell with read-only list layouts and disabled pawn controls. `src/core/` contains exact MMK/rational helpers, versioned measurement and rate types, ownership-specific movement records, payment-line checks, and typed operations. It has no shop-specific calculation or state transition policy. `src/services/ports.ts` defines boundaries for authorization, atomic persistence, device identity, printing, and backup; `src/services/repositories.ts` defines read-only query contracts. There is no real adapter or business command service yet, so no financial action is available.
 
 For the first Windows release, the Electron renderer should invoke a narrow, typed preload API. The Electron main process should own the SQLite connection, enforce permissions in trusted services, and commit each validated command with its movements, audit records, rate snapshots, and number allocation in one transaction. Enable foreign keys and reviewed sequential migrations. Use a database-consistent backup mechanism and test restore before live use. Do not expose direct SQL, filesystem paths, credentials, or approval authority to React.
 
 Sync remains a later design task. An eventual outbox event belongs in the same local commit; server acceptance must be idempotent and conflicts must be reviewed. See `open-questions.md` for offline receipt numbering, device authority, and revocation decisions.
+
+The present web preview bundles fonts and translations for offline viewing, but it is not an offline transaction store. For later sync, local commands need globally unique IDs, immutable versions, a same-transaction outbox entry, retry and acknowledgement tracking, and explicit conflict review. Device clocks must not decide financial ordering or replace server authority. Do not allow another branch writer until that protocol is tested.
+
+The Vite production bundle currently warns that its main JavaScript chunk exceeds 500 kB. All preview routes and the Ionic/React shell are imported eagerly, so route splitting is a possible later optimization once real modules exist. No source-map size attribution has been done yet. Do not suppress the warning by only raising the threshold.

@@ -2,6 +2,8 @@
 
 The checkboxes and release phases in `../TASKS.md` control implementation order. This document describes intended behavior, not completed functionality.
 
+Current UI status: Dashboard and Pawn are non-operational overviews; Inventory, Customers and Suppliers have read-only list and detail layouts with no connected data. No count, balance, payment, pawn or sale shown in the preview represents a live shop record.
+
 ## Operational modules
 
 | Module           | Intended behavior                                                                                                                             |

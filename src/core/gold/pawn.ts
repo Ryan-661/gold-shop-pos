@@ -26,6 +26,21 @@ export type PawnHistoryEvent =
       readonly newDueDate: LocalBusinessDate;
       readonly approvalId: RecordId;
       readonly recordedBy: RecordedBy;
+    }
+  | {
+      readonly kind: "redemption_recorded";
+      readonly id: RecordId;
+      readonly settlementPaymentIds: readonly RecordId[];
+      readonly recordedBy: RecordedBy;
+    }
+  | {
+      readonly kind: "collateral_released";
+      readonly id: RecordId;
+      readonly collateralItemIds: readonly RecordId[];
+      readonly fromLocationId: RecordId;
+      readonly releasedToCustomerId: CustomerId;
+      readonly approvalId: RecordId;
+      readonly recordedBy: RecordedBy;
     };
 
 export interface PawnContract {
@@ -50,9 +65,15 @@ export interface PawnContract {
 export function summarizePawnHistory(events: readonly PawnHistoryEvent[]): {
   readonly hasPayments: boolean;
   readonly hasExtensions: boolean;
+  readonly hasRedemption: boolean;
+  readonly hasCustodyRelease: boolean;
 } {
   return {
     hasPayments: events.some((event) => event.kind === "payment_recorded"),
     hasExtensions: events.some((event) => event.kind === "extension_recorded"),
+    hasRedemption: events.some((event) => event.kind === "redemption_recorded"),
+    hasCustodyRelease: events.some(
+      (event) => event.kind === "collateral_released",
+    ),
   };
 }

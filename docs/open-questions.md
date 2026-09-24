@@ -6,6 +6,7 @@ This file tracks missing shop rules. Nothing here is an approved policy. The own
 
 - What exact trade standard and fractions convert kyattha, pae, yway, and grams? What is the canonical stored unit and precision? How are scale readings captured and rounded?
 - How are stones, solder, other materials, and impurities measured or deducted? Which weight is printed and used for each valuation?
+- Which inventory status transitions are allowed for reserved, damaged, repair, goldsmith, scrap and transfer items, and which require manager approval? How are count differences corrected?
 - Which purity grades and assay methods are used? Does a grade represent a percentage, and does valuation use a pure-gold equivalent?
 - What are the buy/sell rate unit, validity, source, approval, and override rules by branch and purity?
 - What are the sale, buyback, and exchange formulas; making and stone charges; deductions; discounts; offset rules; and rounding stage, direction, and unit? Supply expected totals for each worked example in `business-rules.md`.
@@ -17,10 +18,13 @@ This file tracks missing shop rules. Nothing here is an approved policy. The own
 - Which staff member or manager must approve custody release, and what proof of recipient identity is required?
 - Should “partially paid” and “extended” be reporting labels only? `features.md` treats them as history while the development request calls them status concepts. The current model follows the documented lifecycle status plus append-only payment/extension events. Confirm before implementing a state machine.
 - What are the legal ticket wording, required identity fields, retention, notice, and disposal rules? Obtain local legal review before live use.
+- For goldsmith and repair work, how are sent/returned weight differences, making fees, deposits, cancellations and final settlement handled? No weight-loss or repair charge formula is implemented.
 
 ## Operations and deployment
 
 - Which payment methods and split payments are allowed? What are the refund, reversal, cash-count, and exception approval rules?
+- Which barcode/QR formats and uniqueness scopes should identify shop items, pawn bags and repairs? What information may a code expose?
+- Which expense categories and approval requirements should be configured? How are cashier expected cash and discrepancies calculated and approved?
 - What is the final action-by-role permission matrix, branch scope, approval threshold, and separation-of-duties rule? Until confirmed, no sensitive action is enabled.
 - How are branch-specific receipt and pawn numbers allocated offline without reuse, including after restore?
 - What is the shop's default language, receipt language policy, Burmese/Western digit convention, unit spelling, number separators, and native-speaker-approved Burmese wording?

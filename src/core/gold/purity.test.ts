@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { resolvePurityDefinition, type PurityGrade } from "./purity";
+import {
+  resolvePurityDefinition,
+  validatePurityGrade,
+  type PurityGrade,
+} from "./purity";
 
 const grades: PurityGrade[] = [
-  { id: "grade-a", displayCode: "A", definitionVersion: "v1" },
+  {
+    id: "grade-a",
+    displayCode: "A",
+    displayName: "Test grade",
+    definitionVersion: "v1",
+    active: true,
+    sortOrder: 0,
+    createdAtUtc: "2026-09-25T00:00:00Z",
+    updatedAtUtc: "2026-09-25T00:00:00Z",
+  },
 ];
 
 describe("purity observations", () => {
@@ -19,5 +32,17 @@ describe("purity observations", () => {
         grades,
       ),
     ).toThrow("purity_definition_unavailable");
+  });
+
+  it("rejects invalid configurable grade metadata", () => {
+    expect(() => validatePurityGrade({ ...grades[0]!, sortOrder: -1 })).toThrow(
+      "invalid_purity_grade",
+    );
+    expect(() =>
+      validatePurityGrade({
+        ...grades[0]!,
+        assayFraction: { numerator: "3", denominator: "2" },
+      }),
+    ).toThrow("invalid_purity_fraction");
   });
 });

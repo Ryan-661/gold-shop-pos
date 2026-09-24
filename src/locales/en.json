@@ -33,5 +33,48 @@
     "offline": "Designed for offline operation on a single Windows workstation.",
     "backToDashboard": "Back to dashboard",
     "notFound": "Page not found"
+  },
+  "list": {
+    "search": "Search records",
+    "searchUnavailable": "Search is unavailable in this preview",
+    "dataUnavailable": "No local data source is connected yet.",
+    "readOnly": "Lists and details will become available after protected local storage and access checks are implemented.",
+    "columns": {
+      "itemCode": "Item code",
+      "category": "Category",
+      "purity": "Purity",
+      "location": "Location",
+      "name": "Name",
+      "phone": "Phone",
+      "contact": "Contact",
+      "history": "History"
+    }
+  },
+  "dashboard": {
+    "noMetrics": "Live totals are unavailable until local transactions and reconciliation are implemented.",
+    "unavailable": "Unavailable",
+    "todaySales": "Today's sales",
+    "shopGold": "Shop-owned gold",
+    "pawnGold": "Customer pawn gold",
+    "activePawns": "Active pawns",
+    "pawnPrincipal": "Outstanding pawn principal",
+    "cash": "Cash"
+  },
+  "pawn": {
+    "disabledReason": "Pawn actions require confirmed contract rules, staff approvals, local storage, printing, and backup recovery.",
+    "unavailable": "Unavailable",
+    "new": "New pawn",
+    "active": "Active pawns",
+    "dueToday": "Due today",
+    "overdue": "Overdue",
+    "detail": "Pawn detail",
+    "payment": "Pawn payment",
+    "extend": "Extend pawn",
+    "redeem": "Redeem pawn"
+  },
+  "detail": {
+    "title": "{{section}} details",
+    "unavailable": "Record details are unavailable until protected local storage and access checks are connected.",
+    "back": "Back to {{section}}"
   }
 }

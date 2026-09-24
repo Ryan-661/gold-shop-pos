@@ -22,9 +22,20 @@ A checkbox means implemented **and verified**, not merely described. Work on one
 
 The foundation also includes placeholder routes for Suppliers, Workshop, Repairs, Payments, and Expenses. Local preview language persistence is **not** the final per-user preference. A headless Chrome smoke check verified the desktop sidebar, 390 px mobile layout, Burmese rendering, and language switch. No business action is enabled.
 
+## Safe foundation extensions
+
+- [x] Add exact decimal/rational parsing, MMK comparison and preview grouping, and versioned weight-normalization contracts without shop conversion constants.
+- [x] Add configurable purity and validated rate quote models with immutable historical snapshots.
+- [x] Add ownership-specific gold movement types, exact payment lines, and exchange-link validation with tests.
+- [x] Add customer/supplier models and read-only list/detail layouts; keep search and record data unavailable until protected storage exists.
+- [x] Add typed workshop, repair, expense, cashier, receipt, device, approval and audit foundations. These are data contracts, not enabled workflows.
+- [x] Add non-operational Dashboard and Pawn overviews with unavailable values and disabled controls.
+
+Browser smoke checks covered 390, 768, 1280 and 1600 px widths on Dashboard, Inventory, Pawn and a detail route with no horizontal overflow or page errors. Burmese screens also fit at 390 and 768 px, and the language switch persisted after reload. This is preview verification, not target hardware or printer validation.
+
 ## Phase 2 — exact gold and money core
 
-Foundation progress: integer MMK parsing/arithmetic and exact-rational validation have tests; purity, rate snapshots, ownership-separated inventory, and pawn history have typed models. The phase remains open because shop-approved conversions and calculators do not exist.
+Foundation progress: exact MMK/rational helpers, rate and purity validation, ownership-separated inventory/movements, payment lines, exchange links, and pawn history have tests. The phase remains open because shop-approved conversions, financial calculators and rounding do not exist.
 
 - [ ] Encode _confirmed_ weight conversion and display rules with worked-example tests.
 - [ ] Define purity, rate quote and historical snapshot models; make calculations deterministic.

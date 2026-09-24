@@ -2,7 +2,7 @@
 
 This system handles money, customer identification, and customer-owned pawn collateral. Implement controls before enabling sensitive workflows.
 
-The current preview has only typed security and audit interfaces. It has no login, permission enforcement, approval flow, customer records, or financial actions. Visible Staff and Pawn routes are non-operational placeholders and must not be mistaken for security implementation.
+The current preview has only typed security and audit interfaces plus a pure explicit-grant check for future trusted services. It has no login, persistent grant source, permission enforcement, approval flow, stored customer records, or financial actions. Visible Staff and Pawn routes are non-operational and must not be mistaken for security implementation. Read-only customer/supplier screens have no data source.
 
 ## Access and approval
 

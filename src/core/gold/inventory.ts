@@ -1,7 +1,16 @@
-import type { BranchId, RecordId, UtcTimestamp } from "../common";
+import {
+  compareExact,
+  exactRational,
+  isUtcTimestamp,
+  type BranchId,
+  type RecordId,
+  type UtcTimestamp,
+} from "../common";
 import type { MmkDecimal } from "../money/money";
+import type { PhotoReference } from "../media";
 import type { ItemWeightMeasurements } from "./weight";
 import type { PurityObservation } from "./purity";
+import { isWeightUnit, type MeasuredWeight } from "./weight";
 
 export type ShopInventoryStatus =
   | "in_stock"
@@ -10,25 +19,23 @@ export type ShopInventoryStatus =
   | "with_goldsmith"
   | "under_repair"
   | "transferred"
+  | "damaged"
   | "scrap";
-
-export interface PhotoReference {
-  readonly id: RecordId;
-  readonly contentHash: string;
-  readonly mediaType: string;
-}
 
 export interface ShopInventoryItem {
   readonly ownership: "shop";
   readonly id: RecordId;
+  readonly itemCode: string;
   readonly barcodeOrQr?: string;
   readonly category: string;
+  readonly description?: string;
   readonly designCode?: string;
   readonly purity: PurityObservation;
   readonly weights: ItemWeightMeasurements;
   readonly makingCostMmk?: MmkDecimal;
   readonly purchaseCostMmk?: MmkDecimal;
   readonly supplierId?: RecordId;
+  readonly goldsmithId?: RecordId;
   readonly storageLocationId: RecordId;
   readonly status: ShopInventoryStatus;
   readonly photos: readonly PhotoReference[];
@@ -50,6 +57,65 @@ export interface CustomerCollateralItem {
 }
 
 export type PhysicalGoldHolding = ShopInventoryItem | CustomerCollateralItem;
+
+const shopStatuses = new Set<ShopInventoryStatus>([
+  "in_stock",
+  "reserved",
+  "sold",
+  "with_goldsmith",
+  "under_repair",
+  "transferred",
+  "damaged",
+  "scrap",
+]);
+
+function validateGrossWeight(gross: MeasuredWeight): void {
+  const value = exactRational(gross.value.numerator, gross.value.denominator);
+  if (
+    !isWeightUnit(gross.unit) ||
+    !gross.enteredValue.trim() ||
+    compareExact(value, exactRational("0", "1")) <= 0
+  ) {
+    throw new Error("invalid_gross_weight");
+  }
+}
+
+export function validateShopInventoryItem(item: ShopInventoryItem): void {
+  if (
+    item.ownership !== "shop" ||
+    !item.id.trim() ||
+    !item.itemCode.trim() ||
+    !item.category.trim() ||
+    !item.purity.gradeId.trim() ||
+    !item.purity.recordedDefinitionVersion.trim() ||
+    !item.branchId.trim() ||
+    !item.storageLocationId.trim() ||
+    !shopStatuses.has(item.status) ||
+    !isUtcTimestamp(item.createdAtUtc) ||
+    !isUtcTimestamp(item.updatedAtUtc)
+  ) {
+    throw new Error("invalid_shop_inventory_item");
+  }
+  validateGrossWeight(item.weights.gross);
+}
+
+export function validateCustomerCollateralItem(
+  item: CustomerCollateralItem,
+): void {
+  if (
+    item.ownership !== "customer" ||
+    !item.id.trim() ||
+    !item.pawnContractId.trim() ||
+    !item.description.trim() ||
+    !item.purity.gradeId.trim() ||
+    !item.purity.recordedDefinitionVersion.trim() ||
+    !item.branchId.trim() ||
+    !item.storageLocationId.trim()
+  ) {
+    throw new Error("invalid_customer_collateral_item");
+  }
+  validateGrossWeight(item.weights.gross);
+}
 
 export function isShopOwned(
   item: PhysicalGoldHolding,

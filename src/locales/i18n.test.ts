@@ -4,6 +4,15 @@ import en from "./en.json";
 import my from "./my.json";
 import { i18n } from "./i18n";
 
+function translationKeys(value: unknown, prefix = ""): string[] {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return [prefix];
+  }
+  return Object.entries(value as Record<string, unknown>).flatMap(
+    ([key, child]) => translationKeys(child, prefix ? `${prefix}.${key}` : key),
+  );
+}
+
 describe("localization", () => {
   it("loads every route title in English and Burmese", async () => {
     for (const language of ["en", "my"] as const) {
@@ -19,10 +28,13 @@ describe("localization", () => {
   });
 
   it("has matching translation keys in both locales", () => {
-    for (const section of ["app", "language", "nav", "status"] as const) {
-      expect(Object.keys(my[section]).sort()).toEqual(
-        Object.keys(en[section]).sort(),
-      );
+    expect(translationKeys(my).sort()).toEqual(translationKeys(en).sort());
+    for (const language of [en, my]) {
+      for (const key of translationKeys(language)) {
+        expect(
+          i18n.getResource(language === en ? "en" : "my", "translation", key),
+        ).toBeTruthy();
+      }
     }
   });
 });
