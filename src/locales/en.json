@@ -1,0 +1,37 @@
+{
+  "app": {
+    "title": "Gold Shop POS",
+    "menu": "Main menu"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "my": "မြန်မာ"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "sales": "New Sale",
+    "buyGold": "Buy Gold",
+    "exchange": "Gold Exchange",
+    "pawn": "Pawn",
+    "inventory": "Inventory",
+    "rates": "Gold Rate",
+    "customers": "Customers",
+    "suppliers": "Suppliers",
+    "workshop": "Goldsmith / Workshop",
+    "repairs": "Repairs",
+    "payments": "Payments",
+    "expenses": "Expenses",
+    "reports": "Reports",
+    "staff": "Staff",
+    "settings": "Settings"
+  },
+  "status": {
+    "preview": "Foundation preview",
+    "unavailable": "This section is not ready for shop transactions.",
+    "rulesPending": "Financial actions stay unavailable until the shop rules and security controls are approved and tested.",
+    "offline": "Designed for offline operation on a single Windows workstation.",
+    "backToDashboard": "Back to dashboard",
+    "notFound": "Page not found"
+  }
+}
