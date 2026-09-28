@@ -13,10 +13,14 @@ This file tracks missing shop rules. Nothing here is an approved policy. The own
 
 ## Pawn and settlement
 
-- What are loan-to-value and principal limits? What charges apply, over which periods, with what compounding, day-count, grace, and late rules?
-- What is the exact allocation order for partial payments? How are extensions, early or late redemption, default, forfeiture, and collateral disposal approved and recorded?
-- Which staff member or manager must approve custody release, and what proof of recipient identity is required?
-- Should “partially paid” and “extended” be reporting labels only? `features.md` treats them as history while the development request calls them status concepts. The current model follows the documented lifecycle status plus append-only payment/extension events. Confirm before implementing a state machine.
+- What are loan-to-value and minimum/maximum principal limits? Which additional fees apply? Simple monthly interest is confirmed for development; partial-month/day-count, grace, late-interest and fee-allocation rules remain OPEN.
+- How are applicable months determined for early payments/redemption and mid-period principal reductions? When does a reduction take effect for a partial month? The engine accepts explicit whole-month counts only and does not derive them from timestamps.
+- At what stage, direction and minimum unit is fractional MMK rounded? Exact interest is preserved, but payment allocation is blocked if accrued interest is fractional. What happens when cash received exceeds principal plus interest (change/refund/credit)?
+- What is the month-end extension rule, including 31st-to-shorter-month and February-end/leap-year cases? These dates are rejected until confirmed; the 23 March → 23 September example is implemented.
+- Which policy/rate applies to a new extension period: the previous contract policy or the current policy? How do effective dates interact with delayed payments and backdated fixed-cycle periods? Each period must retain an explicitly selected snapshot.
+- Which staff/manager approvals and custom-term permissions apply to extensions, early/late redemption, default, forfeiture and collateral disposal? Interest-first allocation and fixed-cycle dates are confirmed; these permissions and exceptional cases remain OPEN.
+- Which staff member or manager must approve custody release, what proof of recipient identity is required, and what happens if the original pawn ticket is lost?
+- `shop-rules.md` provisionally recommends lifecycle status plus append-only payment/extension events. Confirm the final status transition rules before enabling a pawn state machine.
 - What are the legal ticket wording, required identity fields, retention, notice, and disposal rules? Obtain local legal review before live use.
 - For goldsmith and repair work, how are sent/returned weight differences, making fees, deposits, cancellations and final settlement handled? No weight-loss or repair charge formula is implemented.
 
@@ -57,3 +61,5 @@ Refer to `docs/shop-rules.md` as the current owner-approved operational
 source for these rules.
 
 Remaining questions in this file must not be guessed.
+
+The policy/calculation engine and in-memory append-only payment/extension helpers now implement that confirmed subset. No real pawn/payment operation is enabled. This code does not resolve the remaining rounding, date-count, month-end, approval, late/default, release or legal questions above.

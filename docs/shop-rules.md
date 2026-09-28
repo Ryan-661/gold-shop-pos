@@ -788,11 +788,13 @@ The exact sale calculation is not yet confirmed.
 
 Possible components include:
 
+```text
 Gold value
 + making charge
 + stone value
 + other charges
 - discount
+```
 
 The exact rules, rounding order and worked examples must be confirmed before
 checkout is enabled.

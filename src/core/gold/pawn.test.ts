@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { summarizePawnHistory, type PawnHistoryEvent } from "./pawn";
-import { mmkDecimal } from "../money/money";
+import {
+  actor,
+  ledger,
+  payment,
+  snapshot,
+} from "../pawn/fixtures.test-support";
+import { appendPawnExtension, appendPawnPayment } from "../pawn/ledger";
 
 const recordedBy = {
   actorId: "staff-1",
@@ -13,22 +19,15 @@ const recordedBy = {
 
 describe("pawn history", () => {
   it("describes payments and extensions without creating a false contract status", () => {
-    const events: PawnHistoryEvent[] = [
-      {
-        kind: "payment_recorded",
-        id: "payment-1",
-        amountMmk: mmkDecimal("1000"),
-        recordedBy,
-      },
-      {
-        kind: "extension_recorded",
-        id: "extension-1",
-        oldDueDate: "2026-10-25",
-        newDueDate: "2026-11-25",
-        approvalId: "approval-1",
-        recordedBy,
-      },
-    ];
+    const paid = appendPawnPayment(ledger(), payment("payment-1", "480000"));
+    const { events } = appendPawnExtension(paid, {
+      id: "extension-1",
+      paymentId: "payment-1",
+      newPolicySnapshot: snapshot(),
+      approvalId: "approval-1",
+      reason: "Customer request",
+      recordedBy: actor("2027-03-28"),
+    });
 
     expect(summarizePawnHistory(events)).toEqual({
       hasPayments: true,

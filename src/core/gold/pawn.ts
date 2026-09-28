@@ -8,25 +8,14 @@ import type {
 } from "../common";
 import type { MmkDecimal } from "../money/money";
 import type { GoldRateSnapshot } from "./rate";
+import type { PawnPolicySnapshot } from "../pawn/policy";
+import type { PawnFinancialEvent } from "../pawn/ledger";
 
 /** Payment and extension are history events, not contract statuses. */
 export type PawnContractStatus = "active" | "overdue" | "redeemed" | "closed";
 
 export type PawnHistoryEvent =
-  | {
-      readonly kind: "payment_recorded";
-      readonly id: RecordId;
-      readonly amountMmk: MmkDecimal;
-      readonly recordedBy: RecordedBy;
-    }
-  | {
-      readonly kind: "extension_recorded";
-      readonly id: RecordId;
-      readonly oldDueDate: LocalBusinessDate;
-      readonly newDueDate: LocalBusinessDate;
-      readonly approvalId: RecordId;
-      readonly recordedBy: RecordedBy;
-    }
+  | PawnFinancialEvent
   | {
       readonly kind: "redemption_recorded";
       readonly id: RecordId;
@@ -50,12 +39,13 @@ export interface PawnContract {
   readonly collateralItemIds: readonly RecordId[];
   readonly valuationRate: GoldRateSnapshot;
   readonly estimatedGoldValueMmk: MmkDecimal;
+  /** Original principal; outstanding principal is derived from append-only payment events. */
   readonly principalMmk: MmkDecimal;
-  /** Recorded charges only; no accrual or allocation formula exists yet. */
+  /** Separate fees are outside the simple-interest engine and remain unconfirmed. */
   readonly postedChargesMmk: MmkDecimal;
-  readonly chargePolicyId: RecordId;
-  readonly chargePolicyVersion: string;
+  readonly policySnapshot: PawnPolicySnapshot;
   readonly pawnedAtUtc: UtcTimestamp;
+  /** Original contractual due date; extensions retain old/new dates as events. */
   readonly dueDate: LocalBusinessDate;
   readonly branchId: BranchId;
   readonly status: PawnContractStatus;

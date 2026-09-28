@@ -4,20 +4,21 @@ Foundation preview for a bilingual Myanmar gold shop POS and pawn system. **It i
 
 ## Files
 
-| File                     | Purpose                                                        |
-| ------------------------ | -------------------------------------------------------------- |
-| `AGENTS.md`              | Standing instructions for coding agents                        |
-| `TASKS.md`               | Phased work and unresolved owner decisions                     |
-| `docs/architecture.md`   | Platforms, offline design, data flow                           |
-| `docs/features.md`       | Feature scope and acceptance criteria                          |
-| `docs/business-rules.md` | Calculation and workflow rules; missing rules marked TBD       |
-| `docs/database.md`       | Proposed entities, invariants, migrations                      |
-| `docs/localization.md`   | Burmese/English UI and printing                                |
-| `docs/security.md`       | Staff access, approvals, audit, backup                         |
-| `docs/open-questions.md` | Owner decisions blocking live workflows                        |
-| `src/app/`               | Responsive navigation and unfinished pages                     |
-| `src/core/`              | Exact money/weight helpers, typed records and ownership checks |
-| `src/services/`          | Query and command ports; no live adapters                      |
+| File                     | Purpose                                                         |
+| ------------------------ | --------------------------------------------------------------- |
+| `AGENTS.md`              | Standing instructions for coding agents                         |
+| `TASKS.md`               | Phased work and unresolved owner decisions                      |
+| `docs/architecture.md`   | Platforms, offline design, data flow                            |
+| `docs/features.md`       | Feature scope and acceptance criteria                           |
+| `docs/business-rules.md` | Calculation and workflow rules; missing rules marked TBD        |
+| `docs/shop-rules.md`     | Authoritative owner rules and provisional configurable defaults |
+| `docs/database.md`       | Proposed entities, invariants, migrations                       |
+| `docs/localization.md`   | Burmese/English UI and printing                                 |
+| `docs/security.md`       | Staff access, approvals, audit, backup                          |
+| `docs/open-questions.md` | Owner decisions blocking live workflows                         |
+| `src/app/`               | Responsive navigation and unfinished pages                      |
+| `src/core/`              | Exact money/weight helpers, typed records and ownership checks  |
+| `src/services/`          | Query and command ports; no live adapters                       |
 
 ## Run the foundation preview
 
@@ -34,7 +35,9 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run format:check`,
 
 ## Intended implementation
 
-Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. No Electron, SQLite, sync, authentication, printer driver, or financial command service exists yet. Exact helpers do not define shop rounding, pricing, conversion, or pawn policy.
+Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. No Electron, SQLite, sync, authentication, printer driver, or financial command service exists yet.
+
+The pure pawn engine in `src/core/pawn/` implements configurable simple interest, interest-first payments, remaining principal, fixed-cycle extensions and immutable policy/event history using the owner-approved development rules. Provisional defaults live in `src/config/pawn-policy-defaults.json`; calculation functions receive snapshots explicitly. Run `npm test -- src/core/pawn` to review its tests. The UI does not submit pawns or payments. Partial-month/day-count, rounding, month-end and late/default rules still need decisions; gold pricing and conversion remain unimplemented.
 
 ## Before processing real transactions
 

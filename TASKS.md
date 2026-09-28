@@ -7,7 +7,7 @@ A checkbox means implemented **and verified**, not merely described. Work on one
 - [ ] Confirm official shop weight standard and exact kyattha/pae/yway/gram conversions, including how measurements are captured and rounded.
 - [ ] Confirm purity grades, assay practice, and how each grade affects sale, buyback, and pawn valuations.
 - [ ] Confirm sell/buy rate units, source and validity, pricing formulas, making/stone charges, deductions, discount authority, MMK rounding, and worked examples with expected totals.
-- [ ] Confirm pawn loan limits, charge/interest rules, periods, partial payment allocation, extension, redemption, late fees, default/forfeiture procedure, and sample contracts/tickets.
+- [ ] Confirm remaining pawn loan limits, additional fees, partial-month/day-count and rounding rules, month-end extensions, renewal policy selection, approvals, redemption, late/default rules and legal tickets. The simple-interest, interest-first allocation and fixed-cycle development rules are recorded in `docs/shop-rules.md`.
 - [ ] Confirm payment methods, split payment rules, refund/reversal rules, cashier cash counts, and who may approve exceptions.
 - [ ] Confirm applicable Myanmar business, pawn, tax, identity, receipt, and data retention obligations with a qualified local adviser before live use.
 - [ ] Confirm shop name, branch, storage codes, receipt/ticket languages, printer/scanner models, and backup destination/restore owner.
@@ -35,7 +35,13 @@ Browser smoke checks covered 390, 768, 1280 and 1600 px widths on Dashboard, Inv
 
 ## Phase 2 — exact gold and money core
 
-Foundation progress: exact MMK/rational helpers, rate and purity validation, ownership-separated inventory/movements, payment lines, exchange links, and pawn history have tests. The phase remains open because shop-approved conversions, financial calculators and rounding do not exist.
+Foundation progress: exact MMK/rational helpers, rate and purity validation, ownership-separated inventory/movements, payment lines, exchange links, and pawn history have tests. The approved pawn calculation subset below is implemented. The phase remains open because gold conversion/pricing, remaining pawn rules and settlement rounding are not confirmed.
+
+- [x] Add configurable pawn policy terms and immutable contract/extension snapshots; keep provisional defaults outside calculation functions.
+- [x] Implement exact simple/accrued/future interest for explicit whole-month inputs, interest-first partial payments and outstanding principal.
+- [x] Implement fixed-cycle extension dates for unambiguous dates; reject unresolved month-end cases.
+- [x] Add in-memory append-only payment/extension events with allocation evidence, original principal/due-date preservation and replay validation.
+- [x] Test the owner's three examples, custom rates/terms, repeated payments/extensions, snapshot isolation, invalid inputs and blocked unconfirmed cases. No real persistence or submission flow is included.
 
 - [ ] Encode _confirmed_ weight conversion and display rules with worked-example tests.
 - [ ] Define purity, rate quote and historical snapshot models; make calculations deterministic.
@@ -65,4 +71,4 @@ Foundation progress: exact MMK/rational helpers, rate and purity validation, own
 
 ## Current next step
 
-Review the foundation preview and obtain the owner decisions in `docs/open-questions.md`. Then implement one approved calculation slice with signed-off worked-example tests. Keep financial workflows non-operational until authorization, atomic local storage, printer, backup, and restore are verified.
+Review the pawn engine tests (`npm test -- src/core/pawn`) with the owner, then resolve the remaining pawn date/rounding/approval decisions in `docs/open-questions.md`. Extend the pure engine only from approved worked examples. Keep financial workflows non-operational until authorization, atomic local storage, printer, backup, and restore are verified.

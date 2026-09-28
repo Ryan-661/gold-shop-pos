@@ -51,3 +51,7 @@ Every table should use a stable opaque primary key; human invoice and pawn numbe
 | approval_events, audit_events, outbox_events                                                             | Actor, approver, reason, branch, device, time and linked record; protected before/after references. Outbox is for the later sync release.                                      |
 
 Apply foreign keys, uniqueness and idempotency constraints in SQLite transactions. Financial and custody records must not have a general hard-delete path. A void or reversal links to the original and retains both snapshots. No schema or migration has been created yet.
+
+## Pawn calculation records now represented in the domain
+
+`PawnContract.principalMmk` and `dueDate` represent original contract facts; `policySnapshot` contains the full original policy instead of only a charge-policy reference. Current principal and due date are derived from append-only events. Payments retain exact amounts, interest/principal allocations, before/after balances, cumulative/additional applicable months, policy snapshot, method lines and actor metadata. Extensions retain old/new due dates, linked payment, new-period snapshot, reason and approval reference. The current implementation is a pure in-memory ledger; the eventual adapter must enforce immutable events, unique IDs/sequences, protected updates and atomic audit/payment commits in SQLite. No actual writes or migration are part of this calculation slice.

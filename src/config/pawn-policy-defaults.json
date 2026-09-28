@@ -1,0 +1,8 @@
+{
+  "monthlyInterestRate": { "numerator": "1", "denominator": "50" },
+  "interestMethod": "simple",
+  "termMonths": 6,
+  "extensionMonths": 6,
+  "extensionMethod": "fixed_cycle",
+  "paymentAllocation": "interest_then_principal"
+}
