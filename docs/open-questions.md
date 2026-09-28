@@ -31,3 +31,29 @@ This file tracks missing shop rules. Nothing here is an approved policy. The own
 - What are the branch time zone and business-day cutoff, shop/branch identity, storage codes, printer/scanner models, backup destination, key custodian, and restore owner?
 - Which Myanmar business, pawn, tax, customer identity, receipt, and data-retention obligations apply? Confirm with a qualified local adviser.
 - Before additional write-capable devices are added, who owns each branch's data while offline, how do devices learn revocations, and how are conflicts resolved without last-write-wins?
+
+# Decision Status
+
+Some pawn rules have now been confirmed in `docs/shop-rules.md`.
+
+Confirmed/provisional development rules include:
+
+- configurable pawn policies
+- current default interest of 2% per month
+- simple interest
+- standard six-month pawn period
+- six-month extension
+- fixed-cycle extension from the previous contractual due date
+- partial payments allowed
+- accrued interest paid before principal
+- excess payment reduces outstanding principal
+- future interest calculated from reduced principal
+- append-only payment history
+- append-only extension history
+- historical policy snapshots
+- support for approved custom pawn terms
+
+Refer to `docs/shop-rules.md` as the current owner-approved operational
+source for these rules.
+
+Remaining questions in this file must not be guessed.

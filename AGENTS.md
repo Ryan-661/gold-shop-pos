@@ -33,3 +33,25 @@ The core business flows are selling shop-owned gold, buying customer gold, excha
 ## Changes that require the owner's decision
 
 Do not silently change formulas, rounding, stored weight or purity, loan/charge rules, historical transactions, migrations, inventory ownership, or security boundaries. If an operation needs manager approval but the approval mechanism is not built, keep that operation unavailable. Never disable tests or checks to force a green build.
+## Shop Business Rules
+
+Before implementing any financial workflow, read:
+
+- `docs/business-rules.md`
+- `docs/shop-rules.md`
+- `docs/open-questions.md`
+
+`docs/shop-rules.md` contains owner-confirmed or provisional real-shop rules.
+
+When documents conflict:
+
+1. Do not silently choose one.
+2. Report the conflict.
+3. Do not implement the conflicting financial rule until clarified.
+
+Never convert a PROVISIONAL rule into a hard-coded constant.
+
+Business values expected to change during normal operations must be
+configuration-driven.
+
+Completed transactions must use immutable policy/rate snapshots.
