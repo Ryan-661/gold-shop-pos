@@ -1005,3 +1005,148 @@ Qualified local review is still required for:
 - receipts
 - taxation
 - customer data protection
+
+# Gold Weight Rules
+
+Status: CONFIRMED
+
+The shop uses the following traditional Myanmar gold-weight system.
+
+## Base Conversions
+
+1 Kyattha (ကျပ်သား) = 16 Pae (ပဲ)
+
+1 Pae (ပဲ) = 8 Yway (ရွေး)
+
+Therefore:
+
+1 Kyattha = 128 Yway
+
+## Gram Conversion
+
+1 Kyattha (ကျပ်သား) = 16.329325 grams (ဂရမ်)
+
+Derived values:
+
+1 Pae = 1.0205828125 grams
+
+1 Yway = 0.1275728515625 grams
+
+## Half-Pae Unit
+
+1 ခြမ်း = 0.5 Pae
+
+Therefore:
+
+1 ခြမ်း = 4 Yway
+
+1 ခြမ်း = 0.51029140625 grams
+
+## Canonical Storage
+
+The recommended canonical stored weight is grams using exact decimal
+representation.
+
+Do not use unsafe JavaScript floating-point arithmetic for gold weight
+calculations.
+
+The system should preserve enough precision to exactly represent the
+confirmed conversion standard.
+
+## Display Units
+
+The application must support displaying gold weight as:
+
+- Kyattha (ကျပ်သား)
+- Pae (ပဲ)
+- Yway (ရွေး)
+- ခြမ်း
+- grams (ဂရမ်)
+
+The same stored weight may be shown in traditional units or grams.
+
+## Conversion Rules
+
+Traditional-to-gram conversion should use:
+
+totalPae =
+(kyattha × 16)
++ pae
++ (yway / 8)
+
+grams =
+totalPae × 1.0205828125
+
+Equivalent conversion through Kyattha is also acceptable if exact
+arithmetic is preserved.
+
+Gram-to-traditional conversion should produce:
+
+Kyattha
+Pae
+Yway
+
+using the confirmed factors:
+
+16 Pae per Kyattha
+8 Yway per Pae
+
+## Half-Pae Input
+
+The UI may support ခြမ်း as a convenience input.
+
+Internally:
+
+1 ခြမ်း = 0.5 Pae = 4 Yway
+
+The system should normalize it before calculation.
+
+## Examples
+
+### Example 1
+
+1 Kyattha
+
+= 16 Pae
+= 128 Yway
+= 16.329325 g
+
+### Example 2
+
+1 Pae
+
+= 8 Yway
+= 1.0205828125 g
+
+### Example 3
+
+1 ခြမ်း
+
+= 0.5 Pae
+= 4 Yway
+= 0.51029140625 g
+
+### Example 4
+
+1 Kyattha 2 Pae 4 Yway
+
+Traditional total in Pae:
+
+16 + 2 + 4/8
+= 18.5 Pae
+
+The implementation must calculate the corresponding gram value using exact
+arithmetic.
+
+## Historical Consistency
+
+These conversion rules are business configuration and should not be duplicated
+throughout UI components.
+
+All gold-weight conversion logic must live in the shared gold domain layer.
+
+If the shop ever adopts another weight standard, the system architecture should
+support versioned weight standards rather than silently changing old records.
+
+Completed transactions must preserve the weight standard/version used at the
+time of the transaction.
