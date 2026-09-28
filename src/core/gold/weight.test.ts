@@ -4,7 +4,13 @@ import { normalizeWeight, parseMeasuredWeight } from "./weight";
 
 describe("weight measurements", () => {
   it("parses all supported units without assuming a conversion", () => {
-    for (const unit of ["kyattha", "pae", "yway", "gram"] as const) {
+    for (const unit of [
+      "kyattha",
+      "pae",
+      "yway",
+      "half_pae",
+      "gram",
+    ] as const) {
       const measured = parseMeasuredWeight("1.25", unit);
       expect(measured).toMatchObject({
         unit,

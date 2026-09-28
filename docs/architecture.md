@@ -39,6 +39,14 @@ Keep device and branch IDs, UTC timestamps plus local business date/time zone, s
 
 `src/app/` is a preview-only Ionic React shell with read-only list layouts and disabled pawn controls. `src/core/` contains exact MMK/rational helpers, versioned measurement and rate types, ownership-specific movement records, payment-line checks, and typed operations. `src/core/pawn/` implements the owner-approved development subset of pawn calculations and in-memory event history. `src/services/ports.ts` defines boundaries for authorization, atomic persistence, device identity, printing, and backup; `src/services/repositories.ts` defines read-only query contracts. There is no real adapter or business command service yet, so no financial action is available.
 
+### Gold-weight conversion boundary
+
+- `src/core/gold/weightStandard.ts` is the single executable definition of `MY-GOLD-16.329325-V1`. It stores the base factors as integer strings/exact fractions and derives secondary factors in the conversion engine. A future approved standard must use a distinct identity/version; never silently edit a historical standard.
+- `src/core/gold/weightConversion.ts` provides pure scalar and traditional-component conversion, overflow normalization and exact gram round trips. It depends only on the shared domain helpers. `half_pae` is the domain code for ခြမ်း. Mixed components use whole integer strings; scalar measurements may be exact decimal strings or fractions.
+- Gram-to-traditional output contains whole Kyattha/Pae/Yway, a separate exact Yway remainder, and a frozen standard snapshot. The reverse breakdown function includes that remainder automatically. No integer-only canonical Yway representation, scale precision, display rounding or persisted database scale is assumed.
+- `convertMeasuredWeight` produces a `WeightConversionSnapshot` with a required standard ID/version/factors and an independent copy of the original entered measurement. The shared `ConvertedWeight` has additive optional standard metadata so existing generic snapshots need no backfill; new engine snapshots always carry it. Existing records, completed financial logic and migrations are untouched.
+- Weight conversion does not calculate deductions, purity, prices or inventory values. UI components contain no conversion formulas, and no checkout workflow is enabled by this engine.
+
 ### Pawn calculation boundary
 
 - `src/config/pawn-policy-defaults.json` contains provisional settings data. `createPawnPolicy` validates supplied settings plus explicit identity/version/effective-date metadata. Domain calculators do not import defaults. A later authorized settings service will supply branch/custom policies; no settings persistence or editor is included in this slice.

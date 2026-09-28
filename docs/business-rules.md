@@ -1,15 +1,23 @@
 # Business rules — confirmed development rules and open decisions
 
-**TBD means blocked for real calculations.** `shop-rules.md` is the authoritative owner document. Its confirmed development pawn rules and provisional configurable defaults supersede this document's earlier blanket pawn TBD statements. Other planning figures do not approve a tariff, conversion standard, or contract term.
+**TBD means blocked for real calculations.** `shop-rules.md` is the authoritative owner document. Its confirmed gold-weight standard, development pawn rules and provisional configurable defaults supersede the earlier blanket conversion/pawn TBD statements. Other planning figures do not approve a tariff, conversion standard, or contract term.
 
-The unresolved decisions are tracked in `open-questions.md`. The pawn engine implements only the confirmed subset below; gold conversion/pricing, additional charges and rounding remain open. A fractional MMK intermediate stays exact, and settlement is blocked until a signed-off rounding rule exists.
+The unresolved decisions are tracked in `open-questions.md`. The weight and pawn engines implement the confirmed subsets below; gold pricing, additional charges and rounding remain open. Fractional weight remainders stay exact. A fractional MMK intermediate stays exact, and settlement is blocked until a signed-off rounding rule exists.
 
 ## Exact units and rounding
 
-- Support display/input in kyattha (thar), pae, yway and grams. **TBD:** conversion fractions and local trade standard. Store a canonical exact weight (e.g., integer subunits at agreed precision), original entered unit/value, scale precision, and conversion rule version. Never store an approximate `17.xxxxx` as an approved conversion.
+- **Confirmed:** 1 Kyattha = 16 Pae = 128 Yway = 16.329325 grams; 1 Pae = 8 Yway; 1 ခြမ်း = 0.5 Pae = 4 Yway. `MY-GOLD-16.329325-V1` (version `1`) is defined once in `src/core/gold/weightStandard.ts`. Pae/Yway/half-Pae gram factors are derived exactly. Preserve original entered unit/value and available scale precision separately from conversion results.
 - Keep gross item weight, stone/other material weight, net gold weight, and measured precision separately. Net gold weight = gross minus agreed non-gold weight, subject to validation and the shop's method. **TBD:** treatment of stones, solder, impurities and deductions.
 - Purity is independent from physical weight. **TBD:** grades, assay/percentage meaning, and whether pricing uses a pure-gold equivalent. Preserve entered grade and approved valuation method.
 - Use integer MMK amounts and exact intermediate calculations. Pawn monthly rates are exact fractions (2% = 1/50; 2.5% = 1/40). **TBD:** rounding stage and direction per operation, minimum settlement unit and allowable discounts.
+
+### Exact weight conversion contract
+
+- `src/core/gold/weightConversion.ts` uses BigInt and serializable exact fractions, with no floating-point canonical arithmetic. The unit code `half_pae` means ခြမ်း; it adds no UI or display convention.
+- Mixed traditional components are nonnegative integer strings. Pae/Yway/half-Pae overflow is normalized, including 16 Pae → 1 Kyattha and 8 Yway → 1 Pae. Decimal component strings are rejected by this whole-count API; scalar conversion accepts exact decimals/fractions such as 0.5 Pae. This API distinction does not approve a scale precision or a fractional input UI.
+- Conversion back from grams returns whole Kyattha/Pae/Yway plus an explicit rational `remainderYway` in [0, 1). This is exact decomposition, not rounding. `traditionalBreakdownToGrams` recombines every component and the remainder using the captured standard. For example, 1 gram is 7 whole Yway plus 547789/653173 Yway; silently discarding that remainder loses weight.
+- New measurement conversion snapshots copy the original input, exact output, output unit and full standard ID/version/factors. Traditional breakdowns also carry the full standard. Existing generic converted records are not backfilled or assigned an assumed standard. No completed transaction calculation or migration is changed.
+- Exact grams remain the recommended storage direction from `shop-rules.md`; this engine retains rational values without choosing a database decimal scale. **OPEN:** scale resolution, permitted input/display precision, fractional-Yway presentation, rounding stage/direction/unit and deduction rules. Neither pricing nor valuation follows merely from a converted physical weight.
 
 ## Rates and pricing
 

@@ -739,26 +739,17 @@ Final field names, formulas and required printed information remain OPEN.
 
 # 24. Gold Weight
 
-Status: OPEN
+Status: CONFIRMED CONVERSIONS; PRECISION/ROUNDING OPEN
 
 The application should support:
 
 - Kyattha / Thar
 - Pae
 - Yway
+- ခြမ်း (half Pae)
 - grams
 
-The exact shop conversion rules are not yet confirmed.
-
-Before implementing conversion formulas, confirm:
-
-- Pae per Kyattha
-- Yway per Pae
-- grams per Kyattha
-- scale precision
-- rounding rules
-
-Do not guess conversion constants.
+The owner-confirmed factors are documented in **Gold Weight Rules** below. That section supersedes the previous OPEN conversion status. Scale precision, display precision and business rounding remain OPEN; do not infer them from the conversion factors.
 
 ---
 
@@ -947,7 +938,6 @@ The following remain OPEN:
 
 ## Gold
 
-- exact Kyattha/Pae/Yway/gram conversion
 - scale precision
 - weight rounding
 - stone deductions
@@ -1069,6 +1059,7 @@ The same stored weight may be shown in traditional units or grams.
 
 Traditional-to-gram conversion should use:
 
+```text
 totalPae =
 (kyattha × 16)
 + pae
@@ -1076,6 +1067,7 @@ totalPae =
 
 grams =
 totalPae × 1.0205828125
+```
 
 Equivalent conversion through Kyattha is also acceptable if exact
 arithmetic is preserved.
@@ -1150,3 +1142,5 @@ support versioned weight standards rather than silently changing old records.
 
 Completed transactions must preserve the weight standard/version used at the
 time of the transaction.
+
+The implemented definition is `MY-GOLD-16.329325-V1`, version `1`, in `src/core/gold/weightStandard.ts`. Derived factors are calculated from that definition. This conversion engine does not choose scale precision or business rounding and does not migrate completed records. An arbitrary gram amount may contain a fractional Yway remainder; preserve it exactly until an explicit rounding/display rule is approved.

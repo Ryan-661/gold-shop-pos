@@ -4,7 +4,8 @@ This file tracks missing shop rules. Nothing here is an approved policy. The own
 
 ## Gold measurements and valuation
 
-- What exact trade standard and fractions convert kyattha, pae, yway, and grams? What is the canonical stored unit and precision? How are scale readings captured and rounded?
+- The exact Kyattha/Pae/Yway/ခြမ်း/gram factors are now confirmed in `shop-rules.md` and implemented as `MY-GOLD-16.329325-V1`. What are the actual scale resolution and permitted input/display precision? What exact gram storage representation/precision should the first database use? No database scale is selected by the conversion engine.
+- How should fractional Yway from arbitrary gram readings be displayed or entered? May a screen show a fractional remainder, and when should four Yway be shown as one ခြမ်း? What are the rounding stage, direction and increment if rounding is ever required? The engine retains the exact remainder and never discards it.
 - How are stones, solder, other materials, and impurities measured or deducted? Which weight is printed and used for each valuation?
 - Which inventory status transitions are allowed for reserved, damaged, repair, goldsmith, scrap and transfer items, and which require manager approval? How are count differences corrected?
 - Which purity grades and assay methods are used? Does a grade represent a percentage, and does valuation use a pure-gold equivalent?
@@ -38,7 +39,9 @@ This file tracks missing shop rules. Nothing here is an approved policy. The own
 
 # Decision Status
 
-Some pawn rules have now been confirmed in `docs/shop-rules.md`.
+The shop gold-weight standard and some pawn rules have now been confirmed in `docs/shop-rules.md`.
+
+Confirmed weight conversions: 1 Kyattha = 16 Pae = 128 Yway = 16.329325 grams, and 1 ခြမ်း = 0.5 Pae = 4 Yway. The conversion tests cover exact factors, normalization, round trips, large values, invalid inputs and historical snapshots. Scale precision, display/rounding and valuation questions above remain unresolved.
 
 Confirmed/provisional development rules include:
 
