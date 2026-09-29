@@ -6,8 +6,9 @@ A checkbox means implemented **and verified**, not merely described. Work on one
 
 - [x] Confirm the shop's exact Kyattha/Pae/Yway/ခြမ်း/gram standard (`MY-GOLD-16.329325-V1`).
 - [ ] Confirm scale capture, stored/display precision, fractional-Yway presentation and business weight rounding. These remain open after exact conversion implementation.
-- [ ] Confirm purity grades, assay practice, and how each grade affects sale, buyback, and pawn valuations.
-- [ ] Confirm sell/buy rate units, source and validity, pricing formulas, making/stone charges, deductions, discount authority, MMK rounding, and worked examples with expected totals.
+- [x] Confirm the seven nominal purity grades/fractions and the normal nominal-16-Pae, one-Kyattha base rate with separate buy/sell amounts.
+- [ ] Confirm actual assay procedures and whether nominal or measured purity is used in each valuation.
+- [ ] Confirm rate source/validity and operational derived/manual/override policy selection, pricing formulas, making/stone charges, deductions, discount/override authority, MMK rounding and worked examples with expected totals.
 - [ ] Confirm remaining pawn loan limits, additional fees, partial-month/day-count and rounding rules, month-end extensions, renewal policy selection, approvals, redemption, late/default rules and legal tickets. The simple-interest, interest-first allocation and fixed-cycle development rules are recorded in `docs/shop-rules.md`.
 - [ ] Confirm payment methods, split payment rules, refund/reversal rules, cashier cash counts, and who may approve exceptions.
 - [ ] Confirm applicable Myanmar business, pawn, tax, identity, receipt, and data retention obligations with a qualified local adviser before live use.
@@ -47,7 +48,10 @@ Foundation progress: exact MMK/rational helpers, rate and purity validation, own
 - [x] Implement the confirmed exact gold-weight standard, half-Pae support, conversion in both directions, component overflow normalization and versioned snapshots with worked-example/round-trip tests.
 - [x] Preserve fractional-Yway remainders for arbitrary gram inputs; verify zero, negative/fractional component rejection and large exact values.
 - [ ] Implement weight input/display precision and any rounding only after owner confirmation. No pricing, valuation or checkout is included in the conversion engine.
-- [ ] Define purity, rate quote and historical snapshot models; make calculations deterministic.
+- [x] Define configurable nominal purity grades separately from actual assay results; implement exact Pae/Yway, fraction, percentage and karat conversions.
+- [x] Define paired daily/base and manual purity-specific rates with weight/purity snapshots and independent buy/sell amounts.
+- [x] Add explicit derived/manual/override rate-policy previews, exact proportional derivation and immutable historical snapshots. Override evidence still needs a trusted approval service; no live operation is enabled.
+- [x] Test every confirmed grade and both derived rate directions, manual pricing, approval-scope rejection, fractional amounts and snapshot independence.
 - [ ] Implement _confirmed_ sale, buyback, exchange and pawn calculators with edge case tests.
 - [ ] Check overflow, negative/zero inputs, currency representation, and rounding boundaries.
 
@@ -74,4 +78,4 @@ Foundation progress: exact MMK/rational helpers, rate and purity validation, own
 
 ## Current next step
 
-Review the weight conversion tests (`npm test -- src/core/gold/weight`) and pawn engine tests (`npm test -- src/core/pawn`) with the owner, then resolve the remaining weight precision/rounding and pawn date/approval decisions in `docs/open-questions.md`. Extend the pure engines only from approved worked examples. Keep financial workflows non-operational until authorization, atomic local storage, printer, backup, and restore are verified.
+Review purity/rate tests (`npm test -- src/core/gold/purity src/core/gold/rate`) with the owner and select operational pricing policies using worked examples. Resolve assay applicability, rate validity/approval and rounding decisions in `docs/open-questions.md`; weight precision and remaining pawn rules also remain open. Keep financial workflows non-operational until authorization, atomic local storage, printer, backup, and restore are verified.

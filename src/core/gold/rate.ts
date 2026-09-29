@@ -1,4 +1,10 @@
-import { compareExact, exactRational, isUtcTimestamp } from "../common";
+import {
+  compareExact,
+  exactRational,
+  isUtcTimestamp,
+  multiplyExact,
+} from "../common";
+import { copyExactValue, purityFraction } from "./purityConversion";
 import type {
   BranchId,
   ExactRational,
@@ -10,12 +16,8 @@ import { isWeightUnit, type WeightUnit } from "./weight";
 
 export type RateDirection = "buy" | "sell";
 
-export interface GoldRateQuote {
+export interface GoldRateMetadata {
   readonly id: RecordId;
-  readonly direction: RateDirection;
-  readonly amountMmkPerUnit: ExactRational;
-  readonly unit: WeightUnit;
-  readonly purityGradeId: RecordId;
   readonly effectiveAtUtc: UtcTimestamp;
   readonly createdAtUtc: UtcTimestamp;
   readonly branchId: BranchId;
@@ -25,27 +27,55 @@ export interface GoldRateQuote {
   readonly note?: string;
 }
 
-export function validateGoldRateQuote(quote: GoldRateQuote): void {
+/** Legacy single-direction quote; new daily records retain paired rates and full basis snapshots. */
+export interface GoldRateQuote extends GoldRateMetadata {
+  readonly direction: RateDirection;
+  readonly amountMmkPerUnit: ExactRational;
+  readonly unit: WeightUnit;
+  readonly purityGradeId: RecordId;
+}
+
+export function validateGoldRateMetadata(quote: GoldRateMetadata): void {
   if (
     !quote.id.trim() ||
-    !quote.purityGradeId.trim() ||
     !quote.branchId.trim() ||
     !quote.createdBy.trim() ||
     !quote.source.trim() ||
-    (quote.direction !== "buy" && quote.direction !== "sell") ||
-    !isWeightUnit(quote.unit) ||
     !isUtcTimestamp(quote.effectiveAtUtc) ||
-    !isUtcTimestamp(quote.createdAtUtc)
+    !isUtcTimestamp(quote.createdAtUtc) ||
+    quote.approvedBy?.trim() === ""
+  )
+    throw new Error("invalid_rate_quote");
+}
+
+export function positiveGoldRate(value: ExactRational): ExactRational {
+  const amount = copyExactValue(value);
+  if (compareExact(amount, exactRational("0", "1")) <= 0)
+    throw new Error("invalid_rate_amount");
+  return amount;
+}
+
+/** Optional proportional calculation for a full-purity base rate; never rounds MMK. */
+export function derivePurityRate(
+  baseRate: ExactRational,
+  nominalPurity: ExactRational,
+): ExactRational {
+  return multiplyExact(
+    positiveGoldRate(baseRate),
+    purityFraction(nominalPurity),
+  );
+}
+
+export function validateGoldRateQuote(quote: GoldRateQuote): void {
+  validateGoldRateMetadata(quote);
+  if (
+    !quote.purityGradeId.trim() ||
+    (quote.direction !== "buy" && quote.direction !== "sell") ||
+    !isWeightUnit(quote.unit)
   ) {
     throw new Error("invalid_rate_quote");
   }
-  const amount = exactRational(
-    quote.amountMmkPerUnit.numerator,
-    quote.amountMmkPerUnit.denominator,
-  );
-  if (compareExact(amount, exactRational("0", "1")) <= 0) {
-    throw new Error("invalid_rate_amount");
-  }
+  positiveGoldRate(quote.amountMmkPerUnit);
 }
 
 /** Copied into a completed record; later quote edits cannot change this value. */
@@ -58,9 +88,11 @@ export function captureRateSnapshot(
   capturedAtUtc: UtcTimestamp,
 ): GoldRateSnapshot {
   validateGoldRateQuote(quote);
+  if (!isUtcTimestamp(capturedAtUtc))
+    throw new Error("invalid_rate_snapshot_time");
   return Object.freeze({
     ...quote,
-    amountMmkPerUnit: Object.freeze({ ...quote.amountMmkPerUnit }),
+    amountMmkPerUnit: positiveGoldRate(quote.amountMmkPerUnit),
     capturedAtUtc,
   });
 }

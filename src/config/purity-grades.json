@@ -1,0 +1,72 @@
+[
+  {
+    "id": "16-pae",
+    "displayCode": "16P",
+    "names": { "en": "16 Pae", "my": "၁၆ ပဲ" },
+    "definitionVersion": "1",
+    "nominalPaeYway": { "pae": "16", "yway": "0" },
+    "nominalFraction": { "numerator": "128", "denominator": "128" },
+    "active": true,
+    "sortOrder": 0
+  },
+  {
+    "id": "15-pae-2-yway",
+    "displayCode": "15P2Y",
+    "names": { "en": "15 Pae 2 Yway", "my": "၁၅ ပဲ ၂ ရွေး" },
+    "definitionVersion": "1",
+    "nominalPaeYway": { "pae": "15", "yway": "2" },
+    "nominalFraction": { "numerator": "122", "denominator": "128" },
+    "active": true,
+    "sortOrder": 1
+  },
+  {
+    "id": "15-pae",
+    "displayCode": "15P",
+    "names": { "en": "15 Pae", "my": "၁၅ ပဲ" },
+    "definitionVersion": "1",
+    "nominalPaeYway": { "pae": "15", "yway": "0" },
+    "nominalFraction": { "numerator": "120", "denominator": "128" },
+    "active": true,
+    "sortOrder": 2
+  },
+  {
+    "id": "14-pae-2-yway",
+    "displayCode": "14P2Y",
+    "names": { "en": "14 Pae 2 Yway", "my": "၁၄ ပဲ ၂ ရွေး" },
+    "definitionVersion": "1",
+    "nominalPaeYway": { "pae": "14", "yway": "2" },
+    "nominalFraction": { "numerator": "114", "denominator": "128" },
+    "active": true,
+    "sortOrder": 3
+  },
+  {
+    "id": "14-pae",
+    "displayCode": "14P",
+    "names": { "en": "14 Pae", "my": "၁၄ ပဲ" },
+    "definitionVersion": "1",
+    "nominalPaeYway": { "pae": "14", "yway": "0" },
+    "nominalFraction": { "numerator": "112", "denominator": "128" },
+    "active": true,
+    "sortOrder": 4
+  },
+  {
+    "id": "13-pae",
+    "displayCode": "13P",
+    "names": { "en": "13 Pae", "my": "၁၃ ပဲ" },
+    "definitionVersion": "1",
+    "nominalPaeYway": { "pae": "13", "yway": "0" },
+    "nominalFraction": { "numerator": "104", "denominator": "128" },
+    "active": true,
+    "sortOrder": 5
+  },
+  {
+    "id": "12-pae",
+    "displayCode": "12P",
+    "names": { "en": "12 Pae", "my": "၁၂ ပဲ" },
+    "definitionVersion": "1",
+    "nominalPaeYway": { "pae": "12", "yway": "0" },
+    "nominalFraction": { "numerator": "96", "denominator": "128" },
+    "active": true,
+    "sortOrder": 6
+  }
+]

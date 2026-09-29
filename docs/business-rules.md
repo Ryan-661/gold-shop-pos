@@ -1,14 +1,14 @@
 # Business rules — confirmed development rules and open decisions
 
-**TBD means blocked for real calculations.** `shop-rules.md` is the authoritative owner document. Its confirmed gold-weight standard, development pawn rules and provisional configurable defaults supersede the earlier blanket conversion/pawn TBD statements. Other planning figures do not approve a tariff, conversion standard, or contract term.
+**TBD means blocked for real calculations.** `shop-rules.md` is the authoritative owner document. Its confirmed weight standard, nominal purity grades, normal rate basis, development pawn rules and provisional configurable defaults supersede the earlier blanket TBD statements. Other planning figures do not approve a tariff, conversion standard, or contract term.
 
-The unresolved decisions are tracked in `open-questions.md`. The weight and pawn engines implement the confirmed subsets below; gold pricing, additional charges and rounding remain open. Fractional weight remainders stay exact. A fractional MMK intermediate stays exact, and settlement is blocked until a signed-off rounding rule exists.
+The unresolved decisions are tracked in `open-questions.md`. The weight, purity, rate and pawn engines implement the confirmed subsets below. Proportional purity-rate derivation is available as an explicit calculation; the operational pricing method, transaction totals, additional charges and rounding remain open. Fractional weight remainders and MMK intermediates stay exact until a signed-off settlement rule exists.
 
 ## Exact units and rounding
 
 - **Confirmed:** 1 Kyattha = 16 Pae = 128 Yway = 16.329325 grams; 1 Pae = 8 Yway; 1 ခြမ်း = 0.5 Pae = 4 Yway. `MY-GOLD-16.329325-V1` (version `1`) is defined once in `src/core/gold/weightStandard.ts`. Pae/Yway/half-Pae gram factors are derived exactly. Preserve original entered unit/value and available scale precision separately from conversion results.
 - Keep gross item weight, stone/other material weight, net gold weight, and measured precision separately. Net gold weight = gross minus agreed non-gold weight, subject to validation and the shop's method. **TBD:** treatment of stones, solder, impurities and deductions.
-- Purity is independent from physical weight. **TBD:** grades, assay/percentage meaning, and whether pricing uses a pure-gold equivalent. Preserve entered grade and approved valuation method.
+- Purity is independent from physical weight. The seven nominal grades and their mathematical fractions are confirmed below. An actual assay is a separate measured observation. **TBD:** assay procedures, when an assay replaces nominal purity for valuation, and whether a transaction uses a pure-gold equivalent. No measured assay is inferred from the nominal grade.
 - Use integer MMK amounts and exact intermediate calculations. Pawn monthly rates are exact fractions (2% = 1/50; 2.5% = 1/40). **TBD:** rounding stage and direction per operation, minimum settlement unit and allowable discounts.
 
 ### Exact weight conversion contract
@@ -21,11 +21,28 @@ The unresolved decisions are tracked in `open-questions.md`. The weight and pawn
 
 ## Rates and pricing
 
+- **Confirmed normal basis:** nominal 16 Pae, one Kyattha under `MY-GOLD-16.329325-V1` (16.329325 grams). Paired daily/base records store separate buy/sell exact MMK amounts, basis quantity/unit/weight-standard snapshot, nominal grade snapshot, rate identity/version, effective/created timestamps, branch, source and staff. No actual rate amount is supplied as an application default.
 - Keep a versioned rate quote with buy/sell direction, unit basis, purity applicability, amount, effective time, branch, source, creator, and approver where required.
 - Every completed sale, buyback, exchange leg and pawn valuation stores its used rate ID plus the exact quoted numbers, units, formula/rule version, calculation inputs, and final breakdown. Editing a current rate never changes historical records.
 - Sale conceptual breakdown: gold value + making + stone value + other charges − discounts. **TBD:** gold value formula and each charge/discount rule.
 - Buyback conceptual breakdown: evaluated customer-gold value − approved deductions. **TBD:** purity adjustment, weight deductions, rates and payout rounding.
 - Exchange consists of linked sale and buyback legs; customer settlement = sale total − buyback payout. A negative result means the shop pays the customer. **TBD:** which fees may be offset and applicable receipt/return rules.
+
+### Nominal purity and exact displays
+
+The configured grades are 16 Pae = 128/128, 15 Pae 2 Yway = 122/128, 15 Pae = 120/128, 14 Pae 2 Yway = 114/128, 14 Pae = 112/128, 13 Pae = 104/128 and 12 Pae = 96/128. Defaults live in `src/config/purity-grades.json`; arbitrary validated grades can be configured without changing UI logic. Fractions are reduced exactly for calculations while nominal Pae/Yway is retained. The grade has English/Burmese names, a definition version, active state, sort order and timestamps. Burmese names are configuration data and still need native-speaker review before live display.
+
+The separate purity scale `MY-PURITY-16-PAE-V1` defines 16 Pae × 8 purity Yway as full nominal purity. Percentage = fraction × 100; karat equivalent = fraction × 24. These are mathematical displays, not assay certificates or pricing rules. Conversions work in both directions; arbitrary fractions preserve any fractional purity-Yway remainder. Exact terminating decimals are displayed without rounding; otherwise the numeric display remains a fraction. Display precision/rounding is still OPEN. Physical weight conversions do not define this purity scale.
+
+`PurityObservation.actualAssay` stores its measured fraction, method/sample reference and staff/branch/device/time separately. Creating an assay never changes a grade or its nominal fraction. Grade snapshots independently copy names, nominal terms and definition version.
+
+### Explicit purity-rate policy previews
+
+- **Derived:** `derived rate = full-purity base rate × exact nominal purity fraction`. The calculation retains fractional MMK and the quoted weight basis. Both buy and sell directions are supported.
+- **Manual:** use an explicitly entered, matching purity-specific quote. It can differ from proportional derivation; it is not derived again or silently replaced by a base-rate calculation.
+- **Derived with approved override:** retain the derived amount, supplied override amount, reason, and scoped approval evidence (source rate/version, grade/version, direction, amount, approver, branch/device/time). The current pure preview marks approval verification as required. A caller-provided reference does not authorize a real override.
+
+Every preview requires an explicit policy ID/version/method and retains independent rate, purity and weight snapshots. There is no default operational pricing method, current-rate picker, live approval service, final valuation/checkout calculator or SQLite write. Source/effective-time validity, stale-rate handling, which policy each transaction uses, assay applicability, rounding, fees and discounts still require owner decisions. Snapshot capture/replay validation does not replace trusted authorization or an atomic audit commit.
 
 ## Ownership and inventory
 

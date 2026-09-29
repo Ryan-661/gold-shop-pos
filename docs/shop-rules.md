@@ -755,19 +755,9 @@ The owner-confirmed factors are documented in **Gold Weight Rules** below. That 
 
 # 25. Gold Purity
 
-Status: OPEN
+Status: CONFIRMED NOMINAL GRADES; OPERATIONAL VALUATION OPEN
 
-The shop's exact purity grades and valuation rules still need confirmation.
-
-Possible grades may include concepts such as:
-
-- 16 Pae
-- 15 Pae
-- 14 Pae
-
-Do not infer purity percentages without shop confirmation.
-
-Purity configuration must remain editable.
+The owner-confirmed grades, fractions and mathematical displays are recorded in **Gold Purity Rules** below. Nominal grade and actual measured assay remain separate. Purity configuration must remain editable; assay applicability and operational pricing policy still require confirmation.
 
 ---
 
@@ -942,7 +932,6 @@ The following remain OPEN:
 - weight rounding
 - stone deductions
 - solder/non-gold deductions
-- purity grades
 - purity valuation
 - gold sale formula
 - making charge formula
@@ -1144,3 +1133,435 @@ Completed transactions must preserve the weight standard/version used at the
 time of the transaction.
 
 The implemented definition is `MY-GOLD-16.329325-V1`, version `1`, in `src/core/gold/weightStandard.ts`. Derived factors are calculated from that definition. This conversion engine does not choose scale precision or business rounding and does not migrate completed records. An arbitrary gram amount may contain a fractional Yway remainder; preserve it exactly until an explicit rounding/display rule is approved.
+
+# Gold Purity Rules
+
+Status: CONFIRMED FOR DOMAIN MODEL
+
+Myanmar gold purity is represented using Pae and Yway.
+
+1 Pae = 8 Yway.
+
+A full 16-Pae purity corresponds to 128 purity Yway.
+
+Purity should therefore be represented exactly as a fraction of 128
+where practical.
+
+## Confirmed Grades
+
+16 Pae:
+128 / 128
+Nominal mathematical purity: 100%
+Nominal karat equivalent: 24K
+
+15 Pae 2 Yway:
+122 / 128
+95.3125%
+22.875K
+
+15 Pae:
+120 / 128
+93.75%
+22.5K
+
+14 Pae 2 Yway:
+114 / 128
+89.0625%
+21.375K
+
+14 Pae:
+112 / 128
+87.5%
+21K
+
+13 Pae:
+104 / 128
+81.25%
+19.5K
+
+12 Pae:
+96 / 128
+75%
+18K
+
+## Nominal Grade vs Actual Assay
+
+Nominal purity grade and actual measured assay must be separate concepts.
+
+For example:
+
+Nominal grade:
+15 Pae
+
+Nominal mathematical purity:
+93.75%
+
+Actual assay:
+optional measured result
+
+The application must not silently treat an assay result as identical
+to the nominal grade.
+
+## Configurability
+
+Purity grades must be configurable.
+
+A grade should support:
+
+- ID
+- English name
+- Burmese name
+- Pae
+- Yway
+- exact purity numerator
+- exact purity denominator
+- optional karat display
+- optional fineness display
+- active/inactive status
+- sort order
+
+Do not hard-code UI logic around a fixed list of purity grades.
+
+# Gold Rate Rules
+
+Status: PARTIALLY CONFIRMED
+
+The primary gold-market rate is normally quoted for:
+
+16 Pae pure gold
+1 Kyattha
+16.329325 grams
+
+The system must support separate:
+
+- shop buy rate
+- shop sell rate
+
+Every rate must include:
+
+- rate ID
+- base purity
+- weight unit
+- buy rate
+- sell rate
+- effective timestamp
+- branch
+- source
+- staff/user
+- optional note
+- created timestamp
+
+Historical transactions must preserve their rate snapshot.
+
+Changing today's rate must never modify an old transaction.
+
+## Lower-Purity Pricing
+
+The architecture must support configurable pricing policies.
+
+Supported methods should include:
+
+1. Derived from 16-Pae base rate
+2. Manually entered purity-specific rate
+3. Derived rate with approved override
+
+For proportional derivation:
+
+derived rate =
+base 16-Pae rate × exact purity fraction
+
+Example:
+
+15 Pae factor:
+15 / 16
+
+15 Pae 2 Yway factor:
+122 / 128
+
+This formula must not be forced on the shop until the owner confirms
+that this is the pricing method used operationally.
+
+Making charges, stone charges, discounts and other retail charges are
+separate from the underlying gold-value calculation.
+# Jewelry Pricing and Workshop Rules
+
+## Physical Gold Weight
+
+Status: CONFIRMED
+
+Jewelry physical/net gold weight represents only the actual gold contained
+in the item after excluding stones and other non-gold materials.
+
+Physical inventory must always use this real net gold weight.
+
+Making charges and shop profit must never increase physical inventory weight.
+
+---
+
+## Workshop / Goldsmith Making Cost
+
+Status: CONFIRMED
+
+The goldsmith/workshop may quote the making cost as a Yway-equivalent amount.
+
+This is a PRICING EQUIVALENT and not additional physical gold.
+
+Example:
+
+Ring physical gold weight:
+
+1 Pae 3 Yway
+
+Since:
+
+1 Pae = 8 Yway
+
+physical gold weight:
+
+11 Yway
+
+Workshop making cost:
+
+3 Yway equivalent
+
+Therefore the workshop-cost-equivalent pricing weight is:
+
+11 + 3
+= 14 Yway
+= 1 Pae 6 Yway
+
+The ring still physically contains only 11 Yway of gold.
+
+---
+
+## Shop Profit
+
+Status: CONFIRMED
+
+The shop may add a Yway-equivalent profit amount to an individual jewelry item.
+
+This profit amount is not a fixed global value.
+
+It may vary according to:
+
+- jewelry design
+- complexity
+- item weight
+- workshop/goldsmith
+- current business conditions
+- shop pricing decision
+
+Example:
+
+Physical gold:
+11 Yway
+
+Workshop making equivalent:
+3 Yway
+
+Shop profit equivalent:
+1 Yway
+
+Customer selling equivalent:
+
+11 + 3 + 1
+= 15 Yway
+= 1 Pae 7 Yway
+
+---
+
+## Selling Equivalent Weight
+
+Status: CONFIRMED
+
+Formula:
+
+sellingEquivalentYway =
+physicalNetGoldYway
++ workshopMakingEquivalentYway
++ shopProfitEquivalentYway
+
+These values must be stored separately.
+
+Recommended fields:
+
+- physicalNetGoldWeight
+- workshopMakingEquivalentWeight
+- shopProfitEquivalentWeight
+- sellingEquivalentWeight
+
+Do not use sellingEquivalentWeight as physical inventory weight.
+
+---
+
+## Item-Specific Pricing
+
+Status: CONFIRMED
+
+Workshop making equivalent and shop profit equivalent are item-specific.
+
+They must not be hard-coded as flat rates.
+
+Different jewelry may have different values based on design, complexity,
+weight, workshop and shop pricing decisions.
+
+Optional design templates may provide suggested values, but an individual
+item must be able to override them.
+
+Historical transactions must preserve the exact values used.
+
+---
+
+## Workshop Settlement
+
+Status: CONFIRMED
+
+The shop pays the goldsmith/workshop in MMK.
+
+The workshop making cost may originally be quoted as a Yway-equivalent amount.
+
+Example:
+
+Workshop making equivalent:
+3 Yway
+
+The shop converts this equivalent to MMK when settling with the workshop.
+
+The workshop is not normally paid by transferring 3 Yway of physical gold.
+
+---
+
+## Workshop Settlement Rate
+
+Status: CONFIRMED
+
+Workshop/goldsmith settlement uses the REFERENCE GOLD PRICE applicable on
+the settlement day.
+
+Do not automatically use the shop sell rate or shop buy rate.
+
+Since:
+
+1 Kyattha = 128 Yway
+
+the conceptual settlement formula is:
+
+workshopSettlementMMK =
+referenceRatePerKyattha
+× workshopMakingEquivalentYway
+÷ 128
+
+All calculations must use exact arithmetic.
+
+Example:
+
+Workshop making equivalent:
+3 Yway
+
+Reference rate:
+R MMK per Kyattha
+
+Settlement:
+
+R × 3 / 128
+
+---
+
+## Rate Types
+
+Status: CONFIRMED
+
+The system must treat different gold-rate purposes separately.
+
+At minimum:
+
+REFERENCE
+
+Used for workshop/goldsmith settlement.
+
+SHOP_SELL
+
+Used when pricing sales to customers.
+
+SHOP_BUY
+
+Used when buying gold from customers.
+
+The application must not assume these rates are identical.
+
+Each rate should preserve:
+
+- rate ID
+- rate type
+- purity
+- weight standard
+- MMK per Kyattha
+- effective date/time
+- branch
+- source
+- entered by
+- note
+
+Completed transactions and settlements must store immutable rate snapshots.
+
+---
+
+## Workshop Settlement Snapshot
+
+Status: CONFIRMED
+
+When a workshop payment is settled, preserve:
+
+- workshop/goldsmith ID
+- related job/item
+- making-equivalent Yway
+- reference-rate snapshot
+- settlement date/time
+- calculated MMK amount
+- actual MMK amount paid
+- payment method
+- branch
+- staff member
+- note
+- approval reference where applicable
+
+Changing the current reference rate must never alter an existing settlement.
+
+---
+
+## Jewelry Example
+
+Status: CONFIRMED EXAMPLE
+
+Gold Ring
+
+Physical gold weight:
+
+1 Pae 3 Yway
+
+Equivalent:
+
+11 Yway
+
+Workshop making cost:
+
+3 Yway equivalent
+
+Workshop-equivalent total:
+
+14 Yway
+= 1 Pae 6 Yway
+
+Shop profit:
+
+1 Yway equivalent
+
+Customer selling equivalent:
+
+15 Yway
+= 1 Pae 7 Yway
+
+The customer MMK selling amount is calculated using the applicable customer
+selling rate.
+
+The exact purity-rate derivation policy remains OPEN.

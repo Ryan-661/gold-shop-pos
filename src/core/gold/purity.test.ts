@@ -4,13 +4,17 @@ import {
   validatePurityGrade,
   type PurityGrade,
 } from "./purity";
+import { MY_PURITY_SCALE } from "./purityConversion";
 
 const grades: PurityGrade[] = [
   {
     id: "grade-a",
     displayCode: "A",
-    displayName: "Test grade",
+    names: { en: "Test grade", my: "စမ်းသပ်" },
     definitionVersion: "v1",
+    purityScaleId: MY_PURITY_SCALE.id,
+    nominalPaeYway: { pae: "16", yway: "0" },
+    nominalFraction: { numerator: "128", denominator: "128" },
     active: true,
     sortOrder: 0,
     createdAtUtc: "2026-09-25T00:00:00Z",
@@ -41,7 +45,7 @@ describe("purity observations", () => {
     expect(() =>
       validatePurityGrade({
         ...grades[0]!,
-        assayFraction: { numerator: "3", denominator: "2" },
+        nominalFraction: { numerator: "3", denominator: "2" },
       }),
     ).toThrow("invalid_purity_fraction");
   });
