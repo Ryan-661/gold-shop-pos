@@ -75,7 +75,7 @@ customerGoldBasedPriceMMK = itemPurityShopSellRatePerKyattha
                          × sellingEquivalentYway / 128
 ```
 
-For the 15-Pae ring with 15 selling-equivalent Yway, use the independently entered 15-Pae SHOP_SELL rate. This component includes the workshop/profit equivalents in the selling weight; it does not approve final stone/other charges, discounts, rounding or payment rules. Documenting the rule does not implement a customer price calculator or checkout.
+For the 15-Pae ring with 15 selling-equivalent Yway, use the independently entered 15-Pae SHOP_SELL rate. This component includes the workshop/profit equivalents in the selling weight; it does not approve final stone/other charges, discounts, rounding or payment rules. The pure `rateMatrix.ts` and `jewelrySalePricing.ts` modules select an explicitly supplied matching quote and calculate this exact component with immutable snapshots. They do not choose the current valid quote or implement checkout.
 
 ### Workshop settlement calculation
 
