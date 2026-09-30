@@ -1,0 +1,17 @@
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'TASKS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/architecture.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/business-rules.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/database.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/features.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/open-questions.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/shop-rules.md', LF will be replaced by CRLF the next time Git touches it
+ README.md              |   8 [32m+[m[31m-[m
+ TASKS.md               |  20 [32m++[m[31m--[m
+ docs/architecture.md   |  14 [32m++[m[31m-[m
+ docs/business-rules.md |  38 [32m+++++[m[31m--[m
+ docs/database.md       |  16 [32m++[m[31m-[m
+ docs/features.md       |  38 [32m++++[m[31m---[m
+ docs/open-questions.md | 197 [32m++++++++++++++++++[m[31m--------------[m
+ docs/shop-rules.md     | 301 [32m++++++++++++++++++++++++++++++++++++++[m[31m-----------[m
+ 8 files changed, 437 insertions(+), 195 deletions(-)

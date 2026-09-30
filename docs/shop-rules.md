@@ -7,6 +7,8 @@
 > but must remain changeable from application settings.
 > Rules marked OPEN must not be guessed by developers or AI agents.
 
+This is the primary source for confirmed real-shop rules. The owner's latest decisions are reconciled here and summarized in `business-rules.md` and `open-questions.md`. **SUPERSEDED** notes preserve earlier planning context and are not active rules. Confirmation of a rule does not mean a live application workflow has been implemented.
+
 ---
 
 # 1. General Design Principle
@@ -259,33 +261,20 @@ Undefined fields must remain optional or blocked until confirmed.
 
 # 9. Current Default Pawn Policy
 
-Status: PROVISIONAL DEFAULT
+Status: CONFIRMED DEFAULTS; EXTENSION LENGTH PROVISIONAL
 
-The current shop default is:
+| Setting                    | Current rule                                       | Status                    |
+| -------------------------- | -------------------------------------------------- | ------------------------- |
+| Monthly interest rate      | 2%                                                 | CONFIRMED; configurable   |
+| Interest method            | Simple interest                                    | CONFIRMED                 |
+| Standard initial pawn term | 6 months                                           | CONFIRMED; configurable   |
+| Default extension length   | 6 months proposed                                  | PROVISIONAL; configurable |
+| Extension method           | Fixed cycle from the previous contractual due date | CONFIRMED                 |
+| Partial principal payment  | Allowed                                            | CONFIRMED                 |
+| Payment allocation         | Accrued interest first, then principal             | CONFIRMED                 |
+| Future interest            | Based on remaining principal after payment         | CONFIRMED                 |
 
-Monthly interest rate:
-2%
-
-Interest method:
-simple interest
-
-Standard pawn term:
-6 months
-
-Extension period:
-6 months
-
-Extension method:
-fixed cycle
-
-Partial principal payment:
-allowed
-
-Payment allocation:
-interest first, then principal
-
-Future interest:
-calculated using remaining outstanding principal
+**SUPERSEDED:** the earlier blanket PROVISIONAL DEFAULT label included the 2% monthly rate and six-month initial term. The owner has now confirmed those defaults. The default extension length and the lifecycle design in section 18 remain PROVISIONAL.
 
 These values must be configurable.
 
@@ -295,7 +284,7 @@ The current defaults must not be treated as permanent source-code constants.
 
 # 10. Interest Calculation
 
-Status: CONFIRMED FOR DEVELOPMENT
+Status: CONFIRMED METHOD; APPLICABLE-MONTH COUNTING AND ROUNDING OPEN
 
 The current intended interest model is simple monthly interest.
 
@@ -483,17 +472,21 @@ Principal after:
 
 # 15. Pawn Extension
 
-Status: CONFIRMED
+Status: CONFIRMED FIXED-CYCLE METHOD; DEFAULT EXTENSION LENGTH PROVISIONAL
 
 The default extension model is FIXED CYCLE.
 
 If the customer pays the required interest for the current pawn period,
-the pawn may be extended for another standard period.
+the pawn may be extended using the extension length explicitly recorded in
+the applicable policy snapshot. The proposed six-month default extension
+length remains PROVISIONAL; it is separate from the confirmed six-month
+initial pawn term.
 
 The extension must be calculated from the previous contractual due date,
 not the date on which payment was actually made.
 
-Example:
+Example with an explicitly selected six-month extension (this confirms the
+date arithmetic, not every extension's length):
 
 Original due date:
 23 March 2027
@@ -733,7 +726,7 @@ The sale should support fields such as:
 - total
 - cashier
 
-Final field names, formulas and required printed information remain OPEN.
+Final voucher field names, required printed information and the complete checkout breakdown remain OPEN. The confirmed gold-based component and item-purity SHOP_SELL selection are specified in section 26 and Jewelry Sale Rate below; those decisions are not reopened by the remaining receipt questions.
 
 ---
 
@@ -755,30 +748,42 @@ The owner-confirmed factors are documented in **Gold Weight Rules** below. That 
 
 # 25. Gold Purity
 
-Status: CONFIRMED NOMINAL GRADES; OPERATIONAL VALUATION OPEN
+Status: CONFIRMED NOMINAL GRADES AND COMMERCIAL RATE ENTRY; ASSAY VALUATION OPEN
 
-The owner-confirmed grades, fractions and mathematical displays are recorded in **Gold Purity Rules** below. Nominal grade and actual measured assay remain separate. Purity configuration must remain editable; assay applicability and operational pricing policy still require confirmation.
+The owner-confirmed grades, fractions and mathematical displays are recorded in **Gold Purity Rules** below. Nominal grade and actual measured assay remain separate. The shop primarily sells 15-Pae jewelry and uses 15 Pae as the configurable jewelry default; 16 Pae is also actively supported. Commercial rates are entered independently by purity and purpose. Do not automatically derive 15-Pae commercial rates from 16 Pae. Assay applicability and detailed valuation/deduction procedures remain OPEN.
 
 ---
 
 # 26. Sale Formula
 
-Status: OPEN
+Status: CONFIRMED GOLD-BASED COMPONENT; FINAL CHECKOUT RULES OPEN
 
-The exact sale calculation is not yet confirmed.
-
-Possible components include:
+Physical/net gold excludes stones and non-gold materials. Workshop making
+and shop profit may add item-specific Yway-equivalent pricing weights;
+neither increases physical inventory. The confirmed calculation is:
 
 ```text
-Gold value
-+ making charge
-+ stone value
-+ other charges
-- discount
+sellingEquivalentYway = physicalNetGoldYway
+                      + workshopMakingEquivalentYway
+                      + shopProfitEquivalentYway
+
+customerGoldBasedPriceMMK = itemPurityShopSellRatePerKyattha
+                         × sellingEquivalentYway / 128
 ```
 
-The exact rules, rounding order and worked examples must be confirmed before
-checkout is enabled.
+Use the independently entered SHOP_SELL rate for the item's purity.
+Workshop/profit equivalents vary by item/design; they are not flat global
+rates. The 11 + 3 + 1 = 15 Yway example below keeps physical stock at 11 Yway.
+
+**OPEN:** stone/other charges, any additional fees, discounts, rounding,
+approval limits, final checkout/payment rules and complete worked totals.
+Detailed measurement and deduction procedures also remain OPEN. Do not
+count a making equivalent a second time as an additional making fee.
+
+**SUPERSEDED:** the earlier statement that the entire sale formula was OPEN
+and the generic "gold value + making + stone + other charges − discount"
+sketch predated the confirmed equivalent-weight component. That sketch is
+historical context, not an approved final checkout formula.
 
 ---
 
@@ -932,9 +937,9 @@ The following remain OPEN:
 - weight rounding
 - stone deductions
 - solder/non-gold deductions
-- purity valuation
-- gold sale formula
-- making charge formula
+- assay applicability and valuation/deduction procedures
+- remaining final checkout charges, discounts, rounding and worked totals
+- authority to set item-specific workshop/profit equivalents and any additional charge rules
 - discount rules
 - buyback formula
 - exchange formula
@@ -951,6 +956,11 @@ The following remain OPEN:
 - recipient identity requirements
 - custom-term approval level
 - exact rounding rules
+
+The proposed six-month default extension length and lifecycle design remain
+PROVISIONAL. The confirmed 2% monthly default, six-month initial term,
+interest-first allocation and fixed-cycle method are not open decisions.
+Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 
 ## Operations
 
@@ -1224,7 +1234,7 @@ Do not hard-code UI logic around a fixed list of purity grades.
 
 # Gold Rate Rules
 
-Status: PARTIALLY CONFIRMED
+Status: CONFIRMED PURITY/PURPOSE MATRIX; QUOTE VALIDITY AND AUTHORITY OPEN
 
 The primary gold-market rate is normally quoted for:
 
@@ -1232,18 +1242,18 @@ The primary gold-market rate is normally quoted for:
 1 Kyattha
 16.329325 grams
 
-The system must support separate:
+That normal market quotation is separate from the configurable 15-Pae
+jewelry default. Commercial rates are entered independently for each
+applicable purity and purpose: REFERENCE, SHOP_SELL or SHOP_BUY. The system
+must not derive the 15-Pae commercial rate from the 16-Pae rate.
 
-- shop buy rate
-- shop sell rate
-
-Every rate must include:
+Each purpose-specific quote must preserve:
 
 - rate ID
-- base purity
-- weight unit
-- buy rate
-- sell rate
+- purity
+- rate purpose (REFERENCE, SHOP_SELL or SHOP_BUY)
+- weight unit and standard/version
+- one exact MMK-per-Kyattha amount for that purity/purpose
 - effective timestamp
 - branch
 - source
@@ -1255,17 +1265,32 @@ Historical transactions must preserve their rate snapshot.
 
 Changing today's rate must never modify an old transaction.
 
+**SUPERSEDED:** the older wording that "every rate" contains both buy and
+sell amounts described the earlier paired daily/base model. A paired view
+can group independently entered SHOP_BUY and SHOP_SELL quotes for one
+purity; it does not define a REFERENCE quote or another purity's price.
+Existing paired domain records remain historical/compatibility models;
+this documentation change does not migrate them or choose a database schema.
+
+Rate sources, intraday/effective-time selection, expiry, stale/offline
+handling and permission/approval rules remain OPEN.
+
 ## Lower-Purity Pricing
 
-The architecture must support configurable pricing policies.
+Status: CONFIRMED INDEPENDENT COMMERCIAL ENTRY
 
-Supported methods should include:
+Use the independently entered commercial quote for the required purity and
+purpose. Jewelry sales use the item's SHOP_SELL quote. Mathematical purity
+ratios must not silently determine commercial rates.
+
+**SUPERSEDED as an unresolved operational choice:** earlier planning
+described the following generic calculation-preview methods:
 
 1. Derived from 16-Pae base rate
 2. Manually entered purity-specific rate
 3. Derived rate with approved override
 
-For proportional derivation:
+The reusable proportional-preview calculation was:
 
 derived rate =
 base 16-Pae rate × exact purity fraction
@@ -1278,11 +1303,14 @@ Example:
 15 Pae 2 Yway factor:
 122 / 128
 
-This formula must not be forced on the shop until the owner confirms
-that this is the pricing method used operationally.
+These ratios remain exact purity information and the preview capabilities
+remain useful historical context. They do not authorize automatic 16-to-15
+commercial conversion. Manual independent entry is the confirmed rule.
+Authority to edit or override entered quotes remains OPEN.
 
-Making charges, stone charges, discounts and other retail charges are
-separate from the underlying gold-value calculation.
+Workshop/profit equivalents contribute to the confirmed selling-equivalent
+component. Stone/other charges, discounts and final rounding remain OPEN;
+do not add the same making component twice.
 
 # Jewelry Pricing and Workshop Rules
 
@@ -1566,4 +1594,149 @@ Customer selling equivalent:
 The customer MMK selling amount is calculated using the applicable customer
 selling rate.
 
-The exact purity-rate derivation policy remains OPEN.
+The item-purity SHOP_SELL rate is entered independently. **SUPERSEDED:** this
+example previously said the purity-rate derivation policy remained OPEN;
+Commercial Gold Rates by Purity below records the confirmed decision.
+
+## Commercial Gold Rates by Purity
+
+Status: CONFIRMED
+
+The shop uses independently entered commercial rates for different purity
+grades.
+
+The application must NOT automatically derive the 15-Pae commercial rate
+from the 16-Pae rate using the mathematical purity fraction.
+
+The mathematical purity fraction describes gold purity but does not define
+the shop's daily commercial price.
+
+## Current Shop Purities
+
+Status: CONFIRMED
+
+The shop currently uses primarily:
+
+- 15 Pae
+- 16 Pae
+
+Most jewelry sold by the shop is 15-Pae jewelry.
+
+15 Pae should therefore be configurable as the default jewelry purity.
+
+16 Pae is also actively supported for pure-gold and other applicable transactions.
+
+Additional purity grades may exist in the system but may be inactive until
+needed.
+
+## Rate Matrix
+
+Status: CONFIRMED
+
+Gold rates are identified by both:
+
+1. purity
+2. rate purpose
+
+Supported purposes include:
+
+- REFERENCE
+- SHOP_SELL
+- SHOP_BUY
+
+Examples:
+
+15 Pae / REFERENCE
+15 Pae / SHOP_SELL
+15 Pae / SHOP_BUY
+
+16 Pae / REFERENCE
+16 Pae / SHOP_SELL
+16 Pae / SHOP_BUY
+
+Each combination may have its own independently entered MMK-per-Kyattha rate.
+
+## No Automatic 16-to-15 Commercial Conversion
+
+The application must not assume:
+
+15-Pae commercial rate =
+16-Pae commercial rate × 15/16
+
+The exact mathematical purity ratio may still be stored and displayed as
+purity information.
+
+It must not silently determine the commercial rate.
+
+## Jewelry Sale Rate
+
+Status: CONFIRMED GOLD-BASED COMPONENT; FINAL CHECKOUT RULES OPEN
+
+When selling jewelry, use the SHOP_SELL rate corresponding to the item's
+purity.
+
+Example:
+
+Item purity:
+15 Pae
+
+Selling-equivalent weight:
+15 Yway
+
+Use:
+
+15-Pae SHOP_SELL rate
+
+Customer gold-based price:
+
+15-Pae SHOP_SELL rate per Kyattha
+× 15 Yway
+÷ 128 Yway per Kyattha
+
+All calculations must use exact arithmetic.
+
+## Default Jewelry Purity
+
+Status: CONFIRMED CONFIGURABLE DEFAULT
+
+The application's configurable default jewelry purity should initially be:
+
+15 Pae
+
+This is a configuration default only.
+
+It must not prevent 16-Pae or other configured-purity items from being
+created.
+
+## Workshop Settlement Purity
+
+Status: PROVISIONAL
+
+The shop currently expects workshop/goldsmith settlement to use the
+REFERENCE rate corresponding to the purity of the jewelry/workshop job.
+
+Examples:
+
+15-Pae jewelry:
+use the 15-Pae REFERENCE rate.
+
+16-Pae jewelry:
+use the 16-Pae REFERENCE rate.
+
+Formula:
+
+workshopSettlementMMK =
+applicablePurityReferenceRatePerKyattha
+× workshopMakingEquivalentYway
+÷ 128
+
+The applicable reference-rate purity must be stored in the workshop
+settlement snapshot.
+
+Do not hard-code all workshop settlements to 15 Pae or 16 Pae.
+
+The selected reference-rate purity should be configurable for an
+individual workshop job where necessary.
+
+Because this rule is not yet fully confirmed by the owner, treat it as
+PROVISIONAL rather than a permanent business constant.

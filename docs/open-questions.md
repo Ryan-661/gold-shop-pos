@@ -1,83 +1,114 @@
-# Open decisions before live transactions
+# Shop decisions and open questions before live transactions
 
-This file tracks missing shop rules. Nothing here is an approved policy. The owner should approve exact written rules and worked examples; legal questions require qualified local advice. Until then, the UI has no checkout, pawn, payment, approval, or database write actions.
+This register separates confirmed decisions from provisional proposals and unanswered questions. `shop-rules.md` is the primary source for confirmed real-shop rules. AGENTS, README, TASKS, business rules, architecture, database and feature documentation have been reconciled with that source and the owner's latest decisions. Useful superseded wording is recorded below as history. This documentation review does not change application code or policy configuration.
 
-## Gold measurements and valuation
+- **RESOLVED:** the stated business decision is confirmed. This does not mean its implementation is complete or a live workflow is authorized.
+- **PROVISIONAL:** a documented proposal/default still awaiting final confirmation; keep it configurable and do not promote it to a permanent rule.
+- **OPEN:** an answer or implementation prerequisite has not been confirmed. Do not infer one from a worked example or a mathematical conversion.
 
-- The exact Kyattha/Pae/Yway/ခြမ်း/gram factors are now confirmed in `shop-rules.md` and implemented as `MY-GOLD-16.329325-V1`. What are the actual scale resolution and permitted input/display precision? What exact gram storage representation/precision should the first database use? No database scale is selected by the conversion engine.
-- How should fractional Yway from arbitrary gram readings be displayed or entered? May a screen show a fractional remainder, and when should four Yway be shown as one ခြမ်း? What are the rounding stage, direction and increment if rounding is ever required? The engine retains the exact remainder and never discards it.
-- How are stones, solder, other materials, and impurities measured or deducted? Which weight is printed and used for each valuation?
-- Which inventory status transitions are allowed for reserved, damaged, repair, goldsmith, scrap and transfer items, and which require manager approval? How are count differences corrected?
-- The seven nominal purity grades and their exact fractions, percentage and karat equivalents are confirmed. Which assay methods, sampling/evidence and tolerances are accepted? When should actual assay rather than nominal purity drive sale, buyback or pawn valuation, and is a pure-gold-equivalent weight used? A nominal 16-Pae grade does not certify a measured 100% assay.
-- The normal base rate is confirmed as nominal 16 Pae per one Kyattha under the 16.329325 g standard, with separate buy/sell amounts. Which sources, effective-time validity/expiry, intraday updates, stale/offline-rate behavior and backdating rules apply by branch? How should the current valid rate be selected and any alternate rate basis approved?
-- Which of derived, manual purity-specific, or derived-with-approved-override pricing is used for each grade, branch and business flow (sale, buyback, pawn valuation)? Proportional derivation is available but is not selected automatically. How are manual quotes entered, reviewed and retired, and are any buy/sell spread constraints required?
-- Who may create/change rates or pricing policies, and who approves overrides? What limits, separation of duties, reason/evidence and audit rules apply? Override previews retain scoped evidence but cannot verify authorization yet.
-- How should percentage/karat displays and fractional MMK derived rates be rounded, if at all? At what stage and unit are rates versus final amounts rounded? Current calculations retain exact fractions; no transaction may inherit an implicit rounding policy.
-- The additive jewelry weight components and reference-rate workshop conversion are confirmed below. What are the remaining customer MMK sale, buyback and exchange formulas; stone/other charges; deductions; discounts; offsets; and rounding? Supply full worked examples without counting a making equivalent twice.
+The UI still has no live checkout, pawn, payment, approval or database write actions. Remaining rules require exact written decisions and worked examples; legal questions require qualified local review.
 
-## Jewelry pricing and workshop settlement
+## Resolved decisions
 
-- Confirmed: physical + item-specific workshop making equivalent + item-specific profit equivalent = selling equivalent. These pricing additions never increase physical inventory. Which staff can set/change each item's equivalents, what approval limits apply, and should future design templates offer suggestions? No fixed design values or global making fee are implemented.
-- Lower-purity customer sell-rate selection remains OPEN: which explicit derived/manual/override policy applies per grade and branch? How should assay results affect the chosen rate? The new purpose-specific model accepts the applicable quote; no 15/16 or other derivation is forced into live pricing.
-- Confirmed: workshop making equivalent converts to MMK using the REFERENCE rate applicable on the settlement day, independently of SHOP_SELL and SHOP_BUY. What is the approved reference source/purity, rate selection rule for multiple intraday quotes, expiry, offline/stale handling, backdating and local business-day cutoff? The calculator accepts an explicitly selected snapshot and checks branch and not-yet-effective timestamps; it does not select or certify the applicable daily quote.
-- At what stage, increment and direction should fractional equivalent weights, quoted rates and final workshop MMK amounts be rounded, if ever? Current calculations retain exact fractions. Permitted input/scale precision is still OPEN; an exact calculation is not a payment instruction.
-- How are multiple items/jobs, partial settlements, deposits, adjustments, cancellations, payable balances and corrections handled? Which payment methods, approvals and audit evidence are required? A future completed settlement must retain calculated versus actual paid MMK, method and verified approval where required. This slice only creates immutable calculation evidence; it does not record a payable or payment.
+### Gold measurements, purity and commercial rates — RESOLVED
 
-## Pawn and settlement
+- **RESOLVED — weight standard:** 1 Kyattha = 16 Pae = 128 Yway = 16.329325 grams; 1 Pae = 8 Yway; 1 ခြမ်း = 0.5 Pae = 4 Yway. Use exact arithmetic and preserve the standard/version in historical transactions. The implemented standard is `MY-GOLD-16.329325-V1`. Exact grams are the recommended storage direction; database representation/precision and scale/display rules remain OPEN. See [Gold Weight Rules](shop-rules.md#gold-weight-rules).
+- **RESOLVED — nominal grades and assays:** the seven grades are 16 Pae = 128/128, 15 Pae 2 Yway = 122/128, 15 Pae = 120/128, 14 Pae 2 Yway = 114/128, 14 Pae = 112/128, 13 Pae = 104/128 and 12 Pae = 96/128. Mathematical percentage/karat equivalents are confirmed; actual assay results remain separate. See [Gold Purity Rules](shop-rules.md#gold-purity-rules).
+- **RESOLVED — main jewelry purity:** most shop jewelry is 15 Pae. The initial jewelry purity default is configurable as 15 Pae; 16 Pae is also actively supported. Other grades remain configurable. See [Current Shop Purities](shop-rules.md#current-shop-purities) and [Default Jewelry Purity](shop-rules.md#default-jewelry-purity).
+- **RESOLVED — independent commercial rates:** commercial rates are entered independently by purity and purpose. In particular, 15-Pae and 16-Pae rates are independent; the 15-Pae commercial rate is NOT automatically derived using 15/16 or another mathematical purity fraction. Purity information does not set the daily commercial price. See [Commercial Gold Rates by Purity](shop-rules.md#commercial-gold-rates-by-purity) and [No Automatic 16-to-15 Commercial Conversion](shop-rules.md#no-automatic-16-to-15-commercial-conversion).
+- **RESOLVED — rate purposes and basis:** REFERENCE, SHOP_SELL and SHOP_BUY are distinct and need not be numerically equal. The matrix identifies each quote by purity and purpose, in MMK per Kyattha under the 16.329325 g standard. The normal 16-Pae market/base quotation does not determine another purity's commercial price. See [Rate Matrix](shop-rules.md#rate-matrix).
+- **RESOLVED — historical snapshots:** completed transactions and settlements retain the rates, purity, weight standard and calculation evidence used. Current-rate changes must never recalculate history.
 
-- What are loan-to-value and minimum/maximum principal limits? Which additional fees apply? Simple monthly interest is confirmed for development; partial-month/day-count, grace, late-interest and fee-allocation rules remain OPEN.
-- How are applicable months determined for early payments/redemption and mid-period principal reductions? When does a reduction take effect for a partial month? The engine accepts explicit whole-month counts only and does not derive them from timestamps.
-- At what stage, direction and minimum unit is fractional MMK rounded? Exact interest is preserved, but payment allocation is blocked if accrued interest is fractional. What happens when cash received exceeds principal plus interest (change/refund/credit)?
-- What is the month-end extension rule, including 31st-to-shorter-month and February-end/leap-year cases? These dates are rejected until confirmed; the 23 March → 23 September example is implemented.
-- Which policy/rate applies to a new extension period: the previous contract policy or the current policy? How do effective dates interact with delayed payments and backdated fixed-cycle periods? Each period must retain an explicitly selected snapshot.
-- Which staff/manager approvals and custom-term permissions apply to extensions, early/late redemption, default, forfeiture and collateral disposal? Interest-first allocation and fixed-cycle dates are confirmed; these permissions and exceptional cases remain OPEN.
-- Which staff member or manager must approve custody release, what proof of recipient identity is required, and what happens if the original pawn ticket is lost?
-- `shop-rules.md` provisionally recommends lifecycle status plus append-only payment/extension events. Confirm the final status transition rules before enabling a pawn state machine.
-- What are the legal ticket wording, required identity fields, retention, notice, and disposal rules? Obtain local legal review before live use.
-- For goldsmith and repair work, how are sent/returned physical weight differences and repair charges handled? The confirmed making-equivalent/reference-rate calculation above does not define physical losses or a repair tariff.
+### Jewelry pricing and workshop settlement — RESOLVED
 
-## Operations and deployment
+- **RESOLVED — separate weights:** physical/net gold weight excludes stones and non-gold materials and is distinct from workshop making equivalent, shop profit equivalent and selling equivalent. Workshop making cost may be expressed and stored as additional Yway-equivalent pricing weight; shop profit may also use additional Yway-equivalent weight. These inputs vary by item/design, with no global fixed making or profit rate. They never increase physical inventory weight. See [Jewelry Pricing and Workshop Rules](shop-rules.md#jewelry-pricing-and-workshop-rules).
+- **RESOLVED — selling equivalent:** `sellingEquivalentYway = physicalNetGoldYway + workshopMakingEquivalentYway + shopProfitEquivalentYway`. The confirmed ring example is 1 Pae 3 Yway = 11 physical Yway; 11 + 3 workshop + 1 profit = 15 selling-equivalent Yway = 1 Pae 7 Yway. Physical inventory remains 11 Yway.
+- **RESOLVED — customer gold-based price:** use the SHOP_SELL rate for the item's purity. The confirmed component is `itemPurityShopSellMmkPerKyattha × sellingEquivalentYway / 128`; the 15-Pae ring uses the independently entered 15-Pae SHOP_SELL rate. See [Jewelry Sale Rate](shop-rules.md#jewelry-sale-rate). Final checkout charges, discounts and rounding remain OPEN.
+- **RESOLVED — workshop conversion and rate purpose:** settlement is in MMK using the applicable settlement-day REFERENCE rate, not an assumed SHOP_SELL or SHOP_BUY quote. `workshopSettlementMMK = referenceMmkPerKyattha × workshopMakingEquivalentYway / 128`. Reference-rate purity matching is separately **PROVISIONAL**, below.
+- **RESOLVED — settlement evidence:** preserve workshop/job/item references, making equivalent, the reference-rate snapshot, settlement time, calculated and actual paid MMK, payment method, branch/staff, note and approval reference where applicable. Current rates cannot change old settlement evidence. See [Workshop Settlement Snapshot](shop-rules.md#workshop-settlement-snapshot). Live approval, payment and persistence mechanisms remain unimplemented.
 
-- Which payment methods and split payments are allowed? What are the refund, reversal, cash-count, and exception approval rules?
-- Which barcode/QR formats and uniqueness scopes should identify shop items, pawn bags and repairs? What information may a code expose?
-- Which expense categories and approval requirements should be configured? How are cashier expected cash and discrepancies calculated and approved?
-- What is the final action-by-role permission matrix, branch scope, approval threshold, and separation-of-duties rule? Until confirmed, no sensitive action is enabled.
-- How are branch-specific receipt and pawn numbers allocated offline without reuse, including after restore?
-- What is the shop's default language, receipt language policy, Burmese/Western digit convention, unit spelling, number separators, and native-speaker-approved Burmese wording?
-- What are the branch time zone and business-day cutoff, shop/branch identity, storage codes, printer/scanner models, backup destination, key custodian, and restore owner?
-- Which Myanmar business, pawn, tax, customer identity, receipt, and data-retention obligations apply? Confirm with a qualified local adviser.
-- Before additional write-capable devices are added, who owns each branch's data while offline, how do devices learn revocations, and how are conflicts resolved without last-write-wins?
+### Pawn rules — RESOLVED
 
-# Decision Status
+- **RESOLVED — current default and standard term:** 2% simple interest per month and a six-month standard initial pawn term, confirmed in section 9 of `shop-rules.md`. These remain configurable business defaults, not permanent constants. Earlier provisional labels for these two values are SUPERSEDED; see the reconciliation record below.
+- **RESOLVED — simple interest:** outstanding principal × the policy-snapshot monthly rate × applicable months. Applicable-month counting remains OPEN. See [Interest Calculation](shop-rules.md#10-interest-calculation).
+- **RESOLVED — partial payments and allocation:** partial payments are allowed. Pay accrued interest first; the payment remainder then reduces outstanding principal. Future interest uses the reduced principal, while original principal remains stored separately. “Excess payment reduces principal” means the remainder after interest; it does not decide what happens to money exceeding the entire debt or permit negative principal. See [Partial Payments](shop-rules.md#13-partial-payments).
+- **RESOLVED — fixed-cycle extensions:** after required current-period interest is paid, extend from the previous contractual due date, not the payment date. Preserve the previous due date in append-only history. The confirmed six-month example is 23 March 2027 → 23 September 2027 even when interest is paid on 28 March. The default extension length's status is separately **PROVISIONAL**, below. See [Pawn Extension](shop-rules.md#15-pawn-extension).
+- **RESOLVED — snapshots and events:** contracts preserve historical policy snapshots; payment and extension events are append-only. Current default changes do not alter past periods. Each extension retains its used policy/rate; choosing which policy applies remains OPEN. See sections 11–16 of `shop-rules.md`.
+- **RESOLVED — custom-term architecture:** support explicit configurable custom terms, reasons, entering staff, approvals where required, snapshots and audit evidence. Exact permission levels remain OPEN. See [Custom Pawn Terms](shop-rules.md#17-custom-pawn-terms).
 
-The shop gold-weight standard, nominal purity grades, normal rate basis and some pawn rules have now been confirmed in `docs/shop-rules.md`.
+### Other established boundaries — RESOLVED
 
-Confirmed weight conversions: 1 Kyattha = 16 Pae = 128 Yway = 16.329325 grams, and 1 ခြမ်း = 0.5 Pae = 4 Yway. The conversion tests cover exact factors, normalization, round trips, large values, invalid inputs and historical snapshots. Scale precision, display/rounding and valuation questions above remain unresolved.
+- **RESOLVED:** customer pawn gold is separate from shop-owned inventory/totals. Custody release and history must be recorded; recipient verification and release permissions remain OPEN. See sections 19–22 of `shop-rules.md`.
+- **RESOLVED:** completed financial records must not be hard-deleted; reversals link to originals and retain history. Detailed refund/reversal authority remains OPEN. See [Transaction Deletion](shop-rules.md#30-transaction-deletion).
+- **RESOLVED:** support English and Unicode Burmese UI and English/Burmese/bilingual receipts. Default language is configurable; Western digits may initially display monetary values even in Burmese UI. Final wording and selected conventions remain OPEN. See [Languages](shop-rules.md#2-languages).
+- **RESOLVED:** pawn tickets have documented minimum business fields; the suggested QR normally identifies the pawn and must not directly expose sensitive customer information. Final legal fields, QR/number format and numbering scope remain OPEN. See [Pawn Ticket](shop-rules.md#5-pawn-ticket).
 
-Confirmed purity/rate foundations: seven configurable nominal grades, separate actual assays, exact percentage/karat conversions, paired base buy/sell rates per one Kyattha of nominal 16-Pae gold, immutable rate/purity/weight snapshots, and optional exact proportional derivation. Explicit derived/manual/override policy previews are implemented. No operational pricing policy, approval authority or final transaction formula is inferred from this code.
+## Provisional decisions — PROVISIONAL
 
-Confirmed jewelry/workshop foundations: independent REFERENCE/SHOP_SELL/SHOP_BUY snapshots, separately typed physical and pricing-equivalent weights, exact additive item breakdowns and REFERENCE-rate workshop calculations. Tests cover the 11 + 3 + 1 = 15 Yway example, physical inventory staying 11, zero/negative/fractional/large values, type and standard mismatches, and immutable history. The remaining decisions above still block live customer pricing and workshop payments.
+- **PROVISIONAL — workshop settlement purity matching:** the expectation is to use the REFERENCE rate matching the jewelry/workshop job purity (15-Pae REFERENCE for 15-Pae jewelry; 16-Pae REFERENCE for 16-Pae jewelry). Reference purity should remain configurable per job where necessary and be preserved in the snapshot. Do not hard-code all settlements to one purity or treat matching as permanently confirmed. Final confirmation and exception/approval rules remain OPEN. See [Workshop Settlement Purity](shop-rules.md#workshop-settlement-purity).
+- **PROVISIONAL — default extension length:** section 9 of `shop-rules.md` separately marks the proposed six-month extension length PROVISIONAL and the six-month initial term CONFIRMED. Section 15 confirms the fixed-cycle method and illustrates an explicitly selected six-month extension. The owner has not separately confirmed the default extension length; a worked example does not settle every extension length or custom term.
+- **PROVISIONAL — pawn lifecycle design:** section 18 proposes ACTIVE, OVERDUE, REDEEMED and CLOSED as primary states, with payment/extension activity represented as events. The final state machine remains unconfirmed. Append-only payment/extension history itself is already **RESOLVED** in sections 14–16, not merely provisional.
 
-Confirmed/provisional development rules include:
+## Gold measurements and valuation — OPEN
 
-- configurable pawn policies
-- current default interest of 2% per month
-- simple interest
-- standard six-month pawn period
-- six-month extension
-- fixed-cycle extension from the previous contractual due date
-- partial payments allowed
-- accrued interest paid before principal
-- excess payment reduces outstanding principal
-- future interest calculated from reduced principal
-- append-only payment history
-- append-only extension history
-- historical policy snapshots
-- support for approved custom pawn terms
+- **OPEN:** what are the actual scale resolution and permitted input/display precision? What exact gram representation/precision should the first database use? Conversion factors are resolved; the engine selects no database scale.
+- **OPEN:** how should fractional Yway from arbitrary gram readings be displayed or entered? May a screen show a fractional remainder, and when should four Yway be shown as one ခြမ်း? What rounding stage, direction and increment apply if rounding is required? The engine retains the remainder exactly.
+- **OPEN:** how are stones, solder, other materials and impurities measured or deducted in detail? Which weight is printed and used for each valuation? Excluding stones and non-gold materials from physical/net gold weight is already CONFIRMED; measurement, deduction and assay procedures remain unresolved.
+- **OPEN:** which inventory transitions are allowed for reserved, damaged, repair, goldsmith, scrap and transfer items, and which require approval? How are count differences corrected?
+- **OPEN:** which assay methods, sampling/evidence and tolerances are accepted? When should measured assay affect sale, buyback or pawn valuation, and is a pure-gold-equivalent weight used? A nominal 16-Pae grade does not certify a measured 100% assay. This does not reopen the independent commercial-rate rule.
+- **OPEN:** which rate sources, validity/expiry, intraday selection, stale/offline behavior and backdating rules apply by branch? How is a valid quote selected for the required purity/purpose, and how is any alternate rate basis approved?
+- **OPEN:** how are independent quotes entered, reviewed and retired; who may change rates or policies; and are buy/sell spread constraints required? What override limits, separation of duties, reasons/evidence and audit rules apply? Preview evidence cannot verify authorization. Automatic 16-to-15 commercial derivation is already ruled out.
+- **OPEN:** how should percentage/karat displays, quoted rates and fractional MMK outputs be rounded, if at all? At what stage and unit are rates versus final amounts rounded? Exact proportional-preview results do not authorize a commercial rate or an implicit rounding policy.
+- **OPEN:** what are the complete buyback payout and exchange settlement formulas, deductions, offset rules and expected totals? The confirmed jewelry gold-based component does not determine these flows.
 
-Refer to `docs/shop-rules.md` as the current owner-approved operational
-source for these rules.
+## Jewelry pricing and workshop settlement — OPEN
 
-Remaining questions in this file must not be guessed.
+- **OPEN:** which staff may set/change each item's workshop/profit equivalents, with what limits and approvals? Should optional design templates offer suggestions, and which values? Items must remain able to use their own equivalents; no fixed making/profit value is confirmed.
+- **OPEN:** what stone/other charges, discounts, additional fees and rounding complete the customer checkout amount? Supply full worked examples without counting the making equivalent twice. Item-purity SHOP_SELL selection and the gold-based component are resolved.
+- **OPEN:** what is the approved reference source and settlement-day selection rule when multiple quotes exist? What expiry, stale/offline handling, backdating and business-day cutoff apply? Final reference-purity matching and exceptions await confirmation of the provisional rule above. The calculator accepts an explicitly selected snapshot and checks branch/effective time; it does not certify daily quote selection.
+- **OPEN:** what input precision and rounding stage, increment and direction apply to equivalent weights, quoted rates and final workshop MMK amounts? Calculations preserve fractions; an exact result is not a payment instruction.
+- **OPEN:** how are multiple items/jobs, partial settlements, deposits, adjustments, cancellations, payable balances and corrections handled? Which payment methods, verified approvals and additional audit evidence are required? Required snapshot evidence is confirmed, but the implementation creates calculation evidence only, not a payable or payment.
+- **OPEN:** how are sent/returned physical weight differences and repair charges handled? The making-equivalent/reference-rate formula does not define physical losses or a repair tariff.
 
-The policy/calculation engine and in-memory append-only payment/extension helpers now implement that confirmed subset. No real pawn/payment operation is enabled. This code does not resolve the remaining rounding, date-count, month-end, approval, late/default, release or legal questions above.
+## Pawn and settlement — OPEN
+
+- **OPEN:** what are loan-to-value and minimum/maximum principal limits? Which additional fees, grace, late-interest and fee-allocation rules apply?
+- **OPEN:** how are applicable months determined for early payments/redemption and mid-period principal reductions? When does a reduction take effect for a partial month? The engine accepts explicit whole-month counts only and does not infer them from timestamps.
+- **OPEN:** at what stage, direction and minimum unit is fractional MMK rounded? Exact interest is retained, but allocation is blocked when accrued interest is fractional. If received money exceeds all accrued interest plus outstanding principal, is the surplus returned, refunded or credited? Interest-first/principal-second allocation does not answer this overpayment question.
+- **OPEN:** what is the month-end extension rule, including 31st-to-shorter-month and February-end/leap-year cases? These cases are rejected until confirmed; the 23 March → 23 September example is implemented.
+- **OPEN:** which policy/rate applies to a new extension period: the previous contract policy or the current policy? How do effective dates interact with delayed payments and backdated fixed-cycle periods? Each period must retain an explicitly selected snapshot.
+- **OPEN:** which staff/manager approvals and custom-term permissions apply to extensions, early/late redemption, default, forfeiture and disposal? Fixed-cycle dates and payment allocation are resolved; exceptional rules and authority are not.
+- **OPEN:** who authorizes custody release, what proof of recipient identity is required, and what happens when the original pawn ticket is lost?
+- **OPEN:** confirm the provisional extension length and lifecycle design above, including transitions and approval requirements, before enabling the final state machine.
+- **OPEN:** what are the legal ticket wording, mandatory identity fields, retention, notice and collateral disposal rules? Obtain local legal review before live use.
+
+## Operations and deployment — OPEN
+
+- **OPEN:** which payment methods and split-payment combinations are enabled? Cash, MMQR, bank transfer, card and mixed payment are documented possibilities, not approved enabled methods. Multiple payment lines are the intended split-payment representation. Confirm refund/reversal procedures, cash counts and exception authority.
+- **OPEN:** which barcode/QR formats and uniqueness scopes identify shop items, pawn bags and repairs? Pawn identifier/privacy guidance is resolved; exact numbering and any additional payload require decisions.
+- **OPEN:** which expense categories and approval requirements apply? How are cashier expected cash and discrepancies calculated and approved?
+- **OPEN:** what is the final action-by-role permission matrix, branch scope, approval threshold and separation-of-duties rule? Until confirmed, no sensitive action is enabled.
+- **OPEN:** how are branch-specific receipt and pawn numbers allocated offline without reuse, including after restore?
+- **OPEN:** what are the selected default UI/receipt languages, final digit/number-separator conventions, unit spelling and native-speaker-approved Burmese wording? Language support and initial Western monetary digits are resolved.
+- **OPEN:** what are the branch time zone and business-day cutoff, shop/branch identity, storage codes, printer/scanner models, backup destination, key custodian, restore owner and restore authorization?
+- **OPEN:** which Myanmar business, pawn, tax, identity, receipt, customer-data protection and retention obligations apply? Confirm with a qualified local adviser.
+- **OPEN:** before adding write-capable devices, who owns each branch's data offline, how do devices learn revocations, and how are conflicts resolved without last-write-wins? Pawn photograph cloud-storage rules also remain OPEN.
+
+## Documentation reconciliation record — RESOLVED
+
+The four previously identified conflicts are resolved in the active documentation. `shop-rules.md` now records the owner's latest decisions; `business-rules.md`, README, TASKS, architecture, database and feature notes use the same scope and statuses. AGENTS identifies the primary business-rule source. These resolutions do not implement application features, choose a final database schema or approve remaining OPEN rules.
+
+1. **RESOLVED — commercial-rate status. SUPERSEDED:** earlier blanket statements that lower-purity commercial pricing awaited a derived/manual/override choice. Commercial 15-Pae and 16-Pae rates are independently entered by purity/purpose; automatic 16-to-15 derivation is prohibited. Generic preview functions remain historical calculation capabilities, not a live policy alternative.
+2. **RESOLVED — sale-formula scope. SUPERSEDED:** blanket statements that every sale/making formula was unknown. The additive selling-equivalent component and item-purity SHOP_SELL calculation are confirmed. Remaining stone/other charges, additional fees, discounts, rounding, permissions and final checkout/payment rules are OPEN. The old generic additive charge sketch is historical context, not a second making charge or an approved final total.
+3. **RESOLVED — pawn default status. SUPERSEDED:** the blanket PROVISIONAL DEFAULT classification of the 2% monthly interest default and six-month initial term. Those values are now CONFIRMED and configurable, together with simple interest, accrued-interest-first allocation, future interest on reduced principal and fixed-cycle extension from the previous due date. The proposed six-month default extension length and lifecycle design remain PROVISIONAL.
+4. **RESOLVED — rate matrix wording. SUPERSEDED:** requiring both buy and sell amounts on every rate quote. The active requirement identifies a quote by purity plus purpose (REFERENCE, SHOP_SELL or SHOP_BUY), with its own independent MMK/Kyattha amount. A paired view/model groups independent buy/sell quotes for one purity; it cannot determine REFERENCE or another purity's price. Existing paired records are retained as compatibility/history models without migration. Physical schema design remains an implementation task, not an unresolved commercial-rate rule.
+
+No active contradiction remains among these four identified issues. Owner input is still required for the PROVISIONAL and OPEN matters above. In particular, workshop REFERENCE purpose is confirmed while matching its purity to a job remains PROVISIONAL. The shop's explicit additive formula and 11 + 3 + 1 = 15 Yway example establish the plus signs; code blocks preserve the formula without ambiguity from Markdown list formatting.
+
+## Historical implementation context
+
+- The exact weight engine implements the confirmed factors, normalization, round trips, large values, invalid inputs and immutable standard snapshots. Arbitrary gram conversion preserves fractional Yway. Neither these tests nor the recommended gram storage direction decide scale/display precision or rounding.
+- The purity/rate foundation implements seven configurable nominal grades, separate assays, exact percentage/karat conversion, paired base buy/sell rates and immutable snapshots. Derived/manual/override previews and exact proportional derivation remain reusable calculation capabilities. They predate the specific independent commercial-rate confirmation and must not be interpreted as selecting live shop prices.
+- The jewelry/workshop foundation implements purpose-specific snapshots, separate physical/pricing-equivalent weights, exact additive breakdowns and REFERENCE-rate calculations. Existing tests cover 11 + 3 + 1 = 15 with physical inventory remaining 11, zero/negative/fractional/large values, validation and immutable history. This review does not claim the newly confirmed customer gold-based pricing/default-purity behavior is implemented or that provisional workshop purity matching is enforced.
+- Earlier versions of this register grouped pawn decisions under a mixed “confirmed/provisional development rules” list. Configurable policies, simple interest, the six-month initial term, the fixed-cycle method, partial payments, allocation, reduced-principal interest, append-only history, snapshots and custom-term architecture are now individually classified above. The six-month default extension length and lifecycle design remain provisional; former provisional labels for the 2% default and initial term are marked SUPERSEDED in the reconciliation record.
+- The pure pawn engine and in-memory payment/extension history implement the previously approved calculation subset. No real pawn/payment operation is enabled. Remaining month-count, rounding, month-end, renewal-policy, approval, late/default, custody-release and legal questions still block these workflows. Resolved business decisions do not mark unfinished tasks or live operations complete.

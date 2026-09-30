@@ -1,13 +1,13 @@
 # Business rules — confirmed development rules and open decisions
 
-**TBD means blocked for real calculations.** `shop-rules.md` is the authoritative owner document. Its confirmed weight standard, nominal purity grades, normal rate basis, development pawn rules and provisional configurable defaults supersede the earlier blanket TBD statements. Other planning figures do not approve a tariff, conversion standard, or contract term.
+**TBD/OPEN means the affected rule is blocked for live use.** `shop-rules.md` is the primary source for confirmed real-shop rules. This document distinguishes those rules from implemented calculation contracts, PROVISIONAL proposals and remaining decisions. Earlier blanket TBD or provisional labels are superseded only where the owner has explicitly confirmed the rule; other planning figures do not approve a tariff or contract term.
 
-The unresolved decisions are tracked in `open-questions.md`. The weight, purity, rate and pawn engines implement the confirmed subsets below. Proportional purity-rate derivation is available as an explicit calculation; the operational pricing method, transaction totals, additional charges and rounding remain open. Fractional weight remainders and MMK intermediates stay exact until a signed-off settlement rule exists.
+The unresolved decisions are tracked in `open-questions.md`. The existing engines implement the subsets identified below. Commercial rate entry is confirmed as independent by purity and purpose; automatic 16-to-15 commercial derivation is prohibited. Reusable proportional previews are not the shop's commercial pricing policy. The jewelry gold-based component is confirmed; final checkout charges, discounts, rounding and live workflows remain OPEN or unimplemented. Fractional weight remainders and MMK intermediates stay exact until a signed-off settlement rule exists.
 
 ## Exact units and rounding
 
 - **Confirmed:** 1 Kyattha = 16 Pae = 128 Yway = 16.329325 grams; 1 Pae = 8 Yway; 1 ခြမ်း = 0.5 Pae = 4 Yway. `MY-GOLD-16.329325-V1` (version `1`) is defined once in `src/core/gold/weightStandard.ts`. Pae/Yway/half-Pae gram factors are derived exactly. Preserve original entered unit/value and available scale precision separately from conversion results.
-- Keep gross item weight, stone/other material weight, net gold weight, and measured precision separately. Net gold weight = gross minus agreed non-gold weight, subject to validation and the shop's method. **TBD:** treatment of stones, solder, impurities and deductions.
+- Keep gross item weight, stone/other material weight, net gold weight and measured precision separately. **CONFIRMED:** physical/net gold excludes stones and non-gold materials. **OPEN:** the detailed measurement/deduction method for stones, solder, impurities and other materials. Pricing-equivalent weights never increase physical net gold.
 - Purity is independent from physical weight. The seven nominal grades and their mathematical fractions are confirmed below. An actual assay is a separate measured observation. **TBD:** assay procedures, when an assay replaces nominal purity for valuation, and whether a transaction uses a pure-gold equivalent. No measured assay is inferred from the nominal grade.
 - Use integer MMK amounts and exact intermediate calculations. Pawn monthly rates are exact fractions (2% = 1/50; 2.5% = 1/40). **TBD:** rounding stage and direction per operation, minimum settlement unit and allowable discounts.
 
@@ -21,10 +21,10 @@ The unresolved decisions are tracked in `open-questions.md`. The weight, purity,
 
 ## Rates and pricing
 
-- **Confirmed normal basis:** nominal 16 Pae, one Kyattha under `MY-GOLD-16.329325-V1` (16.329325 grams). Paired daily/base records store separate buy/sell exact MMK amounts, basis quantity/unit/weight-standard snapshot, nominal grade snapshot, rate identity/version, effective/created timestamps, branch, source and staff. No actual rate amount is supplied as an application default.
-- Keep a versioned rate quote with buy/sell direction, unit basis, purity applicability, amount, effective time, branch, source, creator, and approver where required.
+- **CONFIRMED normal market basis:** nominal 16 Pae per one Kyattha under `MY-GOLD-16.329325-V1` (16.329325 grams). This does not set the jewelry purity default or another purity's commercial price. The shop primarily uses 15-Pae jewelry with a configurable 15-Pae default; 16 Pae is actively supported.
+- **CONFIRMED rate matrix:** independently entered commercial quotes are identified by purity plus purpose (`REFERENCE`, `SHOP_SELL`, `SHOP_BUY`). Each quote retains its own exact MMK-per-Kyattha amount, rate identity/version, purity/weight-standard snapshots, effective/created timestamps, branch, source, creator and approver where required. Do not automatically derive 15-Pae commercial rates as 15/16 of 16-Pae rates. No live rate amount is supplied as an application default.
 - Every completed sale, buyback, exchange leg and pawn valuation stores its used rate ID plus the exact quoted numbers, units, formula/rule version, calculation inputs, and final breakdown. Editing a current rate never changes historical records.
-- Sale conceptual breakdown: gold value + making + stone value + other charges − discounts. The jewelry equivalent-weight components below are now confirmed; the final customer MMK formula, other charges and discounts remain **TBD**. Do not count an equivalent making component again as an extra flat fee.
+- **CONFIRMED jewelry component:** selling-equivalent weight uses the item's independently entered SHOP_SELL quote, as detailed below. **OPEN:** stone/other charges, additional fees, discounts, rounding and the complete checkout/payment rules. The earlier generic sale breakdown is superseded as an active formula; do not count a making equivalent again as a separate making fee.
 - Buyback conceptual breakdown: evaluated customer-gold value − approved deductions. **TBD:** purity adjustment, weight deductions, rates and payout rounding.
 - Exchange consists of linked sale and buyback legs; customer settlement = sale total − buyback payout. A negative result means the shop pays the customer. **TBD:** which fees may be offset and applicable receipt/return rules.
 
@@ -38,17 +38,19 @@ The separate purity scale `MY-PURITY-16-PAE-V1` defines 16 Pae × 8 purity Yway 
 
 ### Explicit purity-rate policy previews
 
+**Historical implementation context:** these generic preview capabilities predate the confirmed independent commercial-rate policy. The former suggestion that operational 15-Pae pricing still requires a choice between derived/manual/override methods is **SUPERSEDED**. The functions and tests remain calculation tools; their existence does not authorize deriving shop commercial quotes from purity fractions.
+
 - **Derived:** `derived rate = full-purity base rate × exact nominal purity fraction`. The calculation retains fractional MMK and the quoted weight basis. Both buy and sell directions are supported.
 - **Manual:** use an explicitly entered, matching purity-specific quote. It can differ from proportional derivation; it is not derived again or silently replaced by a base-rate calculation.
 - **Derived with approved override:** retain the derived amount, supplied override amount, reason, and scoped approval evidence (source rate/version, grade/version, direction, amount, approver, branch/device/time). The current pure preview marks approval verification as required. A caller-provided reference does not authorize a real override.
 
-Every preview requires an explicit policy ID/version/method and retains independent rate, purity and weight snapshots. There is no default operational pricing method, current-rate picker, live approval service, final valuation/checkout calculator or SQLite write. Source/effective-time validity, stale-rate handling, which policy each transaction uses, assay applicability, rounding, fees and discounts still require owner decisions. Snapshot capture/replay validation does not replace trusted authorization or an atomic audit commit.
+Every preview requires an explicit policy ID/version/method and retains independent rate, purity and weight snapshots. The confirmed commercial method is independent entry by purity/purpose; operational integration of that rule is not claimed by these previews. No current-rate picker, live approval service, final valuation/checkout calculator or SQLite write exists. Source/effective-time validity, stale-rate handling, assay applicability, quote-edit/override authority, rounding, fees and discounts still require decisions. Snapshot validation does not replace trusted authorization or an atomic audit commit.
 
 ### Explicit rate purposes
 
-`REFERENCE`, `SHOP_SELL` and `SHOP_BUY` are separate rate purposes and are never assumed equal. Each purpose-specific record/snapshot retains its rate ID/version/type, full nominal purity snapshot, weight-standard ID/version/factors, exact MMK per one Kyattha, effective/created/captured UTC times, branch, source, creator and optional approver/note. These records coexist with the earlier paired daily/base model; no existing record or transaction is migrated, and no reference quote is inferred from a buy/sell quote.
+`REFERENCE`, `SHOP_SELL` and `SHOP_BUY` are separate rate purposes and are never assumed equal. Each purpose-specific record/snapshot retains its rate ID/version/type, full nominal purity snapshot, weight-standard ID/version/factors, exact MMK per one Kyattha, effective/created/captured UTC times, branch, source, creator and optional approver/note. These records coexist with the earlier paired daily/base model. **SUPERSEDED as a universal requirement:** every quote need not carry both buy and sell amounts. A paired record/view groups independent SHOP_BUY and SHOP_SELL amounts for one purity; it does not determine a REFERENCE quote or another purity's price. Existing records and completed transactions are not migrated by this documentation reconciliation.
 
-The supplied quote determines the amount and purity. Lower-purity customer pricing remains OPEN. A 15-Pae quote is not automatically replaced by a 15/16 derivation. The existing configurable policy previews remain available for owner review; they are not selected by the new calculations.
+The supplied quote determines the amount and purity. Independent 15-Pae/16-Pae commercial entry and use of the item's SHOP_SELL rate for jewelry are **CONFIRMED**. A 15-Pae quote must not be automatically replaced by a 15/16 derivation. The earlier blanket OPEN status for this commercial-rate choice is **SUPERSEDED**. Remaining quote validity, permissions and final checkout questions are tracked separately.
 
 ### Jewelry equivalent-weight components
 
@@ -60,9 +62,20 @@ sellingEquivalentYway = physicalNetGoldYway
                       + shopProfitEquivalentYway
 ```
 
-Physical net gold, workshop making equivalent, shop profit equivalent and selling equivalent have distinct domain roles. The latter three are pricing components, never physical measurements or additional stock. Workshop/profit amounts are explicitly supplied per item; no design rule, global making charge or default profit is introduced. All values are nonnegative exact fractions and must use the same captured weight standard, including matching factors. Allowing fractional calculation inputs does not approve scale/input precision.
+Physical net gold excludes stones and non-gold materials. Physical net, workshop making equivalent, shop profit equivalent and selling equivalent have distinct domain roles. The latter three are pricing components, never physical measurements or additional stock. Workshop/profit equivalents may vary by item/design and are explicitly supplied per item; no flat global making charge or fixed design/profit value is introduced. The existing calculator accepts nonnegative exact fractions using matching captured weight standards. Allowing fractional calculation inputs does not approve scale/input precision.
 
 The owner's ring example is 1 Pae 3 Yway = 11 physical Yway, plus 3 workshop Yway equivalent and 1 profit Yway equivalent = 15 selling-equivalent Yway = 1 Pae 7 Yway. Physical inventory remains 11 Yway. A frozen item breakdown retains all four components, item ID and formula version `JEWELRY-EQUIVALENT-SUM-V1`. The inventory extraction boundary accepts only the physical role; inventory/collateral validators also reject pricing-tagged values passed into measurement fields. No inventory write occurs.
+
+### Customer gold-based component
+
+**CONFIRMED business rule:**
+
+```text
+customerGoldBasedPriceMMK = itemPurityShopSellRatePerKyattha
+                         × sellingEquivalentYway / 128
+```
+
+For the 15-Pae ring with 15 selling-equivalent Yway, use the independently entered 15-Pae SHOP_SELL rate. This component includes the workshop/profit equivalents in the selling weight; it does not approve final stone/other charges, discounts, rounding or payment rules. Documenting the rule does not implement a customer price calculator or checkout.
 
 ### Workshop settlement calculation
 
@@ -78,6 +91,8 @@ The caller supplies the applicable reference snapshot and intended settlement ti
 
 This is calculation evidence, not a completed settlement or accounts-payable record. Actual amount paid, payment method, verified approval, corrections and an atomic payment/audit commit belong to the future authorized settlement workflow. No payment, checkout, buyback, exchange, printing, SQLite or inventory operation is enabled.
 
+**PROVISIONAL — reference-rate purity:** the current expectation is that a 15-Pae job uses the 15-Pae REFERENCE rate and a 16-Pae job uses the 16-Pae REFERENCE rate. Keep the selection configurable per job where necessary and preserve the selected purity in the snapshot. This is not a permanently confirmed matching requirement or a fixed global purity. Final confirmation and exception/approval rules remain OPEN; existing calculation snapshots do not establish that a matching policy is enforced.
+
 ## Ownership and inventory
 
 - Shop-owned stock and pawned customer-owned collateral must have separate ownership types and separate movements/totals. Physical gold on site can be reported as both totals plus other entrusted items, without counting pawn as business stock.
@@ -87,7 +102,8 @@ This is calculation evidence, not a completed settlement or accounts-payable rec
 ## Pawn contract and settlement
 
 - Store contract/ticket number, customer and identity verification reference where necessary; item description and photos; measured weights and purity; original rate and value snapshot; principal disbursed; charge policy/version; start and due dates; storage location; custody history; payments and approvals.
-- **Confirmed for development:** configurable simple monthly interest; interest first, then principal; future interest uses the reduced principal; fixed-cycle extensions use the previous contractual due date. The provisional defaults are 2% per month, a six-month term and a six-month extension. Values are configuration data, not constants in calculation functions.
+- **CONFIRMED:** configurable default interest of 2% per month, simple interest and a six-month standard initial term. Payments satisfy accrued interest first; the remainder reduces principal, and future interest uses the reduced principal. Fixed-cycle extensions use the previous contractual due date. **SUPERSEDED:** the earlier provisional labels for the 2% default and six-month initial term. These remain configurable values, not permanent calculation constants.
+- **PROVISIONAL:** the proposed default extension length is six months, and the primary lifecycle design is ACTIVE/OVERDUE/REDEEMED/CLOSED. The fixed-cycle method and append-only history are confirmed; final extension-length, lifecycle/transition and exception decisions remain pending. The six-month extension example confirms arithmetic for that supplied length, not a permanent default.
 - **TBD:** maximum loan-to-value, minimum/maximum loan, additional fees, partial-month/day-count and early-redemption rules, rounding, month-end handling, late/grace rules, custom-term approval, default notices, forfeiture/disposal and legal ticket text. No unconfirmed rule is supplied by the engine.
 - Loan disbursement is an outgoing payment. Payments may reduce principal or satisfy charges only by the approved allocation order. Outstanding principal, accrued/posted charges, and cash received must be distinct in reports.
 - Extension appends an event with old/new due dates, charges paid, approving manager, time and reason; never overwrites its history.

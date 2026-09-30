@@ -2,26 +2,34 @@
 
 The checkboxes and release phases in `../TASKS.md` control implementation order. This document describes intended behavior, not completed functionality.
 
+`shop-rules.md` is the primary source for confirmed real-shop rules. The confirmed components below do not authorize live checkout or settle the OPEN charges, rounding and approval questions in `open-questions.md`.
+
 Current UI status: Dashboard and Pawn are non-operational overviews; Inventory, Customers and Suppliers have read-only list and detail layouts with no connected data. No count, balance, payment, pawn or sale shown in the preview represents a live shop record.
 
 ## Operational modules
 
-| Module           | Intended behavior                                                                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard        | Sales, payments, gold in/out, active pawn principal and due items; identify last update time                                                  |
-| Rates            | Separate shop buy/sell quotes by purity and unit; history and immutable transaction snapshots                                                 |
-| Inventory        | Shop-owned jewelry, bars, used and scrap gold; weight, purity, category, design, cost, location, barcode/QR, optional photos and counts       |
-| Sales            | Scan owned item, price from approved rate/rules, show breakdown, collect payment, issue receipt; return/void via linked reversal              |
-| Buy Gold         | Identify customer, assess and weigh item, apply shop buy rules, pay out, receive shop-owned used/scrap stock                                  |
-| Exchange         | Link a new sale and customer gold purchase; settle difference, including a shop payout if applicable; record both stock movements             |
-| Pawn             | Issue loan against separately stored customer-owned collateral; ticket, payments, due items, extensions, redemption, release and full history |
-| Customers        | Search by permitted identifiers; sales, buyback, exchange, pawn and repair history; restrict sensitive identity fields                        |
-| Payments/Cashier | Cash, MMQR, bank, card or credit only where enabled; mixed payments and reconciliation; shifts later                                          |
-| Reports          | Sales, gold movement by ownership and purity, outstanding pawn principal, charges actually received, expenses, cash and stock differences     |
-| Staff            | Roles, session/device access, approvals, immutable audit history                                                                              |
-| Later operations | Suppliers, workshop/goldsmith, repairs, expenses, photo workflow, stock transfers, reminders, analytics                                       |
+| Module           | Intended behavior                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard        | Sales, payments, gold in/out, active pawn principal and due items; identify last update time                                                   |
+| Rates            | Independently entered quotes by purity and purpose: REFERENCE, SHOP_SELL or SHOP_BUY; exact MMK/Kyattha, versioned basis and immutable history |
+| Inventory        | Shop-owned jewelry, bars, used and scrap gold; weight, purity, category, design, cost, location, barcode/QR, optional photos and counts        |
+| Sales            | Scan owned item, price from approved rate/rules, show breakdown, collect payment, issue receipt; return/void via linked reversal               |
+| Buy Gold         | Identify customer, assess and weigh item, apply shop buy rules, pay out, receive shop-owned used/scrap stock                                   |
+| Exchange         | Link a new sale and customer gold purchase; settle difference, including a shop payout if applicable; record both stock movements              |
+| Pawn             | Issue loan against separately stored customer-owned collateral; ticket, payments, due items, extensions, redemption, release and full history  |
+| Customers        | Search by permitted identifiers; sales, buyback, exchange, pawn and repair history; restrict sensitive identity fields                         |
+| Payments/Cashier | Cash, MMQR, bank, card or credit only where enabled; mixed payments and reconciliation; shifts later                                           |
+| Reports          | Sales, gold movement by ownership and purity, outstanding pawn principal, charges actually received, expenses, cash and stock differences      |
+| Staff            | Roles, session/device access, approvals, immutable audit history                                                                               |
+| Later operations | Suppliers, workshop/goldsmith, repairs, expenses, photo workflow, stock transfers, reminders, analytics                                        |
 
 ## Key acceptance scenarios
+
+- Jewelry defaults configurably to 15 Pae, while 16 Pae remains actively supported. The 15-Pae commercial quote is entered independently and is not automatically calculated as 15/16 of the 16-Pae quote. Other configured grades remain possible.
+- Physical/net gold excludes stones and non-gold materials. Item-specific workshop and profit Yway equivalents are pricing additions, not global flat charges or physical stock. For the confirmed ring, 11 physical + 3 workshop + 1 profit = 15 selling-equivalent Yway (1 Pae 7 Yway), while inventory remains 11 Yway.
+- Customer gold-based pricing uses the SHOP_SELL rate for the item's purity × selling-equivalent Yway / 128. Final stone/other charges, discounts, fees, rounding and checkout/payment rules remain OPEN; a making equivalent must not be counted twice.
+- Workshop making equivalent is settled in MMK using the applicable REFERENCE rate × making-equivalent Yway / 128. Preserve the exact used reference snapshot so a later quote change cannot affect the settlement. Matching that reference's purity to job purity remains PROVISIONAL and configurable per job where necessary.
+- Pawn defaults are configurably 2% simple interest per month and a six-month initial term. Payments satisfy accrued interest first, then reduce principal; future interest uses reduced principal. Fixed-cycle extension starts from the previous contractual due date. The proposed six-month default extension length remains PROVISIONAL; month-count, rounding, month-end and exception rules remain OPEN.
 
 - A completed sale decreases exactly one shop-owned item, records a rate snapshot, creates payment entries, and prints a reproducible receipt. A retry cannot create a duplicate sale.
 - A buyback increases shop-owned used/scrap stock only after the purchase/payment transaction succeeds.
@@ -34,4 +42,4 @@ Current UI status: Dashboard and Pawn are non-operational overviews; Inventory, 
 
 ## Status and labels
 
-Inventory items and pawn collateral have separate lifecycles. Example shop statuses: in stock, reserved, sold, with goldsmith, under repair, transferred, scrap. Pawn contract states: active, overdue, redeemed, closed/defaulted subject to confirmed policy. “Partially paid” and “extended” describe history; they do not replace the active/overdue/terminal contract status. State changes must be explicit and audited.
+Inventory items and pawn collateral have separate lifecycles. Shop inventory states such as in stock, reserved, sold, with goldsmith, under repair, transferred and scrap are examples; transition/approval rules remain OPEN. **PROVISIONAL pawn lifecycle design:** ACTIVE, OVERDUE, REDEEMED and CLOSED, with payment/extension events recorded separately. Append-only payment/extension history is confirmed; the final state machine is not. **SUPERSEDED:** the earlier “closed/defaulted” shorthand must not be read as approving a DEFAULTED state, forfeiture or disposal policy. Those rules remain OPEN. State changes must be explicit and audited.

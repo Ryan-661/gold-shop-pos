@@ -1,6 +1,6 @@
 # Tasks and decisions
 
-A checkbox means implemented **and verified**, not merely described. Work on one small slice at a time.
+For implementation tasks, a checkbox means implemented **and verified**, not merely described. In the owner-decision list, it means the decision is explicitly confirmed and documented, not that its workflow is implemented. Work on one small slice at a time; `docs/shop-rules.md` is the primary source for confirmed business rules.
 
 ## Owner decisions blocking real financial transactions
 
@@ -8,8 +8,11 @@ A checkbox means implemented **and verified**, not merely described. Work on one
 - [ ] Confirm scale capture, stored/display precision, fractional-Yway presentation and business weight rounding. These remain open after exact conversion implementation.
 - [x] Confirm the seven nominal purity grades/fractions and the normal nominal-16-Pae, one-Kyattha base rate with separate buy/sell amounts.
 - [x] Confirm additive item-specific jewelry equivalents, physical inventory separation, distinct rate purposes and REFERENCE-rate workshop settlement calculation.
+- [x] Confirm 15 Pae as the configurable jewelry default with active 16-Pae support, independent commercial rates by purity/purpose, no automatic 16-to-15 rate derivation, and the item's SHOP_SELL rate for its gold-based selling component.
+- [x] Confirm the configurable 2% monthly simple-interest default, six-month initial pawn term, accrued-interest-first allocation, reduced-principal future interest and fixed-cycle extension from the previous due date.
 - [ ] Confirm actual assay procedures and whether nominal or measured purity is used in each valuation.
-- [ ] Confirm rate source/validity and operational derived/manual/override policy selection, pricing formulas, making/stone charges, deductions, discount/override authority, MMK rounding and worked examples with expected totals.
+- [ ] Confirm rate sources/validity and edit/override authority, remaining stone/other charges and fees, deductions, discounts, MMK rounding and complete checkout/buyback/exchange worked totals. Independent commercial entry and the jewelry gold-based component are already confirmed.
+- [ ] Confirm PROVISIONAL workshop reference-purity matching and its exceptions, the proposed six-month default extension length, and the pawn lifecycle/transition design.
 - [ ] Confirm remaining pawn loan limits, additional fees, partial-month/day-count and rounding rules, month-end extensions, renewal policy selection, approvals, redemption, late/default rules and legal tickets. The simple-interest, interest-first allocation and fixed-cycle development rules are recorded in `docs/shop-rules.md`.
 - [ ] Confirm payment methods, split payment rules, refund/reversal rules, cashier cash counts, and who may approve exceptions.
 - [ ] Confirm applicable Myanmar business, pawn, tax, identity, receipt, and data retention obligations with a qualified local adviser before live use.
@@ -39,9 +42,9 @@ Browser smoke checks covered 390, 768, 1280 and 1600 px widths on Dashboard, Inv
 
 ## Phase 2 — exact gold and money core
 
-Foundation progress: exact MMK/rational helpers, rate and purity validation, ownership-separated inventory/movements, payment lines, exchange links, and pawn history have tests. The approved gold-weight conversion engine and pawn calculation subset below are implemented. The phase remains open because pricing, scale/display/rounding rules and remaining pawn rules are not confirmed.
+Foundation progress: exact MMK/rational helpers, rate and purity validation, ownership-separated inventory/movements, payment lines, exchange links and pawn history have tests. The conversion, jewelry-equivalent, workshop and pawn calculation subsets below are implemented. The phase remains incomplete: operational integration is unfinished, and scale/display/rounding, final checkout and other valuation/pawn decisions remain OPEN. Documented confirmations do not complete application tasks.
 
-- [x] Add configurable pawn policy terms and immutable contract/extension snapshots; keep provisional defaults outside calculation functions.
+- [x] Add configurable pawn policy terms and immutable contract/extension snapshots; keep confirmed defaults and provisional extension settings outside calculation functions.
 - [x] Implement exact simple/accrued/future interest for explicit whole-month inputs, interest-first partial payments and outstanding principal.
 - [x] Implement fixed-cycle extension dates for unambiguous dates; reject unresolved month-end cases.
 - [x] Add in-memory append-only payment/extension events with allocation evidence, original principal/due-date preservation and replay validation.
@@ -51,14 +54,15 @@ Foundation progress: exact MMK/rational helpers, rate and purity validation, own
 - [x] Preserve fractional-Yway remainders for arbitrary gram inputs; verify zero, negative/fractional component rejection and large exact values.
 - [ ] Implement weight input/display precision and any rounding only after owner confirmation. No pricing, valuation or checkout is included in the conversion engine.
 - [x] Define configurable nominal purity grades separately from actual assay results; implement exact Pae/Yway, fraction, percentage and karat conversions.
-- [x] Define paired daily/base and manual purity-specific rates with weight/purity snapshots and independent buy/sell amounts.
-- [x] Add explicit derived/manual/override rate-policy previews, exact proportional derivation and immutable historical snapshots. Override evidence still needs a trusted approval service; no live operation is enabled.
+- [x] Define earlier paired daily/base and manual purity-specific rate models with weight/purity snapshots and independent buy/sell amounts. Retain these as compatibility models; current commercial requirements use the purity/purpose matrix.
+- [x] Add generic derived/manual/override rate-policy previews, exact proportional derivation and immutable snapshots. These historical calculation capabilities do not authorize automatic commercial purity-price derivation. Override evidence still needs trusted verification; no live operation is enabled.
 - [x] Test every confirmed grade and both derived rate directions, manual pricing, approval-scope rejection, fractional amounts and snapshot independence.
 - [x] Add explicit REFERENCE/SHOP_SELL/SHOP_BUY rate types with independently frozen purity, standard, amount and metadata snapshots.
 - [x] Add separate physical/workshop/profit/selling weight roles and exact item-specific equivalent-weight addition; reject pricing equivalents at inventory boundaries.
 - [x] Add pure workshop settlement calculations from a supplied REFERENCE snapshot, preserving exact MMK, workshop/job/item IDs and intended settlement context. No payment or payable is recorded.
 - [x] Test 11 + 3 + 1 = 15 Yway, 1 Pae 7 Yway normalization, unchanged physical inventory, zero/item-specific equivalents, negative/fractional/large values, purpose/standard/branch guards and immutable historical snapshots.
-- [ ] Confirm lower-purity customer rates, settlement-day reference selection/expiry, equivalent/amount rounding, item pricing authority and workshop payment/adjustment rules before enabling these workflows.
+- [ ] Confirm settlement-day reference selection/expiry, equivalent/amount rounding, item pricing authority and workshop payment/adjustment rules before enabling workflows. Keep reference-purity matching explicitly PROVISIONAL.
+- [ ] Integrate the confirmed configurable 15-Pae jewelry default, active 16-Pae support, independent purity/purpose quote entry and item-purity SHOP_SELL selection into future authorized services/UI, with tests. This documentation reconciliation does not implement that integration.
 - [ ] Implement _confirmed_ sale, buyback, exchange and pawn calculators with edge case tests.
 - [ ] Check overflow, negative/zero inputs, currency representation, and rounding boundaries.
 
@@ -85,4 +89,4 @@ Foundation progress: exact MMK/rational helpers, rate and purity validation, own
 
 ## Current next step
 
-Review the jewelry/workshop examples (`npm test -- src/core/gold/jewelryWeight src/core/gold/purposeRate src/core/operations/workshopSettlement`) with the owner. Confirm lower-purity customer pricing, applicable daily reference selection, fractional MMK rounding and item/settlement permissions using worked examples. Assay applicability, weight precision and remaining pawn rules are still open in `docs/open-questions.md`. Keep financial workflows non-operational until authorization, atomic local storage, printer, backup and restore are verified.
+Review the remaining decisions in `docs/open-questions.md`: applicable quote selection/expiry, fractional MMK rounding, final charges/discounts, item/settlement permissions and the provisional workshop/pawn rules. Independent commercial pricing and the customer gold-based component no longer need reconfirmation. Existing domain examples can be reviewed with `npm test -- src/core/gold/jewelryWeight src/core/gold/purposeRate src/core/operations/workshopSettlement`; further application work requires its own implementation task. Assay applicability, weight precision and pawn exceptions remain OPEN. Keep workflows non-operational until authorization, atomic local storage, printer, backup and restore are verified.
