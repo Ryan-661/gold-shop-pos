@@ -1,6 +1,6 @@
 # Gold Shop POS — instructions for coding agents
 
-Read `README.md`, `TASKS.md`, and the relevant files in `docs/` before changing code. Treat `docs/business-rules.md` as the source for calculations and `docs/security.md` as the source for sensitive operations. If documents disagree, stop the affected work and report the conflict. The shop owner must confirm any rule marked **TBD**.
+Read `README.md`, `TASKS.md`, and the relevant files in `docs/` before changing code. Treat `docs/shop-rules.md` as the primary source for confirmed real-shop business rules; `docs/business-rules.md` documents the calculation contracts and must remain consistent with it. Treat `docs/security.md` as the source for sensitive operations. If documents disagree, stop the affected work and report the conflict. The shop owner must confirm any rule marked **TBD** or **OPEN**; a **PROVISIONAL** rule must not be promoted to confirmed without an explicit owner decision. Statements marked **SUPERSEDED** are historical context, not active requirements.
 
 ## Product and scope
 
