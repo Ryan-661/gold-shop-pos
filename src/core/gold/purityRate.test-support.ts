@@ -2,6 +2,11 @@ import { exactDecimal } from "../common";
 import { createConfirmedPurityCatalog } from "./purityCatalog";
 import { capturePurityGradeSnapshot } from "./purity";
 import { createBaseGoldRate, captureGoldRateRecordSnapshot } from "./rateBook";
+import {
+  capturePurposeRateSnapshot,
+  type GoldRatePurpose,
+} from "./purposeRate";
+import { MY_GOLD_WEIGHT_STANDARD } from "./weightStandard";
 
 export const fixtureTime = "2026-09-29T08:00:00Z";
 export const fixtureActor = {
@@ -39,6 +44,29 @@ export function fixtureBaseRate() {
 
 export function fixtureBaseSnapshot() {
   return captureGoldRateRecordSnapshot(fixtureBaseRate(), fixtureTime);
+}
+
+export function fixturePurposeRate<P extends GoldRatePurpose>(
+  purpose: P,
+  amount = "8000000",
+) {
+  return capturePurposeRateSnapshot(
+    {
+      id: `rate-${purpose}`,
+      version: "1",
+      rateType: purpose,
+      purity: fixtureGrade(),
+      weightStandard: MY_GOLD_WEIGHT_STANDARD,
+      unit: "kyattha",
+      mmkPerKyattha: exactDecimal(amount),
+      effectiveAtUtc: fixtureTime,
+      createdAtUtc: fixtureTime,
+      branchId: "branch-1",
+      source: "fictional-test-rate",
+      createdBy: "staff-1",
+    },
+    fixtureTime,
+  );
 }
 
 /** Independently written owner expectations, including fictional rate calculations. */

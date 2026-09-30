@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import {
   IonApp,
   IonContent,
@@ -16,12 +16,46 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
-import { PlaceholderPage } from "./PlaceholderPage";
-import { RecordListPage, type RecordListKind } from "./RecordListPage";
-import { DashboardPage } from "./DashboardPage";
-import { PawnOverviewPage } from "./PawnOverviewPage";
-import { RecordDetailPage } from "./RecordDetailPage";
+import type { RecordListKind } from "./RecordListPage";
+import { PageFrame } from "./PageFrame";
 import { appRoutes } from "./routes";
+
+const DashboardPage = lazy(() =>
+  import("./DashboardPage").then((module) => ({
+    default: module.DashboardPage,
+  })),
+);
+const PawnOverviewPage = lazy(() =>
+  import("./PawnOverviewPage").then((module) => ({
+    default: module.PawnOverviewPage,
+  })),
+);
+const RecordListPage = lazy(() =>
+  import("./RecordListPage").then((module) => ({
+    default: module.RecordListPage,
+  })),
+);
+const RecordDetailPage = lazy(() =>
+  import("./RecordDetailPage").then((module) => ({
+    default: module.RecordDetailPage,
+  })),
+);
+const PlaceholderPage = lazy(() =>
+  import("./PlaceholderPage").then((module) => ({
+    default: module.PlaceholderPage,
+  })),
+);
+
+function RouteLoading() {
+  const { t } = useTranslation();
+  return (
+    <PageFrame title={t("app.title")}>
+      <div className="page-container" aria-busy="true">
+        <progress aria-label={t("app.title")} />
+      </div>
+    </PageFrame>
+  );
+}
 
 function AppLayout() {
   const { t, i18n } = useTranslation();
@@ -58,41 +92,43 @@ function AppLayout() {
         </IonContent>
       </IonMenu>
       <main id="main-content" className="main-content">
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route
-            path="/inventory/:id"
-            element={<RecordDetailPage kind="inventory" />}
-          />
-          <Route
-            path="/customers/:id"
-            element={<RecordDetailPage kind="customers" />}
-          />
-          <Route
-            path="/suppliers/:id"
-            element={<RecordDetailPage kind="suppliers" />}
-          />
-          {appRoutes.map((route) => (
+        <Suspense fallback={<RouteLoading />}>
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route
-              key={route.path}
-              path={route.path}
-              element={
-                route.labelKey === "dashboard" ? (
-                  <DashboardPage />
-                ) : route.labelKey === "pawn" ? (
-                  <PawnOverviewPage />
-                ) : route.labelKey === "inventory" ||
-                  route.labelKey === "customers" ||
-                  route.labelKey === "suppliers" ? (
-                  <RecordListPage kind={route.labelKey as RecordListKind} />
-                ) : (
-                  <PlaceholderPage route={route} />
-                )
-              }
+              path="/inventory/:id"
+              element={<RecordDetailPage kind="inventory" />}
             />
-          ))}
-          <Route path="*" element={<PlaceholderPage />} />
-        </Routes>
+            <Route
+              path="/customers/:id"
+              element={<RecordDetailPage kind="customers" />}
+            />
+            <Route
+              path="/suppliers/:id"
+              element={<RecordDetailPage kind="suppliers" />}
+            />
+            {appRoutes.map((route) => (
+              <Route
+                key={route.path}
+                path={route.path}
+                element={
+                  route.labelKey === "dashboard" ? (
+                    <DashboardPage />
+                  ) : route.labelKey === "pawn" ? (
+                    <PawnOverviewPage />
+                  ) : route.labelKey === "inventory" ||
+                    route.labelKey === "customers" ||
+                    route.labelKey === "suppliers" ? (
+                    <RecordListPage kind={route.labelKey as RecordListKind} />
+                  ) : (
+                    <PlaceholderPage route={route} />
+                  )
+                }
+              />
+            ))}
+            <Route path="*" element={<PlaceholderPage />} />
+          </Routes>
+        </Suspense>
         <nav aria-label={t("app.menu")} className="mobile-bottom-nav">
           {appRoutes
             .filter((route) => "primary" in route && route.primary)

@@ -1283,6 +1283,7 @@ that this is the pricing method used operationally.
 
 Making charges, stone charges, discounts and other retail charges are
 separate from the underlying gold-value calculation.
+
 # Jewelry Pricing and Workshop Rules
 
 ## Physical Gold Weight
@@ -1376,10 +1377,11 @@ Status: CONFIRMED
 
 Formula:
 
-sellingEquivalentYway =
-physicalNetGoldYway
-+ workshopMakingEquivalentYway
-+ shopProfitEquivalentYway
+```text
+sellingEquivalentYway = physicalNetGoldYway
+                      + workshopMakingEquivalentYway
+                      + shopProfitEquivalentYway
+```
 
 These values must be stored separately.
 

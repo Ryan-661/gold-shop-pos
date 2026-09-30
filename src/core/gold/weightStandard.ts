@@ -1,4 +1,9 @@
-import { exactDecimal, exactRational, type ExactRational } from "../common";
+import {
+  compareExact,
+  exactDecimal,
+  exactRational,
+  type ExactRational,
+} from "../common";
 
 /** Versioned conversion factors only; this does not define scale or business rounding. */
 export interface WeightStandardSnapshot {
@@ -61,3 +66,21 @@ export const MY_GOLD_WEIGHT_STANDARD = captureWeightStandard({
   gramsPerKyattha: exactDecimal("16.329325"),
   paePerHalfPae: exactRational("1", "2"),
 });
+
+/** Matching IDs alone cannot authorize calculations with conflicting captured factors. */
+export function assertSameWeightStandard(
+  left: WeightStandardSnapshot,
+  right: WeightStandardSnapshot,
+): void {
+  const a = captureWeightStandard(left);
+  const b = captureWeightStandard(right);
+  if (
+    a.id !== b.id ||
+    a.version !== b.version ||
+    a.paePerKyattha !== b.paePerKyattha ||
+    a.ywayPerPae !== b.ywayPerPae ||
+    compareExact(a.gramsPerKyattha, b.gramsPerKyattha) !== 0 ||
+    compareExact(a.paePerHalfPae, b.paePerHalfPae) !== 0
+  )
+    throw new Error("weight_standard_mismatch");
+}

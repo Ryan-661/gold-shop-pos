@@ -43,6 +43,8 @@ The pure gold-weight engine supports exact Kyattha/Pae/Yway/ခြမ်း/gram
 
 The purity/rate foundation supplies seven configurable nominal grades, separate measured assays, exact percentage/karat conversions, paired buy/sell base rates and immutable snapshots. Pure previews support explicit derived, manual or approved-override policy architecture; actual approval verification and operational policy selection remain pending. Run `npm test -- src/core/gold/purity src/core/gold/rate`. No live gold prices, transaction totals or rate settings UI are supplied.
 
+The jewelry/workshop domain slice adds distinct REFERENCE/SHOP_SELL/SHOP_BUY rate snapshots, separate physical and pricing-equivalent weights, and exact workshop MMK calculations from an explicitly supplied reference rate. The 11 + 3 + 1 = 15 Yway example leaves physical inventory at 11 Yway. Run `npm test -- src/core/gold/jewelryWeight src/core/gold/purposeRate src/core/operations/workshopSettlement`. These are frozen calculation previews; no customer price, payable, payment, inventory write or checkout is created. Lower-purity pricing, applicable-rate selection and rounding remain open.
+
 ## Before processing real transactions
 
 The owner must confirm weight capture/display precision and rounding, assay applicability, operational rate policies and pricing formulas, remaining pawn contract terms, supported payment methods, approval limits, receipt wording, and local legal/tax requirements. See the blocking list in `TASKS.md`. Test with fictional data until the complete financial flows, staff permissions, printer, backup, and restore are verified on the actual shop hardware.

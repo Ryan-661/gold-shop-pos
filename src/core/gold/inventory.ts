@@ -69,6 +69,20 @@ const shopStatuses = new Set<ShopInventoryStatus>([
   "scrap",
 ]);
 
+function validatePhysicalMeasurements(weights: ItemWeightMeasurements): void {
+  for (const weight of [
+    weights.gross,
+    weights.stone,
+    weights.otherMaterial,
+    weights.netGold,
+  ]) {
+    if (weight && "role" in weight && weight.role !== "physical_net_gold") {
+      throw new Error("pricing_equivalent_is_not_inventory_weight");
+    }
+  }
+  validateGrossWeight(weights.gross);
+}
+
 function validateGrossWeight(gross: MeasuredWeight): void {
   const value = exactRational(gross.value.numerator, gross.value.denominator);
   if (
@@ -96,7 +110,7 @@ export function validateShopInventoryItem(item: ShopInventoryItem): void {
   ) {
     throw new Error("invalid_shop_inventory_item");
   }
-  validateGrossWeight(item.weights.gross);
+  validatePhysicalMeasurements(item.weights);
 }
 
 export function validateCustomerCollateralItem(
@@ -114,7 +128,7 @@ export function validateCustomerCollateralItem(
   ) {
     throw new Error("invalid_customer_collateral_item");
   }
-  validateGrossWeight(item.weights.gross);
+  validatePhysicalMeasurements(item.weights);
 }
 
 export function isShopOwned(

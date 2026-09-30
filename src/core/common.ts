@@ -88,6 +88,19 @@ export function multiplyExact(
   );
 }
 
+export function addExact(
+  left: ExactRational,
+  right: ExactRational,
+): ExactRational {
+  return exactRational(
+    (
+      BigInt(left.numerator) * BigInt(right.denominator) +
+      BigInt(right.numerator) * BigInt(left.denominator)
+    ).toString(),
+    (BigInt(left.denominator) * BigInt(right.denominator)).toString(),
+  );
+}
+
 export function compareExact(
   left: ExactRational,
   right: ExactRational,

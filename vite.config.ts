@@ -3,6 +3,31 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-react",
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/,
+            },
+            {
+              name: "vendor-i18n",
+              test: /[\\/]node_modules[\\/](i18next|react-i18next)[\\/]/,
+            },
+            {
+              name: "vendor-ionic",
+              test: /[\\/]node_modules[\\/](@ionic|@stencil|@lit|ionicons)[\\/]/,
+              // Only group shell dependencies; keep Ionic's dynamic imports deferred.
+              tags: ["$initial"],
+              maxSize: 350_000,
+            },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],

@@ -52,6 +52,17 @@ Every table should use a stable opaque primary key; human invoice and pawn numbe
 
 Apply foreign keys, uniqueness and idempotency constraints in SQLite transactions. Financial and custody records must not have a general hard-delete path. A void or reversal links to the original and retains both snapshots. No schema or migration has been created yet.
 
+## Jewelry and workshop calculation records now represented in the domain
+
+These are domain snapshots and schema guidance only; no tables, migrations or writes are added:
+
+- Purpose-specific gold rates retain ID/version, `REFERENCE`/`SHOP_SELL`/`SHOP_BUY`, nominal purity definition snapshot, weight-standard ID/version/factors, exact MMK per one Kyattha, effective/created/captured timestamps, branch, source and staff. Keep purposes independently quoted; never fill a reference price from buy/sell by assumption. Earlier paired rate records remain unchanged.
+- An item pricing breakdown retains item ID, formula version and separate physical-net, workshop-making-equivalent, shop-profit-equivalent and selling-equivalent weights. Each component carries its role, exact Yway fraction and standard. Physical inventory totals must read the physical component only. Pricing equivalents do not create inventory movements. Original scale measurements remain separate; no storage precision is chosen here.
+- A workshop settlement calculation retains its ID, workshop/job/item IDs, making equivalent, complete reference-rate snapshot, formula version, exact calculated MMK, intended settlement UTC/business date/time zone and actor/branch/device context. It is not a posted payable or completed payment.
+- Eventual completed settlements must additionally retain actual paid integer MMK, payment method, verified approval where required, and linked payment/audit/correction records. Fractional calculated MMK needs an approved rounding policy before a payment amount can be created. Multi-item settlement and partial-payment allocation remain open.
+
+Exact fractions currently serialize as numerator/denominator strings. The future adapter must preserve those inputs and output losslessly with immutable referenced versions and atomic authorized writes. No current-rate update may recalculate a historical item breakdown or settlement. Existing generic measurement and completed transaction contracts are not migrated by this slice.
+
 ## Pawn calculation records now represented in the domain
 
 `PawnContract.principalMmk` and `dueDate` represent original contract facts; `policySnapshot` contains the full original policy instead of only a charge-policy reference. Current principal and due date are derived from append-only events. Payments retain exact amounts, interest/principal allocations, before/after balances, cumulative/additional applicable months, policy snapshot, method lines and actor metadata. Extensions retain old/new due dates, linked payment, new-period snapshot, reason and approval reference. The current implementation is a pure in-memory ledger; the eventual adapter must enforce immutable events, unique IDs/sequences, protected updates and atomic audit/payment commits in SQLite. No actual writes or migration are part of this calculation slice.

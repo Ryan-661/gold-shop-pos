@@ -24,7 +24,7 @@ The unresolved decisions are tracked in `open-questions.md`. The weight, purity,
 - **Confirmed normal basis:** nominal 16 Pae, one Kyattha under `MY-GOLD-16.329325-V1` (16.329325 grams). Paired daily/base records store separate buy/sell exact MMK amounts, basis quantity/unit/weight-standard snapshot, nominal grade snapshot, rate identity/version, effective/created timestamps, branch, source and staff. No actual rate amount is supplied as an application default.
 - Keep a versioned rate quote with buy/sell direction, unit basis, purity applicability, amount, effective time, branch, source, creator, and approver where required.
 - Every completed sale, buyback, exchange leg and pawn valuation stores its used rate ID plus the exact quoted numbers, units, formula/rule version, calculation inputs, and final breakdown. Editing a current rate never changes historical records.
-- Sale conceptual breakdown: gold value + making + stone value + other charges − discounts. **TBD:** gold value formula and each charge/discount rule.
+- Sale conceptual breakdown: gold value + making + stone value + other charges − discounts. The jewelry equivalent-weight components below are now confirmed; the final customer MMK formula, other charges and discounts remain **TBD**. Do not count an equivalent making component again as an extra flat fee.
 - Buyback conceptual breakdown: evaluated customer-gold value − approved deductions. **TBD:** purity adjustment, weight deductions, rates and payout rounding.
 - Exchange consists of linked sale and buyback legs; customer settlement = sale total − buyback payout. A negative result means the shop pays the customer. **TBD:** which fees may be offset and applicable receipt/return rules.
 
@@ -43,6 +43,40 @@ The separate purity scale `MY-PURITY-16-PAE-V1` defines 16 Pae × 8 purity Yway 
 - **Derived with approved override:** retain the derived amount, supplied override amount, reason, and scoped approval evidence (source rate/version, grade/version, direction, amount, approver, branch/device/time). The current pure preview marks approval verification as required. A caller-provided reference does not authorize a real override.
 
 Every preview requires an explicit policy ID/version/method and retains independent rate, purity and weight snapshots. There is no default operational pricing method, current-rate picker, live approval service, final valuation/checkout calculator or SQLite write. Source/effective-time validity, stale-rate handling, which policy each transaction uses, assay applicability, rounding, fees and discounts still require owner decisions. Snapshot capture/replay validation does not replace trusted authorization or an atomic audit commit.
+
+### Explicit rate purposes
+
+`REFERENCE`, `SHOP_SELL` and `SHOP_BUY` are separate rate purposes and are never assumed equal. Each purpose-specific record/snapshot retains its rate ID/version/type, full nominal purity snapshot, weight-standard ID/version/factors, exact MMK per one Kyattha, effective/created/captured UTC times, branch, source, creator and optional approver/note. These records coexist with the earlier paired daily/base model; no existing record or transaction is migrated, and no reference quote is inferred from a buy/sell quote.
+
+The supplied quote determines the amount and purity. Lower-purity customer pricing remains OPEN. A 15-Pae quote is not automatically replaced by a 15/16 derivation. The existing configurable policy previews remain available for owner review; they are not selected by the new calculations.
+
+### Jewelry equivalent-weight components
+
+Confirmed from `shop-rules.md`:
+
+```text
+sellingEquivalentYway = physicalNetGoldYway
+                      + workshopMakingEquivalentYway
+                      + shopProfitEquivalentYway
+```
+
+Physical net gold, workshop making equivalent, shop profit equivalent and selling equivalent have distinct domain roles. The latter three are pricing components, never physical measurements or additional stock. Workshop/profit amounts are explicitly supplied per item; no design rule, global making charge or default profit is introduced. All values are nonnegative exact fractions and must use the same captured weight standard, including matching factors. Allowing fractional calculation inputs does not approve scale/input precision.
+
+The owner's ring example is 1 Pae 3 Yway = 11 physical Yway, plus 3 workshop Yway equivalent and 1 profit Yway equivalent = 15 selling-equivalent Yway = 1 Pae 7 Yway. Physical inventory remains 11 Yway. A frozen item breakdown retains all four components, item ID and formula version `JEWELRY-EQUIVALENT-SUM-V1`. The inventory extraction boundary accepts only the physical role; inventory/collateral validators also reject pricing-tagged values passed into measurement fields. No inventory write occurs.
+
+### Workshop settlement calculation
+
+The making equivalent is settled in MMK using the **REFERENCE** rate applicable on the settlement day:
+
+```text
+workshopSettlementMMK = referenceMmkPerKyattha × workshopMakingEquivalentYway / 128
+```
+
+The implementation converts the making equivalent to Kyattha through the existing weight engine, deriving the divisor from the captured standard. For a fictional reference quote of 8,000,000 MMK/Kyattha, 3 Yway equivalent gives exactly 187,500 MMK. Zero making equivalent gives zero. A fractional result stays an exact MMK fraction; no paid amount or rounding is invented.
+
+The caller supplies the applicable reference snapshot and intended settlement timestamp/local business date/time zone. The pure calculation rejects a buy/sell rate, another branch, a rate not yet effective, a negative equivalent or a mismatched standard. It cannot determine intraday selection, expiry, stale-rate validity or business-day cutoffs. Snapshot evidence includes calculation ID, workshop, job and item IDs, making equivalent, reference snapshot, exact output, formula version `WORKSHOP-REFERENCE-YWAY-V1`, actor/branch/device/date/time and optional note. All nested inputs are independently copied and frozen, so changing current rates cannot change an old calculation.
+
+This is calculation evidence, not a completed settlement or accounts-payable record. Actual amount paid, payment method, verified approval, corrections and an atomic payment/audit commit belong to the future authorized settlement workflow. No payment, checkout, buyback, exchange, printing, SQLite or inventory operation is enabled.
 
 ## Ownership and inventory
 

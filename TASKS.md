@@ -7,6 +7,7 @@ A checkbox means implemented **and verified**, not merely described. Work on one
 - [x] Confirm the shop's exact Kyattha/Pae/Yway/ခြမ်း/gram standard (`MY-GOLD-16.329325-V1`).
 - [ ] Confirm scale capture, stored/display precision, fractional-Yway presentation and business weight rounding. These remain open after exact conversion implementation.
 - [x] Confirm the seven nominal purity grades/fractions and the normal nominal-16-Pae, one-Kyattha base rate with separate buy/sell amounts.
+- [x] Confirm additive item-specific jewelry equivalents, physical inventory separation, distinct rate purposes and REFERENCE-rate workshop settlement calculation.
 - [ ] Confirm actual assay procedures and whether nominal or measured purity is used in each valuation.
 - [ ] Confirm rate source/validity and operational derived/manual/override policy selection, pricing formulas, making/stone charges, deductions, discount/override authority, MMK rounding and worked examples with expected totals.
 - [ ] Confirm remaining pawn loan limits, additional fees, partial-month/day-count and rounding rules, month-end extensions, renewal policy selection, approvals, redemption, late/default rules and legal tickets. The simple-interest, interest-first allocation and fixed-cycle development rules are recorded in `docs/shop-rules.md`.
@@ -32,6 +33,7 @@ The foundation also includes placeholder routes for Suppliers, Workshop, Repairs
 - [x] Add customer/supplier models and read-only list/detail layouts; keep search and record data unavailable until protected storage exists.
 - [x] Add typed workshop, repair, expense, cashier, receipt, device, approval and audit foundations. These are data contracts, not enabled workflows.
 - [x] Add non-operational Dashboard and Pawn overviews with unavailable values and disabled controls.
+- [x] Lazy-load the five route modules with a page-frame loading fallback and split shared vendor dependencies without changing URLs, translations or financial code. The production entry is 13.83 kB (previously 1,409.05 kB), with no chunk-size warning. Required checks and production asset checks pass; interactive desktop/mobile navigation verification remains outstanding in this session.
 
 Browser smoke checks covered 390, 768, 1280 and 1600 px widths on Dashboard, Inventory, Pawn and a detail route with no horizontal overflow or page errors. Burmese screens also fit at 390 and 768 px, and the language switch persisted after reload. This is preview verification, not target hardware or printer validation.
 
@@ -52,6 +54,11 @@ Foundation progress: exact MMK/rational helpers, rate and purity validation, own
 - [x] Define paired daily/base and manual purity-specific rates with weight/purity snapshots and independent buy/sell amounts.
 - [x] Add explicit derived/manual/override rate-policy previews, exact proportional derivation and immutable historical snapshots. Override evidence still needs a trusted approval service; no live operation is enabled.
 - [x] Test every confirmed grade and both derived rate directions, manual pricing, approval-scope rejection, fractional amounts and snapshot independence.
+- [x] Add explicit REFERENCE/SHOP_SELL/SHOP_BUY rate types with independently frozen purity, standard, amount and metadata snapshots.
+- [x] Add separate physical/workshop/profit/selling weight roles and exact item-specific equivalent-weight addition; reject pricing equivalents at inventory boundaries.
+- [x] Add pure workshop settlement calculations from a supplied REFERENCE snapshot, preserving exact MMK, workshop/job/item IDs and intended settlement context. No payment or payable is recorded.
+- [x] Test 11 + 3 + 1 = 15 Yway, 1 Pae 7 Yway normalization, unchanged physical inventory, zero/item-specific equivalents, negative/fractional/large values, purpose/standard/branch guards and immutable historical snapshots.
+- [ ] Confirm lower-purity customer rates, settlement-day reference selection/expiry, equivalent/amount rounding, item pricing authority and workshop payment/adjustment rules before enabling these workflows.
 - [ ] Implement _confirmed_ sale, buyback, exchange and pawn calculators with edge case tests.
 - [ ] Check overflow, negative/zero inputs, currency representation, and rounding boundaries.
 
@@ -78,4 +85,4 @@ Foundation progress: exact MMK/rational helpers, rate and purity validation, own
 
 ## Current next step
 
-Review purity/rate tests (`npm test -- src/core/gold/purity src/core/gold/rate`) with the owner and select operational pricing policies using worked examples. Resolve assay applicability, rate validity/approval and rounding decisions in `docs/open-questions.md`; weight precision and remaining pawn rules also remain open. Keep financial workflows non-operational until authorization, atomic local storage, printer, backup, and restore are verified.
+Review the jewelry/workshop examples (`npm test -- src/core/gold/jewelryWeight src/core/gold/purposeRate src/core/operations/workshopSettlement`) with the owner. Confirm lower-purity customer pricing, applicable daily reference selection, fractional MMK rounding and item/settlement permissions using worked examples. Assay applicability, weight precision and remaining pawn rules are still open in `docs/open-questions.md`. Keep financial workflows non-operational until authorization, atomic local storage, printer, backup and restore are verified.

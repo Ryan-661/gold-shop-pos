@@ -1,4 +1,5 @@
 import {
+  addExact,
   exactDecimal,
   exactRational,
   multiplyExact,
@@ -73,16 +74,6 @@ function divideExact(
   return multiplyExact(
     value,
     exactRational(divisor.denominator, divisor.numerator),
-  );
-}
-
-function addExact(left: ExactRational, right: ExactRational): ExactRational {
-  return exactRational(
-    (
-      BigInt(left.numerator) * BigInt(right.denominator) +
-      BigInt(right.numerator) * BigInt(left.denominator)
-    ).toString(),
-    (BigInt(left.denominator) * BigInt(right.denominator)).toString(),
   );
 }
 
