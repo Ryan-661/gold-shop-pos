@@ -322,6 +322,11 @@ body {
   line-height: 1.6;
 }
 
+.preview-field .preview-field-hint {
+  /* Override Ionic card paragraph spacing so Burmese glyphs clear the focus ring. */
+  margin-top: 12px;
+}
+
 .preview-field-error,
 .preview-error-summary {
   color: #9c2e20;

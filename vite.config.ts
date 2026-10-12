@@ -6,6 +6,8 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
+        // Ionic/Stencil initialization must retain source order across vendor chunks.
+        strictExecutionOrder: true,
         codeSplitting: {
           groups: [
             {
@@ -30,6 +32,6 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "electron/**/*.test.ts"],
   },
 });
