@@ -89,6 +89,40 @@ describe("ordered SQLite migrations on real temporary databases", () => {
     });
   });
 
+  it.each([
+    ["empty", false],
+    ["previously migrated", true],
+  ] as const)(
+    "rejects NUL migration SQL before changing a %s database",
+    (_description, hasHistory) => {
+      if (hasHistory)
+        applyMigrations(connection, SQLITE_FIXTURE_MIGRATIONS.slice(0, 1));
+      const schemaBefore = connection.all(
+        "SELECT name, sql FROM sqlite_schema ORDER BY name",
+      );
+      const historyBefore = hasHistory
+        ? connection.all("SELECT * FROM _pos_migrations ORDER BY version")
+        : undefined;
+      const headBefore = connection.get("PRAGMA user_version");
+      const invalid: SqliteMigration = {
+        version: 2,
+        identity: "nul-synthetic-v2",
+        sql: "CREATE TABLE fixture_nul_prefix (id INTEGER);\0CREATE TABLE fixture_nul_suffix (id INTEGER);",
+      };
+      expect(() =>
+        applyMigrations(connection, [SQLITE_FIXTURE_MIGRATIONS[0]!, invalid]),
+      ).toThrow(/NUL/);
+      expect(
+        connection.all("SELECT name, sql FROM sqlite_schema ORDER BY name"),
+      ).toEqual(schemaBefore);
+      if (historyBefore)
+        expect(
+          connection.all("SELECT * FROM _pos_migrations ORDER BY version"),
+        ).toEqual(historyBefore);
+      expect(connection.get("PRAGMA user_version")).toEqual(headBefore);
+    },
+  );
+
   it("rolls back DDL, data and metadata when a pending migration fails", () => {
     applyMigrations(connection, SQLITE_FIXTURE_MIGRATIONS.slice(0, 1));
     const failed: SqliteMigration = {

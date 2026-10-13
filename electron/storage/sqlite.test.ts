@@ -142,6 +142,46 @@ describe("trusted main-process SQLite connection", () => {
     expect(connection.all("SELECT * FROM fixture_parents")).toEqual([]);
   });
 
+  it("rolls back preceding writes when a NUL script rejection is caught", () => {
+    let rejection: unknown;
+    expect(() =>
+      connection.transaction((transaction) => {
+        transaction.run("INSERT INTO fixture_parents (label) VALUES (?)", [
+          "before rejected script",
+        ]);
+        try {
+          transaction.executeScript(
+            "CREATE TABLE fixture_nul_prefix (id INTEGER);\0CREATE TABLE fixture_nul_suffix (id INTEGER);",
+          );
+        } catch (error) {
+          rejection = error;
+        }
+      }),
+    ).toThrow("transaction has failed");
+    expect(rejection).toBeInstanceOf(Error);
+    expect((rejection as Error).message).toMatch(/NUL/);
+    expect(connection.all("SELECT * FROM fixture_parents")).toEqual([]);
+    expect(
+      connection.get("SELECT name FROM sqlite_schema WHERE name = ?", [
+        "fixture_nul_prefix",
+      ]),
+    ).toBeUndefined();
+  });
+
+  it("preserves NUL characters in bound TEXT values across reopen", () => {
+    const text = "before\0after မြန်မာ";
+    connection.transaction((transaction) =>
+      transaction.run("INSERT INTO fixture_parents (label) VALUES (?)", [text]),
+    );
+    connection.close();
+    connection = open();
+    expect(
+      connection.get("SELECT label FROM fixture_parents WHERE label = ?", [
+        text,
+      ])?.label,
+    ).toBe(text);
+  });
+
   it("rolls back when a deferred foreign-key failure occurs at commit", () => {
     connection.run(
       "CREATE TABLE fixture_deferred (parent_id INTEGER REFERENCES fixture_parents(id) DEFERRABLE INITIALLY DEFERRED) STRICT",

@@ -47,6 +47,9 @@ function captureCatalog(
     ) {
       throw new Error("Invalid or nonsequential SQLite migration catalog");
     }
+    if (migration.sql.includes("\0")) {
+      throw new Error("SQLite migration SQL must not contain NUL characters");
+    }
     identities.add(migration.identity);
     return {
       version: migration.version,

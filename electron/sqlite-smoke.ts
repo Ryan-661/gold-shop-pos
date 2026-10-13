@@ -103,9 +103,78 @@ void app
         ]),
         undefined,
       );
+      const nulSql =
+        "CREATE TABLE fixture_nul_prefix (id INTEGER);\0CREATE TABLE fixture_nul_suffix (id INTEGER);";
+      const schemaBefore = connection.all(
+        "SELECT name, sql FROM sqlite_schema ORDER BY name",
+      );
+      const historyBefore = connection.all(
+        "SELECT * FROM _pos_migrations ORDER BY version",
+      );
+      const headBefore = connection.get("PRAGMA user_version");
+      assert.throws(
+        () =>
+          applyMigrations(connection, [
+            SQLITE_FIXTURE_MIGRATIONS[0]!,
+            {
+              version: 2,
+              identity: "nul-synthetic-v2",
+              sql: nulSql,
+            },
+          ]),
+        /NUL/,
+      );
+      assert.deepEqual(
+        connection.all("SELECT name, sql FROM sqlite_schema ORDER BY name"),
+        schemaBefore,
+      );
+      assert.deepEqual(
+        connection.all("SELECT * FROM _pos_migrations ORDER BY version"),
+        historyBefore,
+      );
+      assert.deepEqual(connection.get("PRAGMA user_version"), headBefore);
+      let scriptRejected = false;
+      assert.throws(
+        () =>
+          connection.transaction((transaction) => {
+            transaction.run(
+              "INSERT INTO fixture_parents (id, label) VALUES (?, ?)",
+              [2n, "before rejected script"],
+            );
+            try {
+              transaction.executeScript(nulSql);
+            } catch (error) {
+              assert(error instanceof Error && error.message.includes("NUL"));
+              scriptRejected = true;
+            }
+          }),
+        /transaction has failed/,
+      );
+      assert.equal(scriptRejected, true);
+      assert.equal(
+        connection.get("SELECT id FROM fixture_parents WHERE id = ?", [2n]),
+        undefined,
+      );
+      assert.equal(
+        connection.get("SELECT name FROM sqlite_schema WHERE name = ?", [
+          "fixture_nul_prefix",
+        ]),
+        undefined,
+      );
+      const nulText = "before\0after မြန်မာ";
+      connection.run("INSERT INTO fixture_parents (id, label) VALUES (?, ?)", [
+        3n,
+        nulText,
+      ]);
       connection.close();
       connection = new SqliteConnection(path);
       assert.equal(connection.get("PRAGMA foreign_keys")?.foreign_keys, 1n);
+      assert.equal(
+        connection.get("SELECT label FROM fixture_parents WHERE label = ?", [
+          nulText,
+        ])?.label,
+        nulText,
+      );
       const persisted = connection.get(
         "SELECT label, fraction FROM fixture_parents JOIN fixture_children ON fixture_children.parent_id = fixture_parents.id",
       );
@@ -137,7 +206,7 @@ void app
       );
       assert.deepEqual(connection.all("PRAGMA foreign_key_check"), []);
       console.log(
-        `SQLite Electron smoke passed: ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, sqlite, platform: process.platform, architecture: process.arch, checks: "bound Unicode/fractions, commit, rollback, foreign keys, uniqueness, reopen persistence, migration failure/recovery/repetition/history, newer-version rejection" })}`,
+        `SQLite Electron smoke passed: ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, sqlite, platform: process.platform, architecture: process.arch, checks: "bound Unicode/fractions, commit, rollback, foreign keys, uniqueness, reopen persistence, migration failure/recovery/repetition/history, newer-version rejection, NUL SQL rejection, caught-script rollback, bound NUL TEXT" })}`,
       );
     } finally {
       connection.close();

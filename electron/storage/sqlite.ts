@@ -188,7 +188,15 @@ export class SqliteConnection implements SqliteExecutor {
       run: (sql, parameters = []) => scoped(() => this.#run(sql, parameters)),
       get: (sql, parameters = []) => scoped(() => this.#get(sql, parameters)),
       all: (sql, parameters = []) => scoped(() => this.#all(sql, parameters)),
-      executeScript: (sql) => scoped(() => this.#database.exec(sql)),
+      executeScript: (sql) =>
+        scoped(() => {
+          if (sql.includes("\0")) {
+            throw new Error(
+              "SQLite script SQL must not contain NUL characters",
+            );
+          }
+          this.#database.exec(sql);
+        }),
       setUserVersion: (version) =>
         scoped(() => {
           if (
