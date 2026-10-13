@@ -88,7 +88,7 @@ npm run sqlite:recovery:smoke
 
 The last command runs a separate test-only Windows Electron main process with real temporary databases, including committed WAL pages, Burmese Unicode, NUL-containing bound TEXT, large signed-64-bit integers and exact fraction strings. It exercises rollback, reopen, guarded overlapping operations, path conflicts, rejected history, unchanged backup bytes and failure recovery/cleanup. No dependency or runtime changes are needed. See `docs/database.md` for the API and safe-path contract.
 
-Implementation acceptance remains pending review. Backup location, protection/encryption and key recovery, restore authority, scheduling, attachments/configuration coverage, operational drills and power-loss behavior remain unresolved before real-data use. This is not an implementation of the application backup port or an operational restore workflow. All OPEN/PROVISIONAL rules remain unchanged.
+Implementation review accepted at `bec735a`. Backup location, protection/encryption and key recovery, restore authority, scheduling, attachments/configuration coverage, operational drills and power-loss behavior remain unresolved before real-data use. This is not an implementation of the application backup port or an operational restore workflow. All OPEN/PROVISIONAL rules remain unchanged.
 
 ## Intended implementation
 

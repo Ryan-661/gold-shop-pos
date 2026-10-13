@@ -32,7 +32,7 @@ The driver is the built-in [Node 24 SQLite API](https://github.com/nodejs/node/b
 
 No authentication, trusted business command service, `LocalPersistencePort`, financial schema/writes, SQLite renderer/preload/IPC access or application database creation is implemented. Business precision, rounding, numbering/privacy decisions and every OPEN/PROVISIONAL rule remain unchanged.
 
-## Disconnected recovery foundation — review pending
+## Disconnected recovery foundation — review accepted
 
 `SqliteConnection.backupTo(destination, catalog): Promise<SqliteRecoveryResult>` uses the bundled [`node:sqlite.backup`](https://github.com/nodejs/node/blob/v24.21.0/doc/api/sqlite.md#sqlitebackupsourceDb-path-options), which implements SQLite's [online backup mechanism](https://www.sqlite.org/backup.html). It does not copy an open database as an ordinary file. The raw handle remains private. The catalog is captured before asynchronous work. Calls made inside a transaction are rejected synchronously before recovery starts; catching that rejection does not itself poison the SQL transaction. While backup is pending, the same connection rejects reads, writes, transactions, another backup and close. The guard clears on success or failure, allowing retry or close. Other independently opened connections are not globally locked; SQLite supplies a consistent committed snapshot, rather than a promised timestamp at invocation.
 
@@ -50,7 +50,7 @@ Only the operation's randomly created staging directory is removed on failure/co
 
 The dedicated `npm run sqlite:recovery:smoke` compiles `electron/sqlite-recovery-smoke.ts` and launches it in the actual pinned Windows Electron main process, with no POS window. Its runner removes the isolated databases/profile after process exit. Storage tests and the smoke use existing synthetic fixtures only; they check Unicode Burmese, bound NUL TEXT, exact fraction strings, `9223372036854775807n`, committed versus rolled-back rows, later source changes, committed WAL pages, reopen, foreign-key enforcement, conflicts/aliases, missing/corrupt/truncated backups, invalid history and failure recovery/cleanup. Backup hashes are compared before/after restore and rejection. Fresh validation results are recorded in `TASKS.md`; earlier full-suite evidence remains historical.
 
-No business-schema migrations, normal startup database creation, application backup-port implementation, UI/preload/IPC, authentication, customer data or financial writes are added. Destination policy, protection/encryption/key recovery, restore authority, scheduling/rotation, non-database coverage and operational restore/power-loss drills remain OPEN or deferred before real-data use. Implementation acceptance is pending review. All existing OPEN/PROVISIONAL rules remain unchanged.
+No business-schema migrations, normal startup database creation, application backup-port implementation, UI/preload/IPC, authentication, customer data or financial writes are added. Destination policy, protection/encryption/key recovery, restore authority, scheduling/rotation, non-database coverage and operational restore/power-loss drills remain OPEN or deferred before real-data use. Implementation review accepted at `bec735a`. All existing OPEN/PROVISIONAL rules remain unchanged.
 
 ## Core entities
 
