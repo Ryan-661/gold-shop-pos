@@ -17,6 +17,7 @@ export function mmkFromDecimal(value: string): Mmk {
 }
 
 export function mmkToDecimal(value: Mmk): MmkDecimal {
+  if (typeof value !== "bigint") throw new Error("invalid_mmk_value");
   return value.toString(10) as MmkDecimal;
 }
 
@@ -25,6 +26,7 @@ export function mmkDecimal(value: string): MmkDecimal {
 }
 
 export function signedMmkToDecimal(value: bigint): SignedMmkDecimal {
+  if (typeof value !== "bigint") throw new Error("invalid_signed_mmk_value");
   return value.toString(10) as SignedMmkDecimal;
 }
 
