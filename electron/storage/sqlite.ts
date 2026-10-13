@@ -1,4 +1,16 @@
-import { constants, DatabaseSync, type StatementSync } from "node:sqlite";
+import {
+  backup,
+  constants,
+  DatabaseSync,
+  type StatementSync,
+} from "node:sqlite";
+import { realpathSync } from "node:fs";
+import { publishRecoveryArtifact } from "./recoveryArtifact.js";
+import {
+  captureMigrationCatalog,
+  verifyMigrationHistory,
+  type SqliteMigration,
+} from "./migrations.js";
 
 export type SqliteValue = null | string | number | bigint | Uint8Array;
 export type SqliteRow = Readonly<Record<string, SqliteValue>>;
@@ -24,18 +36,27 @@ export interface SqliteTransaction extends SqliteExecutor {
 
 type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
 
+export interface SqliteRecoveryResult {
+  readonly path: string;
+  readonly pages: number;
+  readonly version: number;
+}
+
 /**
  * Disconnected infrastructure for trusted main-process callers only.
  * This is not LocalPersistencePort, authorization, or a financial write service.
  */
 export class SqliteConnection implements SqliteExecutor {
   readonly #database: DatabaseSync;
+  readonly #path: string;
+  #backupActive = false;
   #closed = false;
   #transactionActive = false;
   #internalControl = false;
 
-  constructor(path: string) {
+  constructor(path: string, options: { readonly readOnly?: boolean } = {}) {
     this.#database = new DatabaseSync(path, {
+      readOnly: options.readOnly ?? false,
       enableForeignKeyConstraints: true,
       enableDoubleQuotedStringLiterals: false,
       allowExtension: false,
@@ -43,6 +64,7 @@ export class SqliteConnection implements SqliteExecutor {
       timeout: 1_000,
     });
     try {
+      this.#path = path === ":memory:" ? path : realpathSync(path);
       // Foreign keys are connection-local and cannot be enabled inside BEGIN.
       this.#database.exec("PRAGMA foreign_keys = ON");
       if (
@@ -60,9 +82,12 @@ export class SqliteConnection implements SqliteExecutor {
           action === constants.SQLITE_DETACH ||
           (action === constants.SQLITE_PRAGMA &&
             (argument !== null ||
-              !["foreign_keys", "user_version", "foreign_key_check"].includes(
-                name?.toLowerCase() ?? "",
-              )))
+              ![
+                "foreign_keys",
+                "user_version",
+                "foreign_key_check",
+                "integrity_check",
+              ].includes(name?.toLowerCase() ?? "")))
         ) {
           return constants.SQLITE_DENY;
         }
@@ -81,9 +106,69 @@ export class SqliteConnection implements SqliteExecutor {
 
   #assertOutsideTransaction(): void {
     this.#assertOpen();
+    if (this.#backupActive) throw new Error("SQLite backup is in progress");
     if (this.#transactionActive) {
       throw new Error("Use the scoped SQLite transaction executor");
     }
+  }
+
+  /** Locks this adapter until completion; no handle or progress callback escapes. */
+  backupTo(
+    destination: string,
+    migrations: readonly SqliteMigration[],
+  ): Promise<SqliteRecoveryResult> {
+    this.#assertOutsideTransaction();
+    const catalog = captureMigrationCatalog(migrations);
+    this.#backupActive = true;
+    return this.#createBackup(destination, catalog).finally(() => {
+      this.#backupActive = false;
+    });
+  }
+
+  async #createBackup(
+    destination: string,
+    catalog: readonly SqliteMigration[],
+  ): Promise<SqliteRecoveryResult> {
+    return publishRecoveryArtifact(
+      destination,
+      this.#path === ":memory:" ? [] : [this.#path],
+      async (temporary) => {
+        const pages = await backup(this.#database, temporary);
+        // WAL headers are copied too. Finalize ONLY our private new artifact into
+        // standalone DELETE mode before verification/publication, never the source.
+        const artifact = new DatabaseSync(temporary);
+        try {
+          const mode = artifact
+            .prepare("PRAGMA journal_mode = DELETE")
+            .get()?.journal_mode;
+          if (mode !== "delete")
+            throw new Error("Cannot finalize standalone SQLite backup");
+        } finally {
+          artifact.close();
+        }
+        const verification = new SqliteConnection(temporary, {
+          readOnly: true,
+        });
+        try {
+          const integrity = verification.all("PRAGMA integrity_check");
+          if (
+            integrity.length !== 1 ||
+            integrity[0]?.integrity_check !== "ok"
+          ) {
+            throw new Error("SQLite recovery integrity check failed");
+          }
+          if (verification.all("PRAGMA foreign_key_check").length !== 0) {
+            throw new Error("SQLite recovery foreign-key check failed");
+          }
+          return {
+            pages,
+            version: verifyMigrationHistory(verification, catalog),
+          };
+        } finally {
+          verification.close();
+        }
+      },
+    );
   }
 
   #statement<T>(

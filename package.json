@@ -18,7 +18,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sqlite:recovery:smoke": "tsc -p tsconfig.electron.json && node scripts/sqlite-recovery-smoke.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-myanmar": "^5.2.8",

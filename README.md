@@ -76,6 +76,20 @@ npm run sqlite:smoke
 
 The second command compiles a separate test-only Electron main process and uses real temporary SQLite files. It checks bound Unicode Burmese/exact fraction text, foreign keys, uniqueness, commit/rollback, reopen persistence and migration validation/recovery, then removes the database and isolated profile after Electron exits. It opens no POS window or application database. Only migration metadata and synthetic test fixtures exist; all business-schema migrations are deferred. Implementation review accepted at `789aa93`. See `docs/database.md` for the API, migration protocol and limitations. Production financial writes remain disabled and all OPEN/PROVISIONAL decisions remain unchanged.
 
+## Disconnected SQLite backup and restore
+
+The recovery foundation is for trusted main-process callers and synthetic test databases only. `connection.backupTo(freshAbsolutePath, migrationCatalog)` captures committed data from an open connection using SQLite's online backup API. `restoreSqliteBackup(backupPath, freshAbsolutePath, migrationCatalog)` restores a completed standalone artifact into a separate database. Both verify integrity, foreign keys and recorded migration identities/checksums/head before exclusive publication. They never apply migrations during verification. No normal application entry point imports recovery, and financial writes remain disabled.
+
+```text
+npm test -- electron/storage
+npm run sqlite:smoke
+npm run sqlite:recovery:smoke
+```
+
+The last command runs a separate test-only Windows Electron main process with real temporary databases, including committed WAL pages, Burmese Unicode, NUL-containing bound TEXT, large signed-64-bit integers and exact fraction strings. It exercises rollback, reopen, guarded overlapping operations, path conflicts, rejected history, unchanged backup bytes and failure recovery/cleanup. No dependency or runtime changes are needed. See `docs/database.md` for the API and safe-path contract.
+
+Implementation review accepted at `bec735a`. Backup location, protection/encryption and key recovery, restore authority, scheduling, attachments/configuration coverage, operational drills and power-loss behavior remain unresolved before real-data use. This is not an implementation of the application backup port or an operational restore workflow. All OPEN/PROVISIONAL rules remain unchanged.
+
 ## Intended implementation
 
 Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. The Electron preview host and disconnected SQLite foundation exist; no application storage integration, business schema, sync, authentication, printer driver, or financial command service exists yet.
