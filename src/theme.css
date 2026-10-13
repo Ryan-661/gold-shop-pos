@@ -395,6 +395,93 @@ body {
   line-height: 1.6;
 }
 
+.physical-grams-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: 16px 0;
+  border: 1px solid #b8ad98;
+  border-radius: 8px;
+  padding: 12px;
+  background: #fffefa;
+  color: #40382c;
+  font: inherit;
+  line-height: 1.7;
+  text-align: start;
+  cursor: pointer;
+}
+
+.physical-grams-switch-state {
+  flex-shrink: 0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: #eee6d8;
+  font-weight: 700;
+}
+
+.physical-grams-switch[aria-checked="true"] .physical-grams-switch-state {
+  background: #705012;
+  color: white;
+}
+
+.physical-grams-switch:focus-visible,
+.preview-grams-details summary:focus-visible {
+  outline: 2px solid #705012;
+  outline-offset: 2px;
+}
+
+.display-settings-page {
+  max-width: 800px;
+}
+
+.display-settings-hint {
+  line-height: 1.8;
+}
+
+.preview-results .preview-grams-row {
+  display: block;
+  background: #fffefa;
+}
+
+.preview-grams-row dt,
+.preview-grams-row dd {
+  min-width: 0;
+  flex: 1;
+}
+
+.preview-grams-row dd {
+  margin-top: 5px;
+  text-align: start;
+}
+
+.preview-grams-details {
+  margin-top: 12px;
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+.preview-grams-details summary {
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 8px 2px;
+  color: #705012;
+  cursor: pointer;
+}
+
+.preview-grams-exact {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.preview-grams-details p {
+  margin-top: 12px;
+  line-height: 1.8;
+}
+
 .mobile-bottom-nav {
   display: none;
 }

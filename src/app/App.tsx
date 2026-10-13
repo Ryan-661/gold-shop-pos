@@ -19,6 +19,7 @@ import {
 import type { RecordListKind } from "./RecordListPage";
 import { PageFrame } from "./PageFrame";
 import { appRoutes } from "./routes";
+import { DisplayPreferencesProvider } from "./DisplayPreferences";
 
 const DashboardPage = lazy(() =>
   import("./DashboardPage").then((module) => ({
@@ -48,6 +49,11 @@ const PlaceholderPage = lazy(() =>
 const JewelryPricePreviewPage = lazy(() =>
   import("./JewelryPricePreviewPage").then((module) => ({
     default: module.JewelryPricePreviewPage,
+  })),
+);
+const DisplaySettingsPage = lazy(() =>
+  import("./DisplaySettingsPage").then((module) => ({
+    default: module.DisplaySettingsPage,
   })),
 );
 
@@ -121,6 +127,8 @@ function AppLayout() {
                     <DashboardPage />
                   ) : route.labelKey === "sales" ? (
                     <JewelryPricePreviewPage />
+                  ) : route.labelKey === "settings" ? (
+                    <DisplaySettingsPage />
                   ) : route.labelKey === "pawn" ? (
                     <PawnOverviewPage />
                   ) : route.labelKey === "inventory" ||
@@ -160,7 +168,9 @@ export function App() {
   return (
     <IonApp>
       <BrowserRouter>
-        <AppLayout />
+        <DisplayPreferencesProvider>
+          <AppLayout />
+        </DisplayPreferencesProvider>
       </BrowserRouter>
     </IonApp>
   );
