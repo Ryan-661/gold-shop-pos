@@ -1,5 +1,10 @@
 import previewConfig from "../config/jewelry-preview.json";
-import { exactDecimal, type ExactRational } from "../core/common";
+import {
+  exactDecimal,
+  exactRational,
+  type ExactRational,
+} from "../core/common";
+import { formatMmk } from "../core/money/money";
 import {
   createPhysicalNetGoldWeight,
   createShopProfitEquivalentWeight,
@@ -51,6 +56,13 @@ export type JewelryPreviewResult =
 /** Preview configuration is separate from official branch settings. */
 export const defaultPreviewPurityGradeId = previewConfig.defaultPurityGradeId;
 
+/** Normalize only digits for parsing; the form retains the user's original text. */
+export function normalizePreviewDigits(value: string): string {
+  return value.replace(/[၀-၉]/g, (digit) =>
+    String(digit.charCodeAt(0) - "၀".charCodeAt(0)),
+  );
+}
+
 export function previewPurityGrades(recordedAtUtc: string) {
   const catalog = createConfirmedPurityCatalog(recordedAtUtc);
   if (
@@ -92,13 +104,24 @@ export function calculateJewelryPreview(
   fields: JewelryPreviewFields,
   recordedAtUtc = new Date().toISOString(),
 ): JewelryPreviewResult {
+  const normalized = { ...fields };
+  for (const key of [
+    "shopSellRateMmkPerKyattha",
+    "physicalKyattha",
+    "physicalPae",
+    "physicalYway",
+    "workshopMakingYway",
+    "shopProfitYway",
+  ] as const) {
+    normalized[key] = normalizePreviewDigits(fields[key]).trim();
+  }
   const errors: Partial<Record<JewelryPreviewField, JewelryPreviewError>> = {};
   const grade = previewPurityGrades(recordedAtUtc).find(
     (candidate) => candidate.id === fields.purityGradeId,
   );
   if (!grade) errors.purityGradeId = "purityUnavailable";
 
-  const rateText = fields.shopSellRateMmkPerKyattha.trim();
+  const rateText = normalized.shopSellRateMmkPerKyattha;
   if (!rateText) errors.shopSellRateMmkPerKyattha = "rateRequired";
   else if (!positiveRate(rateText))
     errors.shopSellRateMmkPerKyattha = "ratePositiveDecimal";
@@ -108,12 +131,13 @@ export function calculateJewelryPreview(
     "physicalPae",
     "physicalYway",
   ] as const) {
-    if (!/^(0|[1-9][0-9]*)$/.test(fields[key].trim())) {
+    if (!/^(0|[1-9][0-9]*)$/.test(normalized[key])) {
       errors[key] = "wholeWeight";
     }
   }
   for (const key of ["workshopMakingYway", "shopProfitYway"] as const) {
-    if (!nonnegativeDecimal(fields[key])) errors[key] = "nonnegativeEquivalent";
+    if (!nonnegativeDecimal(normalized[key]))
+      errors[key] = "nonnegativeEquivalent";
   }
   if (Object.keys(errors).length > 0 || !grade) return { ok: false, errors };
 
@@ -137,9 +161,9 @@ export function calculateJewelryPreview(
       recordedAtUtc,
     );
     const physicalYway = traditionalToTotalYway({
-      kyattha: fields.physicalKyattha.trim(),
-      pae: fields.physicalPae.trim(),
-      yway: fields.physicalYway.trim(),
+      kyattha: normalized.physicalKyattha,
+      pae: normalized.physicalPae,
+      yway: normalized.physicalYway,
     });
     const calculation = calculateJewelryGoldBasedPrice({
       branchId: "preview-only",
@@ -148,10 +172,10 @@ export function calculateJewelryPreview(
         itemId: "temporary-jewelry-preview-item",
         physicalNetGoldWeight: createPhysicalNetGoldWeight(physicalYway),
         workshopMakingEquivalentWeight: createWorkshopMakingEquivalentWeight(
-          fields.workshopMakingYway.trim(),
+          normalized.workshopMakingYway,
         ),
         shopProfitEquivalentWeight: createShopProfitEquivalentWeight(
-          fields.shopProfitYway.trim(),
+          normalized.shopProfitYway,
         ),
       },
       rateMatrix: createPurityPurposeRateMatrix([temporaryRate]),
@@ -162,9 +186,26 @@ export function calculateJewelryPreview(
   }
 }
 
-/** Display the complete rational number, without an MMK rounding policy. */
+/** Grouped exact display: complete terminating decimals, otherwise a fraction. No rounding. */
 export function formatExactPreviewValue(value: ExactRational): string {
-  return value.denominator === "1"
-    ? value.numerator
-    : `${value.numerator}/${value.denominator}`;
+  const exact = exactRational(value.numerator, value.denominator);
+  const numerator = BigInt(exact.numerator);
+  const denominator = BigInt(exact.denominator);
+  let residual = denominator;
+  for (const factor of [2n, 5n]) {
+    while (residual % factor === 0n) residual /= factor;
+  }
+  if (residual !== 1n) {
+    return `${formatMmk(numerator)}/${formatMmk(denominator)}`;
+  }
+  const magnitude = numerator < 0n ? -numerator : numerator;
+  let result = formatMmk(magnitude / denominator);
+  let remainder = magnitude % denominator;
+  if (remainder !== 0n) result += ".";
+  while (remainder !== 0n) {
+    remainder *= 10n;
+    result += (remainder / denominator).toString();
+    remainder %= denominator;
+  }
+  return numerator < 0n ? `-${result}` : result;
 }

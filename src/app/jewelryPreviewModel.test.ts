@@ -4,6 +4,7 @@ import {
   calculateJewelryPreview,
   defaultPreviewPurityGradeId,
   formatExactPreviewValue,
+  normalizePreviewDigits,
   previewPurityGrades,
   type JewelryPreviewFields,
 } from "./jewelryPreviewModel";
@@ -26,6 +27,118 @@ function fields(
 }
 
 describe("temporary jewelry preview input", () => {
+  it("normalizes Myanmar and mixed digits without changing other characters", () => {
+    expect(normalizePreviewDigits("၀၁၂၃၄၅၆၇၈၉")).toBe("0123456789");
+    expect(normalizePreviewDigits(" 8၀0၁.၂5 ")).toBe(" 8001.25 ");
+    expect(normalizePreviewDigits("-၁,၀၀၀/၃e၂။abc\0")).toBe("-1,000/3e2။abc\0");
+  });
+
+  it("parses every numeric field while preserving frozen original text", () => {
+    const original = Object.freeze(
+      fields({
+        shopSellRateMmkPerKyattha: " ၁၂8.၅ ",
+        physicalKyattha: "၁",
+        physicalPae: "၂",
+        physicalYway: "၃",
+        workshopMakingYway: "၀.၅",
+        shopProfitYway: "0.၂၅",
+      }),
+    );
+    const before = { ...original };
+    const result = calculateJewelryPreview(original, time);
+    expect(result).toEqual(
+      calculateJewelryPreview(
+        fields({
+          shopSellRateMmkPerKyattha: "128.5",
+          physicalKyattha: "1",
+          physicalPae: "2",
+          physicalYway: "3",
+          workshopMakingYway: "0.5",
+          shopProfitYway: "0.25",
+        }),
+        time,
+      ),
+    );
+    expect(result.ok).toBe(true);
+    expect(original).toEqual(before);
+  });
+
+  it.each([
+    "၀",
+    "-၁",
+    "၀၁",
+    "၁,၀၀၀",
+    "၁e၃",
+    "၁/၂",
+    "၁။၂",
+    "၁.",
+    ".၅",
+    "၁\0",
+    "١٢",
+    "１２",
+  ])("retains positive-rate validation for %s", (value) => {
+    expect(
+      calculateJewelryPreview(
+        fields({ shopSellRateMmkPerKyattha: value }),
+        time,
+      ),
+    ).toMatchObject({
+      ok: false,
+      errors: { shopSellRateMmkPerKyattha: "ratePositiveDecimal" },
+    });
+  });
+
+  it.each(["-၁", "၀၁", "၁.၅", "၁,၀၀၀", "၁e၃", "၁/၂", ""])(
+    "retains whole-count validation for %s",
+    (value) => {
+      for (const key of [
+        "physicalKyattha",
+        "physicalPae",
+        "physicalYway",
+      ] as const) {
+        expect(
+          calculateJewelryPreview(fields({ [key]: value }), time),
+        ).toMatchObject({ ok: false, errors: { [key]: "wholeWeight" } });
+      }
+    },
+  );
+
+  it.each(["-၁", "၀၁", "၁,၀၀၀", "၁e၃", "၁/၂", "၁။၅", ""])(
+    "retains equivalent validation for %s",
+    (value) => {
+      for (const key of ["workshopMakingYway", "shopProfitYway"] as const) {
+        expect(
+          calculateJewelryPreview(fields({ [key]: value }), time),
+        ).toMatchObject({
+          ok: false,
+          errors: { [key]: "nonnegativeEquivalent" },
+        });
+      }
+    },
+  );
+
+  it("preserves a large exact rate with Myanmar digits beyond Number precision", () => {
+    const rate = "90071992547409931234567890.125";
+    const result = calculateJewelryPreview(
+      fields({
+        shopSellRateMmkPerKyattha: rate.replace(/[0-9]/g, (digit) =>
+          String.fromCharCode(0x1040 + Number(digit)),
+        ),
+        physicalKyattha: "၁",
+        physicalPae: "၀",
+        physicalYway: "၀",
+        workshopMakingYway: "၀",
+        shopProfitYway: "၀",
+      }),
+      time,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.calculation.goldBasedPriceMmk).toEqual(exactDecimal(rate));
+    expect(formatExactPreviewValue(result.calculation.goldBasedPriceMmk)).toBe(
+      "90,071,992,547,409,931,234,567,890.125",
+    );
+  });
   it("defaults to 15 Pae with separate 16-Pae support and an exact unsaved rate snapshot", () => {
     expect(defaultPreviewPurityGradeId).toBe("15-pae");
     expect(previewPurityGrades(time).map((grade) => grade.id)).toEqual([
@@ -76,7 +189,7 @@ describe("temporary jewelry preview input", () => {
       exactRational("547", "4"),
     );
     expect(formatExactPreviewValue(result.calculation.goldBasedPriceMmk)).toBe(
-      "547/4",
+      "136.75",
     );
   });
 
@@ -107,5 +220,40 @@ describe("temporary jewelry preview input", () => {
       ok: false,
       errors: { shopSellRateMmkPerKyattha: "rateRequired" },
     });
+  });
+});
+
+describe("readable exact preview formatting", () => {
+  it.each([
+    ["937500", "1", "937,500"],
+    ["3984375", "4", "996,093.75"],
+    ["2109375", "2", "1,054,687.5"],
+    ["1", "3", "1/3"],
+    ["10000", "6", "5,000/3"],
+    ["1", "1001", "1/1,001"],
+    ["-1", "8", "-0.125"],
+    ["-2109375", "2", "-1,054,687.5"],
+    ["-1", "3", "-1/3"],
+    ["0", "3", "0"],
+    ["2000", "2", "1,000"],
+  ])("formats %s/%s exactly", (numerator, denominator, expected) => {
+    expect(
+      formatExactPreviewValue(Object.freeze({ numerator, denominator })),
+    ).toBe(expected);
+  });
+
+  it("retains complete tiny decimals without a precision cap", () => {
+    expect(
+      formatExactPreviewValue(exactRational("1", "1" + "0".repeat(40))),
+    ).toBe("0." + "0".repeat(39) + "1");
+  });
+
+  it("rejects invalid exact values rather than displaying an approximation", () => {
+    expect(() =>
+      formatExactPreviewValue({ numerator: "1", denominator: "0" }),
+    ).toThrow();
+    expect(() =>
+      formatExactPreviewValue({ numerator: "1.5", denominator: "2" }),
+    ).toThrow();
   });
 });
