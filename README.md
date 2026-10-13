@@ -98,7 +98,7 @@ Implementation review accepted at `bec735a`. Backup location, protection/encrypt
 npm test -- src/core/security src/services
 ```
 
-Only tests provide synthetic sources. This is not password authentication, session issuance, a `SecurityPort` implementation or manager approval. No startup, React, preload/IPC, SQLite or business command is connected. Approval requests remain unavailable. The owner permission matrix and thresholds, production session duration/renewal and trusted source integration remain OPEN or deferred; no production grants or sensitive actions are enabled. Future commands must bind authorization to final trusted validation and the atomic write; this standalone checker does not solve concurrent revocation. See `docs/security.md` for input/source contracts and limitations. Implementation acceptance remains pending review, and financial writes remain disabled.
+Only tests provide synthetic sources. This is not password authentication, session issuance, a `SecurityPort` implementation or manager approval. No startup, React, preload/IPC, SQLite or business command is connected. Approval requests remain unavailable. The owner permission matrix and thresholds, production session duration/renewal and trusted source integration remain OPEN or deferred; no production grants or sensitive actions are enabled. Future commands must bind authorization to final trusted validation and the atomic write; this standalone checker does not solve concurrent revocation. See `docs/security.md` for input/source contracts and limitations. Implementation review accepted at `260a33e`; financial writes remain disabled.
 
 ## Intended implementation
 
