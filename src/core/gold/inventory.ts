@@ -3,14 +3,22 @@ import {
   exactRational,
   isUtcTimestamp,
   type BranchId,
+  type ExactRational,
   type RecordId,
   type UtcTimestamp,
 } from "../common";
 import type { MmkDecimal } from "../money/money";
 import type { PhotoReference } from "../media";
-import type { ItemWeightMeasurements } from "./weight";
 import type { PurityObservation } from "./purity";
-import { isWeightUnit, type MeasuredWeight } from "./weight";
+import {
+  isWeightUnit,
+  parseMeasuredWeight,
+  type ConvertedWeight,
+  type ItemWeightMeasurements,
+  type MeasuredWeight,
+  type WeightUnit,
+} from "./weight";
+import { captureWeightStandard } from "./weightStandard";
 
 export type ShopInventoryStatus =
   | "in_stock"
@@ -75,21 +83,110 @@ function validatePhysicalMeasurements(weights: ItemWeightMeasurements): void {
     weights.stone,
     weights.otherMaterial,
     weights.netGold,
+    weights.netGold?.original,
   ]) {
-    if (weight && "role" in weight && weight.role !== "physical_net_gold") {
+    if (
+      weight !== null &&
+      typeof weight === "object" &&
+      "role" in weight &&
+      weight.role !== "physical_net_gold"
+    ) {
       throw new Error("pricing_equivalent_is_not_inventory_weight");
     }
   }
   validateGrossWeight(weights.gross);
+  for (const measurement of [weights.stone, weights.otherMaterial]) {
+    if (measurement !== undefined) {
+      const value = validateMeasuredPhysicalWeight(measurement);
+      rejectComponentAboveGross(weights.gross, measurement.unit, value);
+    }
+  }
+  if (weights.netGold !== undefined) {
+    validateNetGoldWeight(weights.netGold);
+    rejectComponentAboveGross(
+      weights.gross,
+      weights.netGold.canonicalUnit,
+      weights.netGold.exactValue,
+    );
+    rejectComponentAboveGross(
+      weights.gross,
+      weights.netGold.original.unit,
+      weights.netGold.original.value,
+    );
+  }
+}
+
+function physicalWeightValue(value: ExactRational): ExactRational {
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    typeof value.numerator !== "string" ||
+    typeof value.denominator !== "string"
+  ) {
+    throw new Error("invalid_exact_weight_input");
+  }
+  const exactValue = exactRational(value.numerator, value.denominator);
+  if (compareExact(exactValue, exactRational("0", "1")) < 0) {
+    throw new Error("negative_weight");
+  }
+  return exactValue;
+}
+
+function validateMeasuredPhysicalWeight(
+  measurement: MeasuredWeight,
+): ExactRational {
+  if (
+    measurement === null ||
+    typeof measurement !== "object" ||
+    typeof measurement.enteredValue !== "string" ||
+    (measurement.scalePrecision !== undefined &&
+      typeof measurement.scalePrecision !== "string")
+  ) {
+    throw new Error("invalid_weight_measurement");
+  }
+  const value = physicalWeightValue(measurement.value);
+  const original = parseMeasuredWeight(
+    measurement.enteredValue,
+    measurement.unit,
+    measurement.scalePrecision,
+  );
+  if (compareExact(value, original.value) !== 0) {
+    throw new Error("inconsistent_weight_measurement");
+  }
+  return value;
+}
+
+function validateNetGoldWeight(netGold: ConvertedWeight): void {
+  if (
+    netGold === null ||
+    typeof netGold !== "object" ||
+    !isWeightUnit(netGold.canonicalUnit) ||
+    typeof netGold.conversionRuleVersion !== "string" ||
+    !netGold.conversionRuleVersion.trim()
+  ) {
+    throw new Error("invalid_net_gold_conversion");
+  }
+  physicalWeightValue(netGold.exactValue);
+  validateMeasuredPhysicalWeight(netGold.original);
+  if (netGold.weightStandard !== undefined) {
+    captureWeightStandard(netGold.weightStandard);
+  }
+}
+
+/** Compare only units already recorded alike; do not infer conversions or deductions. */
+function rejectComponentAboveGross(
+  gross: MeasuredWeight,
+  unit: WeightUnit,
+  value: ExactRational,
+): void {
+  if (unit === gross.unit && compareExact(value, gross.value) > 0) {
+    throw new Error("physical_component_exceeds_gross_weight");
+  }
 }
 
 function validateGrossWeight(gross: MeasuredWeight): void {
-  const value = exactRational(gross.value.numerator, gross.value.denominator);
-  if (
-    !isWeightUnit(gross.unit) ||
-    !gross.enteredValue.trim() ||
-    compareExact(value, exactRational("0", "1")) <= 0
-  ) {
+  const value = validateMeasuredPhysicalWeight(gross);
+  if (compareExact(value, exactRational("0", "1")) <= 0) {
     throw new Error("invalid_gross_weight");
   }
 }
