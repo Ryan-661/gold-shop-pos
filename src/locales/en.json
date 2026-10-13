@@ -10,7 +10,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
-    "sales": "New Sale",
+    "sales": "Jewelry Price Preview",
     "buyGold": "Buy Gold",
     "exchange": "Gold Exchange",
     "pawn": "Pawn",
@@ -76,5 +76,45 @@
     "title": "{{section}} details",
     "unavailable": "Record details are unavailable until protected local storage and access checks are connected.",
     "back": "Back to {{section}}"
+  },
+  "jewelryPreview": {
+    "title": "Jewelry Price Preview",
+    "previewOnly": "Preview only",
+    "intro": "Enter an unsaved SHOP_SELL rate for the selected purity and the item's weight components.",
+    "inputsTitle": "Jewelry and temporary rate",
+    "purity": "Jewelry purity",
+    "shopSellRate": "Temporary SHOP_SELL rate (MMK per Kyattha)",
+    "rateHint": "This quote applies only to {{purity}} in this preview. It is not an official shop rate.",
+    "physicalGroup": "Physical net gold weight",
+    "physicalHint": "Enter whole Kyattha, Pae and Yway counts. Stones and non-gold materials are excluded. Input precision policy is still open.",
+    "equivalentGroup": "Item pricing equivalents",
+    "equivalentHint": "Enter nonnegative Yway equivalents. Exact decimals are accepted for this temporary preview; no official precision rule is set.",
+    "workshopMaking": "Workshop making (Yway equivalent)",
+    "shopProfit": "Shop profit (Yway equivalent)",
+    "calculate": "Calculate preview",
+    "resultTitle": "Exact gold-based component",
+    "noResult": "Enter a temporary rate and calculate to see the preview.",
+    "physicalResult": "Physical gold",
+    "sellingResult": "Selling equivalent",
+    "rateUsed": "Temporary SHOP_SELL rate used",
+    "goldBasedPrice": "Gold-based price",
+    "exactNote": "Exact value shown as a whole number or fraction. No MMK rounding has been applied.",
+    "limitation": "This is not a checkout total. No official rate, item, sale or payment is saved.",
+    "units": {
+      "kyattha": "Kyattha",
+      "pae": "Pae",
+      "yway": "Yway",
+      "mmk": "MMK",
+      "mmkPerKyattha": "MMK per Kyattha"
+    },
+    "errors": {
+      "purityUnavailable": "Select an available jewelry purity.",
+      "rateRequired": "Enter a temporary SHOP_SELL rate for this purity.",
+      "ratePositiveDecimal": "Enter a positive rate using digits and an optional decimal point.",
+      "wholeWeight": "Enter a whole, nonnegative weight count using digits.",
+      "nonnegativeEquivalent": "Enter a nonnegative Yway equivalent using digits and an optional decimal point.",
+      "calculationUnavailable": "The preview could not be calculated. Check the entries and try again.",
+      "fixFields": "Check the highlighted entries and calculate again."
+    }
   }
 }

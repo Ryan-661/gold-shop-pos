@@ -26,7 +26,7 @@ For implementation tasks, a checkbox means implemented **and verified**, not mer
 - [x] Define domain types and platform adapter interfaces; document how Windows SQLite will be accessed.
 - [x] Set up Git, ignore secrets/data files, add sample environment configuration.
 
-The foundation also includes placeholder routes for Suppliers, Workshop, Repairs, Payments, and Expenses. Local preview language persistence is **not** the final per-user preference. A headless Chrome smoke check verified the desktop sidebar, 390 px mobile layout, Burmese rendering, and language switch. No business action is enabled.
+The foundation also includes placeholder routes for Suppliers, Workshop, Repairs, Payments, and Expenses. Local preview language persistence is **not** the final per-user preference. A headless Chrome smoke check verified the desktop sidebar, 390 px mobile layout, Burmese rendering, and language switch. No transaction posting action is enabled.
 
 ## Safe foundation extensions
 
@@ -36,9 +36,25 @@ The foundation also includes placeholder routes for Suppliers, Workshop, Repairs
 - [x] Add customer/supplier models and read-only list/detail layouts; keep search and record data unavailable until protected storage exists.
 - [x] Add typed workshop, repair, expense, cashier, receipt, device, approval and audit foundations. These are data contracts, not enabled workflows.
 - [x] Add non-operational Dashboard and Pawn overviews with unavailable values and disabled controls.
-- [x] Lazy-load the five route modules with a page-frame loading fallback and split shared vendor dependencies without changing URLs, translations or financial code. The production entry is 13.83 kB (previously 1,409.05 kB), with no chunk-size warning. Required checks and production asset checks pass; interactive desktop/mobile navigation verification remains outstanding in this session.
+- [x] Add a responsive bilingual Jewelry Price Preview on the Sales route. Keep separate in-memory temporary 15/16-Pae SHOP_SELL inputs, validate traditional weight and equivalent inputs, and display exact physical/selling weights and fractional MMK. Component tests cover interaction, errors and language switching. No official rate, inventory, checkout, payment or financial record is written.
+- [x] Lazy-load the original five route modules with a page-frame loading fallback and split shared vendor dependencies. The original optimization reduced the production entry from 1,409.05 kB to 13.83 kB. The additional Jewelry Price Preview is also lazy-loaded; the current entry is 20.84 kB and its route chunk is 18.57 kB, with no chunk-size warning. Automated checks pass.
+- [x] Check the Jewelry Price Preview in a browser: desktop screenshots reviewed; Edge viewport emulation at 375 px and 768 px passed in English and Burmese. Calculation, validation, language switching, usable controls, readable results, and absence of horizontal overflow or form overlap are verified below.
+- [ ] Cosmetic follow-up: add a favicon. Browser checks currently report a 404 for `/favicon.ico`; this does not affect preview calculations or language switching.
 
 Browser smoke checks covered 390, 768, 1280 and 1600 px widths on Dashboard, Inventory, Pawn and a detail route with no horizontal overflow or page errors. Burmese screens also fit at 390 and 768 px, and the language switch persisted after reload. This is preview verification, not target hardware or printer validation.
+
+Jewelry Price Preview manual acceptance completed on 2026-10-12:
+
+- Exact 15-Pae calculations passed: a temporary 7,900,123 MMK-per-Kyattha SHOP_SELL rate and 15 selling-equivalent Yway produce `118501845/128 MMK`. An independently entered 16-Pae rate of 8,000,000 produces `937500 MMK` for the same selling-equivalent weight, without deriving either purity's rate from the other.
+- Physical weight remains separate from pricing equivalents: 11 physical Yway plus 3 workshop-making and 1 shop-profit Yway equivalents produce 15 selling-equivalent Yway; physical weight stays 11 Yway.
+- Switching English/Burmese preserves entered inputs and calculated results.
+- Changes to rate, purity or weight inputs clear stale results until Calculate is pressed again.
+- Each purity retains its separately entered temporary rate when switching between 15 Pae and 16 Pae.
+- Edge viewport emulation at 375 px and 768 px passed in English and Burmese: inputs, purity selector and Calculate remain usable; results are readable; no horizontal overflow or sidebar/header overlap covers the form.
+- The owner reviewed the Burmese labels and confirmed their intended meanings.
+- No application console errors occurred during calculation or language switching. The `/favicon.ico` 404 remains the outstanding cosmetic follow-up above.
+
+This acceptance covers the unsaved preview only. Weight/input/display precision, rounding and final checkout rules remain **OPEN**. Workshop reference-purity matching, the proposed pawn extension length and pawn lifecycle design remain **PROVISIONAL**. No official rate, inventory, sale, checkout or payment is saved.
 
 ## Phase 2 — exact gold and money core
 
@@ -63,7 +79,7 @@ Foundation progress: exact MMK/rational helpers, rate and purity validation, own
 - [x] Add pure workshop settlement calculations from a supplied REFERENCE snapshot, preserving exact MMK, workshop/job/item IDs and intended settlement context. No payment or payable is recorded.
 - [x] Test 11 + 3 + 1 = 15 Yway, 1 Pae 7 Yway normalization, unchanged physical inventory, zero/item-specific equivalents, negative/fractional/large values, purpose/standard/branch guards and immutable historical snapshots.
 - [ ] Confirm settlement-day reference selection/expiry, equivalent/amount rounding, item pricing authority and workshop payment/adjustment rules before enabling workflows. Keep reference-purity matching explicitly PROVISIONAL.
-- [ ] Integrate the confirmed configurable 15-Pae jewelry default, active 16-Pae support, independent purity/purpose quote entry and item-purity SHOP_SELL selection into future authorized services/UI, with tests. This documentation reconciliation does not implement that integration.
+- [ ] Integrate the confirmed configurable 15-Pae jewelry default, active 16-Pae support, independent purity/purpose quote entry and item-purity SHOP_SELL selection into future authorized services/UI, with tests. The interactive preview uses temporary in-memory values only; it does not implement official rate settings or operational service integration.
 - [ ] Implement _confirmed_ sale, buyback, exchange and pawn calculators with edge case tests.
 - [ ] Check overflow, negative/zero inputs, currency representation, and rounding boundaries.
 

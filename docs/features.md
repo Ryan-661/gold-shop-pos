@@ -4,7 +4,7 @@ The checkboxes and release phases in `../TASKS.md` control implementation order.
 
 `shop-rules.md` is the primary source for confirmed real-shop rules. The confirmed components below do not authorize live checkout or settle the OPEN charges, rounding and approval questions in `open-questions.md`.
 
-Current UI status: Dashboard and Pawn are non-operational overviews; Inventory, Customers and Suppliers have read-only list and detail layouts with no connected data. No count, balance, payment, pawn or sale shown in the preview represents a live shop record.
+Current UI status: Sales opens an interactive bilingual Jewelry Price Preview using temporary unsaved rates and item inputs. It displays only the exact confirmed gold-based component, not a checkout total or transaction. Dashboard and Pawn are non-operational overviews; Inventory, Customers and Suppliers have read-only list and detail layouts with no connected data. No count, balance, payment, pawn or sale shown in the preview represents a live shop record.
 
 ## Operational modules
 
@@ -25,6 +25,7 @@ Current UI status: Dashboard and Pawn are non-operational overviews; Inventory, 
 
 ## Key acceptance scenarios
 
+- The Jewelry Price Preview starts at 15 Pae, supports 16 Pae, retains separate temporary SHOP_SELL entries per purity in component memory, and never derives one from the other. It accepts whole Kyattha/Pae/Yway physical counts and nonnegative exact-decimal making/profit equivalents. It shows physical and selling-equivalent Yway separately and an exact rational MMK gold-based component with no rounding or save action. Validation and English/Burmese labels are visible in the form; this preview does not approve live rate-entry or weight-precision policy.
 - Jewelry defaults configurably to 15 Pae, while 16 Pae remains actively supported. The 15-Pae commercial quote is entered independently and is not automatically calculated as 15/16 of the 16-Pae quote. Other configured grades remain possible.
 - Physical/net gold excludes stones and non-gold materials. Item-specific workshop and profit Yway equivalents are pricing additions, not global flat charges or physical stock. For the confirmed ring, 11 physical + 3 workshop + 1 profit = 15 selling-equivalent Yway (1 Pae 7 Yway), while inventory remains 11 Yway.
 - Customer gold-based pricing uses the SHOP_SELL rate for the item's purity × selling-equivalent Yway / 128. Final stone/other charges, discounts, fees, rounding and checkout/payment rules remain OPEN; a making equivalent must not be counted twice.

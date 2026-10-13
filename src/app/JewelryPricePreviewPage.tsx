@@ -1,0 +1,341 @@
+import { useMemo, useState, type FormEvent } from "react";
+import {
+  IonCard,
+  IonCardContent,
+  IonCardHeader,
+  IonCardTitle,
+} from "@ionic/react";
+import { useTranslation } from "react-i18next";
+import type { JewelryGoldBasedPriceCalculation } from "../core/gold/jewelrySalePricing";
+import { PageFrame } from "./PageFrame";
+import {
+  calculateJewelryPreview,
+  defaultPreviewPurityGradeId,
+  formatExactPreviewValue,
+  previewPurityGrades,
+  type JewelryPreviewError,
+  type JewelryPreviewField,
+  type JewelryPreviewFields,
+} from "./jewelryPreviewModel";
+
+interface PreviewDraft {
+  readonly purityGradeId: string;
+  readonly ratesByPurity: Readonly<Record<string, string>>;
+  readonly physicalKyattha: string;
+  readonly physicalPae: string;
+  readonly physicalYway: string;
+  readonly workshopMakingYway: string;
+  readonly shopProfitYway: string;
+}
+
+type WeightField =
+  | "physicalKyattha"
+  | "physicalPae"
+  | "physicalYway"
+  | "workshopMakingYway"
+  | "shopProfitYway";
+
+const physicalFields = [
+  { key: "physicalKyattha", label: "kyattha" },
+  { key: "physicalPae", label: "pae" },
+  { key: "physicalYway", label: "yway" },
+] as const;
+
+const equivalentFields = [
+  { key: "workshopMakingYway", label: "workshopMaking" },
+  { key: "shopProfitYway", label: "shopProfit" },
+] as const;
+
+function initialDraft(): PreviewDraft {
+  return {
+    purityGradeId: defaultPreviewPurityGradeId,
+    ratesByPurity: {},
+    physicalKyattha: "0",
+    physicalPae: "0",
+    physicalYway: "0",
+    workshopMakingYway: "0",
+    shopProfitYway: "0",
+  };
+}
+
+export function JewelryPricePreviewPage() {
+  const { t, i18n } = useTranslation();
+  const purityGrades = useMemo(
+    () => previewPurityGrades(new Date().toISOString()),
+    [],
+  );
+  const [draft, setDraft] = useState<PreviewDraft>(initialDraft);
+  const [errors, setErrors] = useState<
+    Partial<Record<JewelryPreviewField, JewelryPreviewError>>
+  >({});
+  const [generalError, setGeneralError] = useState<JewelryPreviewError>();
+  const [calculation, setCalculation] =
+    useState<JewelryGoldBasedPriceCalculation>();
+
+  const selectedRate = draft.ratesByPurity[draft.purityGradeId] ?? "";
+  const selectedGrade = purityGrades.find(
+    (grade) => grade.id === draft.purityGradeId,
+  );
+  const selectedGradeName = selectedGrade
+    ? i18n.resolvedLanguage === "my"
+      ? selectedGrade.names.my
+      : selectedGrade.names.en
+    : "";
+
+  function clearPreview() {
+    setCalculation(undefined);
+    setErrors({});
+    setGeneralError(undefined);
+  }
+
+  function changePurity(purityGradeId: string) {
+    setDraft((previous) => ({ ...previous, purityGradeId }));
+    clearPreview();
+  }
+
+  function changeRate(rate: string) {
+    setDraft((previous) => ({
+      ...previous,
+      ratesByPurity: {
+        ...previous.ratesByPurity,
+        [previous.purityGradeId]: rate,
+      },
+    }));
+    clearPreview();
+  }
+
+  function changeWeight(field: WeightField, value: string) {
+    setDraft((previous) => ({ ...previous, [field]: value }));
+    clearPreview();
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields: JewelryPreviewFields = {
+      purityGradeId: draft.purityGradeId,
+      shopSellRateMmkPerKyattha: selectedRate,
+      physicalKyattha: draft.physicalKyattha,
+      physicalPae: draft.physicalPae,
+      physicalYway: draft.physicalYway,
+      workshopMakingYway: draft.workshopMakingYway,
+      shopProfitYway: draft.shopProfitYway,
+    };
+    const result = calculateJewelryPreview(fields);
+    if (result.ok) {
+      setCalculation(result.calculation);
+      setErrors({});
+      setGeneralError(undefined);
+    } else {
+      setCalculation(undefined);
+      setErrors(result.errors);
+      setGeneralError(result.generalError);
+    }
+  }
+
+  function fieldError(field: JewelryPreviewField) {
+    const error = errors[field];
+    return error ? (
+      <p id={`${field}-error`} className="preview-field-error">
+        {t(`jewelryPreview.errors.${error}`)}
+      </p>
+    ) : null;
+  }
+
+  return (
+    <PageFrame title={t("jewelryPreview.title")}>
+      <div className="page-container jewelry-preview-page">
+        <p className="eyebrow">{t("jewelryPreview.previewOnly")}</p>
+        <h1>{t("jewelryPreview.title")}</h1>
+        <p className="jewelry-preview-intro">{t("jewelryPreview.intro")}</p>
+        <div className="jewelry-preview-layout">
+          <IonCard className="jewelry-preview-card">
+            <IonCardHeader>
+              <IonCardTitle>{t("jewelryPreview.inputsTitle")}</IonCardTitle>
+            </IonCardHeader>
+            <IonCardContent>
+              <form onSubmit={submit} noValidate autoComplete="off">
+                <div className="preview-field">
+                  <label htmlFor="purityGradeId">
+                    {t("jewelryPreview.purity")}
+                  </label>
+                  <select
+                    id="purityGradeId"
+                    value={draft.purityGradeId}
+                    onChange={(event) =>
+                      changePurity(event.currentTarget.value)
+                    }
+                    aria-invalid={Boolean(errors.purityGradeId)}
+                    aria-describedby={
+                      errors.purityGradeId ? "purityGradeId-error" : undefined
+                    }
+                  >
+                    {purityGrades.map((grade) => (
+                      <option key={grade.id} value={grade.id}>
+                        {i18n.resolvedLanguage === "my"
+                          ? grade.names.my
+                          : grade.names.en}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldError("purityGradeId")}
+                </div>
+
+                <div className="preview-field">
+                  <label htmlFor="shopSellRateMmkPerKyattha">
+                    {t("jewelryPreview.shopSellRate")}
+                  </label>
+                  <input
+                    id="shopSellRateMmkPerKyattha"
+                    type="text"
+                    inputMode="decimal"
+                    value={selectedRate}
+                    onChange={(event) => changeRate(event.currentTarget.value)}
+                    aria-invalid={Boolean(errors.shopSellRateMmkPerKyattha)}
+                    aria-describedby={
+                      errors.shopSellRateMmkPerKyattha
+                        ? "shopSellRateMmkPerKyattha-error"
+                        : "preview-rate-hint"
+                    }
+                  />
+                  <p id="preview-rate-hint" className="preview-field-hint">
+                    {t("jewelryPreview.rateHint", {
+                      purity: selectedGradeName,
+                    })}
+                  </p>
+                  {fieldError("shopSellRateMmkPerKyattha")}
+                </div>
+
+                <fieldset className="preview-fieldset">
+                  <legend>{t("jewelryPreview.physicalGroup")}</legend>
+                  <p className="preview-field-hint">
+                    {t("jewelryPreview.physicalHint")}
+                  </p>
+                  <div className="preview-field-grid preview-physical-grid">
+                    {physicalFields.map((field) => (
+                      <div className="preview-field" key={field.key}>
+                        <label htmlFor={field.key}>
+                          {t(`jewelryPreview.units.${field.label}`)}
+                        </label>
+                        <input
+                          id={field.key}
+                          type="text"
+                          inputMode="numeric"
+                          value={draft[field.key]}
+                          onChange={(event) =>
+                            changeWeight(field.key, event.currentTarget.value)
+                          }
+                          aria-invalid={Boolean(errors[field.key])}
+                          aria-describedby={
+                            errors[field.key] ? `${field.key}-error` : undefined
+                          }
+                        />
+                        {fieldError(field.key)}
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset className="preview-fieldset">
+                  <legend>{t("jewelryPreview.equivalentGroup")}</legend>
+                  <p className="preview-field-hint">
+                    {t("jewelryPreview.equivalentHint")}
+                  </p>
+                  <div className="preview-field-grid">
+                    {equivalentFields.map((field) => (
+                      <div className="preview-field" key={field.key}>
+                        <label htmlFor={field.key}>
+                          {t(`jewelryPreview.${field.label}`)}
+                        </label>
+                        <input
+                          id={field.key}
+                          type="text"
+                          inputMode="decimal"
+                          value={draft[field.key]}
+                          onChange={(event) =>
+                            changeWeight(field.key, event.currentTarget.value)
+                          }
+                          aria-invalid={Boolean(errors[field.key])}
+                          aria-describedby={
+                            errors[field.key] ? `${field.key}-error` : undefined
+                          }
+                        />
+                        {fieldError(field.key)}
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
+
+                {(Object.keys(errors).length > 0 || generalError) && (
+                  <p role="alert" className="preview-error-summary">
+                    {generalError
+                      ? t(`jewelryPreview.errors.${generalError}`)
+                      : t("jewelryPreview.errors.fixFields")}
+                  </p>
+                )}
+                <button type="submit" className="jewelry-preview-submit">
+                  {t("jewelryPreview.calculate")}
+                </button>
+              </form>
+            </IonCardContent>
+          </IonCard>
+
+          <IonCard className="jewelry-preview-card preview-results-card">
+            <IonCardHeader>
+              <IonCardTitle>{t("jewelryPreview.resultTitle")}</IonCardTitle>
+            </IonCardHeader>
+            <IonCardContent>
+              {calculation ? (
+                <div aria-live="polite" className="preview-results">
+                  <dl>
+                    <div>
+                      <dt>{t("jewelryPreview.physicalResult")}</dt>
+                      <dd>
+                        {formatExactPreviewValue(
+                          calculation.itemWeights.physicalNetGoldWeight.yway,
+                        )}{" "}
+                        {t("jewelryPreview.units.yway")}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("jewelryPreview.sellingResult")}</dt>
+                      <dd>
+                        {formatExactPreviewValue(
+                          calculation.itemWeights.sellingEquivalentWeight.yway,
+                        )}{" "}
+                        {t("jewelryPreview.units.yway")}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("jewelryPreview.rateUsed")}</dt>
+                      <dd>
+                        {formatExactPreviewValue(
+                          calculation.shopSellRate.mmkPerKyattha,
+                        )}{" "}
+                        {t("jewelryPreview.units.mmkPerKyattha")}
+                      </dd>
+                    </div>
+                    <div className="preview-price-row">
+                      <dt>{t("jewelryPreview.goldBasedPrice")}</dt>
+                      <dd>
+                        {formatExactPreviewValue(calculation.goldBasedPriceMmk)}{" "}
+                        {t("jewelryPreview.units.mmk")}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="preview-field-hint">
+                    {t("jewelryPreview.exactNote")}
+                  </p>
+                </div>
+              ) : (
+                <p>{t("jewelryPreview.noResult")}</p>
+              )}
+              <p className="preview-limitation">
+                {t("jewelryPreview.limitation")}
+              </p>
+            </IonCardContent>
+          </IonCard>
+        </div>
+      </div>
+    </PageFrame>
+  );
+}

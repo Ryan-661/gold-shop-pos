@@ -45,6 +45,11 @@ const PlaceholderPage = lazy(() =>
     default: module.PlaceholderPage,
   })),
 );
+const JewelryPricePreviewPage = lazy(() =>
+  import("./JewelryPricePreviewPage").then((module) => ({
+    default: module.JewelryPricePreviewPage,
+  })),
+);
 
 function RouteLoading() {
   const { t } = useTranslation();
@@ -114,6 +119,8 @@ function AppLayout() {
                 element={
                   route.labelKey === "dashboard" ? (
                     <DashboardPage />
+                  ) : route.labelKey === "sales" ? (
+                    <JewelryPricePreviewPage />
                   ) : route.labelKey === "pawn" ? (
                     <PawnOverviewPage />
                   ) : route.labelKey === "inventory" ||

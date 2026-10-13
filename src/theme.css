@@ -222,6 +222,174 @@ body {
   color: #6b6353;
 }
 
+.jewelry-preview-page {
+  max-width: 1100px;
+}
+
+.jewelry-preview-intro {
+  max-width: 760px;
+  margin: -10px 0 24px;
+  color: #5f584b;
+  line-height: 1.6;
+}
+
+.jewelry-preview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.jewelry-preview-card {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #e7ddc7;
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: 0 8px 22px rgb(57 42 13 / 6%);
+}
+
+.jewelry-preview-card ion-card-title {
+  line-height: 1.4;
+}
+
+.preview-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.preview-physical-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.preview-field {
+  min-width: 0;
+  margin-bottom: 17px;
+}
+
+.preview-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #4e4535;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.preview-field input,
+.preview-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #b8ad98;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: white;
+  color: #25231e;
+  font: inherit;
+}
+
+.preview-field input:focus-visible,
+.preview-field select:focus-visible,
+.jewelry-preview-submit:focus-visible {
+  outline: 2px solid #705012;
+  outline-offset: 2px;
+}
+
+.preview-field input[aria-invalid="true"],
+.preview-field select[aria-invalid="true"] {
+  border-color: #a33423;
+}
+
+.preview-fieldset {
+  min-width: 0;
+  margin: 8px 0 16px;
+  border: 0;
+  padding: 0;
+}
+
+.preview-fieldset legend {
+  margin-bottom: 4px;
+  color: #40382c;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.preview-field-hint {
+  margin: 7px 0 14px;
+  color: #6b6353;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.preview-field-error,
+.preview-error-summary {
+  color: #9c2e20;
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+
+.preview-field-error {
+  margin: 6px 0 0;
+}
+
+.preview-error-summary {
+  margin: 4px 0 15px;
+}
+
+.jewelry-preview-submit {
+  min-height: 46px;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  background: #705012;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.jewelry-preview-submit:hover {
+  background: #5c400b;
+}
+
+.preview-results dl {
+  margin: 0;
+}
+
+.preview-results dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #eee6d8;
+  padding: 14px 0;
+  line-height: 1.5;
+}
+
+.preview-results dt {
+  color: #62594b;
+}
+
+.preview-results dd {
+  margin: 0;
+  color: #25231e;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.preview-results .preview-price-row dd {
+  color: #6d4c0e;
+  font-size: 1.2rem;
+}
+
+.preview-limitation {
+  border-top: 1px solid #eee6d8;
+  padding-top: 16px;
+  color: #62594b;
+  line-height: 1.6;
+}
+
 .mobile-bottom-nav {
   display: none;
 }
@@ -262,6 +430,28 @@ body {
     background: #f0e5cb;
     color: #513808;
     font-weight: 700;
+  }
+}
+
+@media (max-width: 780px) {
+  .jewelry-preview-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .preview-field-grid,
+  .preview-physical-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview-results dl > div {
+    display: block;
+  }
+
+  .preview-results dd {
+    margin-top: 5px;
+    text-align: start;
   }
 }
 
