@@ -74,7 +74,7 @@ npm test -- electron/storage
 npm run sqlite:smoke
 ```
 
-The second command compiles a separate test-only Electron main process and uses real temporary SQLite files. It checks bound Unicode Burmese/exact fraction text, foreign keys, uniqueness, commit/rollback, reopen persistence and migration validation/recovery, then removes the database and isolated profile after Electron exits. It opens no POS window or application database. Only migration metadata and synthetic test fixtures exist; all business-schema migrations are deferred. Implementation acceptance is pending review. See `docs/database.md` for the API, migration protocol and limitations. Production financial writes remain disabled and all OPEN/PROVISIONAL decisions remain unchanged.
+The second command compiles a separate test-only Electron main process and uses real temporary SQLite files. It checks bound Unicode Burmese/exact fraction text, foreign keys, uniqueness, commit/rollback, reopen persistence and migration validation/recovery, then removes the database and isolated profile after Electron exits. It opens no POS window or application database. Only migration metadata and synthetic test fixtures exist; all business-schema migrations are deferred. Implementation review accepted at `789aa93`. See `docs/database.md` for the API, migration protocol and limitations. Production financial writes remain disabled and all OPEN/PROVISIONAL decisions remain unchanged.
 
 ## Intended implementation
 

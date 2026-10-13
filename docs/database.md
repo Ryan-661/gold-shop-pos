@@ -6,7 +6,7 @@ Use SQLite for the first workstation. Later mirror the same domain concepts in P
 
 A disconnected SQLite connection/transaction adapter and migration harness now exist under `electron/storage/`. They create no database at application startup and expose no renderer API. Only migration metadata and isolated synthetic test fixtures are implemented; no production business tables or business-schema migrations exist. The type-only `LocalPersistencePort` is not implemented. Table names below describe future domain concepts; names in the development request such as `gold_rates`, `products`, `pawn_items`, `audit_logs`, and `sync_queue` map to the more explicit quote, inventory, collateral, audit-event, and later outbox concepts here. Final business-schema names remain deferred.
 
-## Implemented infrastructure API — acceptance pending review
+## Implemented infrastructure API — review accepted
 
 - `new SqliteConnection(path)` explicitly opens one trusted main-process connection; it selects defensive mode, disables extension loading/double-quoted string literals, enables and verifies foreign keys before any transaction, and uses a 1,000 ms lock timeout. There is no default application database path or startup import.
 - `run/get/all(sql, parameters)` prepare one trusted SQL statement and bind positional data values. Extra statements are rejected. Rows have typed SQLite values rather than an unchecked generic record cast; every INTEGER read, affected-row count and inserted row ID uses `bigint`. Nonfinite numbers and unsafe integer-number inputs are rejected. SQLite INTEGER still has its signed 64-bit range; arbitrary-size fraction strings survive as TEXT. This does not select a business weight/money schema, decimal scale or rounding policy.
