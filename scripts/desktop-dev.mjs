@@ -32,7 +32,8 @@ try {
     : ".";
   desktop = spawn(electron, [entry, "--dev"], {
     stdio: "inherit",
-    windowsHide: true,
+    // This child is the interactive GUI; SW_HIDE suppresses its first window show.
+    windowsHide: false,
     env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
   });
   desktop.on("error", () => void stop(1));

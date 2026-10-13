@@ -8,7 +8,8 @@ if (smoke && process.argv.includes("--dev")) args.push("--dev");
 // VS Code can pass this flag to children; this command always launches the GUI host.
 const child = spawn(electron, args, {
   stdio: "inherit",
-  windowsHide: true,
+  // This child is the interactive GUI; SW_HIDE suppresses its first window show.
+  windowsHide: false,
   env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
 });
 child.on("error", () => {

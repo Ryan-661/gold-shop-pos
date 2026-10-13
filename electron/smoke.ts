@@ -37,7 +37,13 @@ async function runSmoke(): Promise<void> {
       session
         .fromPartition("persist:pos-preview")
         .enableNetworkEmulation({ offline: true });
-    const window = await launchDesktop(development, false);
+    const window = await launchDesktop(development);
+    assert.equal(
+      window.isVisible(),
+      true,
+      "Normal launch must show the window",
+    );
+    assert.equal(window.isMinimized(), false);
     const contents = window.webContents;
     const evaluate = (script: string): Promise<unknown> =>
       contents.executeJavaScript(script);
@@ -53,7 +59,6 @@ async function runSmoke(): Promise<void> {
       assert.equal(contents.getURL(), expectedUrl);
       assert.equal(contents.isLoadingMainFrame(), false);
       await evaluate("document.documentElement.dataset.smokeReload = 'old'");
-      window.show();
       window.focus();
       contents.focus();
       for (let attempt = 0; attempt < 100 && !window.isFocused(); attempt++)
