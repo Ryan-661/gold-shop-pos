@@ -4,6 +4,10 @@ This system handles money, customer identification, and customer-owned pawn coll
 
 The current preview has only typed security and audit interfaces plus a pure explicit-grant check for future trusted services. It has no login, persistent grant source, permission enforcement, approval flow, stored customer records, or financial posting actions. The Jewelry Price Preview accepts temporary inputs and returns an in-memory calculation only; it does not save an official rate, inventory item or transaction. Visible Staff and Pawn routes are non-operational and must not be mistaken for security implementation. Read-only customer/supplier screens have no data source.
 
+## Desktop preview isolation
+
+The Electron preview host enables context isolation, renderer/OS sandboxing and web security, disables Node integration and webviews, and exposes no preload or IPC API. Production serves built local assets through a confined custom protocol with a restrictive CSP; navigation, popups, permission/device requests, downloads and nonlocal network access are restricted in the main process. Development-only Vite script/HMR allowances are absent from production. See `architecture.md` and `../README.md` for the policy, commands, tests and pending owner laptop acceptance. These host controls do not establish authentication, staff permissions, approval authority or operational security; financial and inventory writes remain unavailable.
+
 ## Access and approval
 
 Proposed roles: owner, manager, cashier, inventory, pawn staff, accountant and viewer. Define permissions by action and branch; deny by default. The owner must approve the final permission matrix. Check authorization in trusted application services and storage/API boundaries, not only in hidden UI buttons.

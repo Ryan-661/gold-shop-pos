@@ -33,9 +33,38 @@ Open the local URL printed by Vite. Use the language selector to switch between 
 
 Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run format:check`, `npm run build`, and `npm audit`.
 
+## Windows desktop preview
+
+The minimal Electron host runs the same UI and domain code. It adds no database, checkout, authentication or financial writes. Use Node.js 24 on Windows and install dependencies with `npm ci`. While online, download the pinned Electron runtime once:
+
+```text
+npx --no-install install-electron
+```
+
+Development (owns a Vite server at `http://127.0.0.1:5174`, with HMR):
+
+```text
+npm run desktop:dev
+```
+
+Closing the window stops that server. Port 5174 must be available; startup fails rather than selecting another origin. The normal `npm run dev` browser workflow remains available separately on port 5173.
+
+Build and launch local production assets:
+
+```text
+npm run desktop:build
+npm run desktop:start
+```
+
+After dependencies/runtime and assets are prepared, production launch works offline with no Vite server. It loads `pos://app/`; BrowserRouter navigation and deep-route reloads, including `/sales`, use the bundled entry. This is a development checkout launch, not an installer or signed distribution. Rebuild after source changes. Preview drafts remain unsaved; the existing language preference is kept in a dedicated Chromium profile, separate from browser development. Launch scripts clear VS Code's inherited `ELECTRON_RUN_AS_NODE` flag for the desktop child only.
+
+`npm run desktop:smoke` builds and tests the production host with networking disabled and a temporary profile. `npm run desktop:smoke:dev` tests the development host against its own server. Both send Ctrl+R keyboard input to a focused `/sales` window in English and Burmese, require a new main-frame load and replacement of the previous document, and check route/language persistence before recalculating. They also exercise route navigation, English/Burmese switching and 15 Pae at `8000000`, physical `0` Kyattha + `1` Pae + `3` Yway, making `3`, profit `1`: `937500 MMK`, physical `11` Yway and selling equivalent `15` Yway. They also probe renderer isolation, permissions, popups, external navigation and network restrictions; production additionally checks CSP, downloads and file exposure. Intentional blocked security probes can print Chromium diagnostics; application interaction must have no console errors.
+
+Owner Windows acceptance remains pending: launch development and production, disconnect networking with Vite stopped for production, navigate to Sales and reload with Ctrl+R, repeat that exact example, switch languages, and check Burmese rendering, window resize, taskbar behavior and clean close/relaunch on the actual laptop. These are preview host checks, not permission, printer, backup or transaction acceptance. See `docs/architecture.md` for the host security boundary.
+
 ## Intended implementation
 
-Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. No Electron, SQLite, sync, authentication, printer driver, or financial command service exists yet.
+Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. The Electron preview host exists; no SQLite, sync, authentication, printer driver, or financial command service exists yet.
 
 The pure pawn engine in `src/core/pawn/` implements configurable simple interest, interest-first payments, remaining principal, fixed-cycle extensions and immutable policy/event history. The owner confirms a 2% monthly default, simple interest, a six-month initial term, accrued-interest-first then principal allocation, future interest on reduced principal, and extensions from the previous contractual due date. Configuration remains outside calculators in `src/config/pawn-policy-defaults.json`; calculations receive snapshots explicitly. The proposed six-month default extension length and lifecycle design remain **PROVISIONAL**. Run `npm test -- src/core/pawn` to review existing tests. Partial-month/day-count, rounding, month-end, permissions and late/default rules remain OPEN; the UI submits no pawns or payments.
 
