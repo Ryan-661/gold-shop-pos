@@ -1,10 +1,36 @@
-# Proposed data model — design, not migrations
+# SQLite foundation and proposed business data model
 
 Use SQLite for the first workstation. Later mirror the same domain concepts in PostgreSQL through an explicit sync protocol. This list is a starting model to refine with actual workflows, indexes, constraints and migration tests.
 
 `shop-rules.md` is the primary source for confirmed real-shop rules. The following requirements distinguish current business decisions, existing domain records and future storage design; no schema or application change is made by documentation reconciliation.
 
-No database, tables, or migrations exist in the current foundation. The type-only `LocalPersistencePort` is not a live adapter. Table names below describe domain concepts; names in the development request such as `gold_rates`, `products`, `pawn_items`, `audit_logs`, and `sync_queue` map to the more explicit quote, inventory, collateral, audit-event, and later outbox concepts here. Final schema names should be settled before the first migration.
+A disconnected SQLite connection/transaction adapter and migration harness now exist under `electron/storage/`. They create no database at application startup and expose no renderer API. Only migration metadata and isolated synthetic test fixtures are implemented; no production business tables or business-schema migrations exist. The type-only `LocalPersistencePort` is not implemented. Table names below describe future domain concepts; names in the development request such as `gold_rates`, `products`, `pawn_items`, `audit_logs`, and `sync_queue` map to the more explicit quote, inventory, collateral, audit-event, and later outbox concepts here. Final business-schema names remain deferred.
+
+## Implemented infrastructure API — review accepted
+
+- `new SqliteConnection(path)` explicitly opens one trusted main-process connection; it selects defensive mode, disables extension loading/double-quoted string literals, enables and verifies foreign keys before any transaction, and uses a 1,000 ms lock timeout. There is no default application database path or startup import.
+- `run/get/all(sql, parameters)` prepare one trusted SQL statement and bind positional data values. Extra statements are rejected. Rows have typed SQLite values rather than an unchecked generic record cast; every INTEGER read, affected-row count and inserted row ID uses `bigint`. Nonfinite numbers and unsafe integer-number inputs are rejected. SQLite INTEGER still has its signed 64-bit range; arbitrary-size fraction strings survive as TEXT. This does not select a business weight/money schema, decimal scale or rounding policy.
+- `transaction(callback)` uses `BEGIN IMMEDIATE` and commits or rolls back synchronously. Nested/async use is rejected, scoped executors expire on completion, and any failed scoped statement prevents commit even if its error is caught. Commit-time failures also roll back. `executeScript` is restricted to that transaction and reviewed static migration SQL; variable data must use bound statements. SQLite's authorizer rejects SQL transaction controls, savepoints, attachment and PRAGMA writes. The dedicated `setUserVersion` method accepts only a nonnegative signed-32-bit infrastructure version; SQLite cannot bind a PRAGMA assignment, so only that validated integer is inserted into its static command.
+- `close()` is idempotent and closes the driver and outstanding statement handles. Closed connections and expired transaction executors cannot be reused. Tests remove their actual files on Windows to verify cleanup.
+- `applyMigrations(connection, catalog)` accepts ordered `SqliteMigration` records (`version`, `identity`, `sql`) and returns `{ version, applied }`. The catalog must start at version 1 without gaps, use distinct identities and nonempty SQL. No production catalog is supplied.
+
+### Migration metadata and rejection protocol
+
+Migration catalog validation rejects embedded NUL characters in SQL before starting a migration transaction or modifying schema/history/head. `transaction.executeScript` also rejects NUL within its scoped failure handling: a caller catching that error cannot commit preceding writes. These checks apply to SQL source only; ordinary bound TEXT data containing NUL remains valid and survives close/reopen unchanged. Focused tests and the separate real Electron SQLite smoke cover this distinction.
+
+`_pos_migrations` is a STRICT infrastructure table with unique identity, positive integer primary-key version and a SHA-256 checksum. The checksum covers the UTF-8 JSON array `[version, identity, sql]`, including exact SQL whitespace. `PRAGMA user_version` independently records the applied head. Keep applied identities, versions and SQL unchanged; add the next reviewed migration instead of editing history.
+
+The migrator obtains the write lock, validates metadata schema, verifies the contiguous history against the catalog and compares its count with the recorded head. A database newer than the supported catalog, a changed identity/SQL/checksum, a version gap, missing history/table or conflicting head fails without repair. Metadata is bootstrapped only for an empty, unversioned database; existing objects without history are rejected. All pending migration SQL, bound history inserts and head changes commit as one batch. On failure the entire pending batch rolls back, including DDL and initial metadata creation. Prior applied versions remain intact, and an unapplied failure can be corrected and retried. Reapplying an unchanged catalog is safe.
+
+Checksums detect inconsistent evidence; they do not authenticate a database/catalog or prevent a privileged external tool from forging both. This is not a reconstruction/repair tool or a check that every business table's contents match its original migration. SQL and paths must come from trusted main-process code, never renderer input. The current implementation is synchronous and intended for small infrastructure checks; future workload isolation, authenticated services, protected database locations, encryption, business constraints, power-loss testing and backup/restore remain separate prerequisites for live use.
+
+### Runtime and test evidence
+
+The driver is the built-in [Node 24 SQLite API](https://github.com/nodejs/node/blob/v24.21.0/doc/api/sqlite.md), shipped in the pinned Electron runtime; no npm SQLite/native dependency or rebuild is added. Node marks the API release candidate, so runtime upgrades require renewed compatibility testing. The implementation follows SQLite's [connection-local foreign-key guidance](https://www.sqlite.org/pragma.html#pragma_foreign_keys), [transaction semantics](https://www.sqlite.org/lang_transaction.html) and [compile-time authorizer contract](https://www.sqlite.org/c3ref/set_authorizer.html). The tested Windows x64 Electron main process reports Electron 44.7.0, Node 24.21.0 and SQLite 3.53.4; ordinary tests run on Node 24.20.0.
+
+`npm test -- electron/storage` uses real temporary files for reopen persistence, commit/rollback (including deferred foreign-key commit failure), foreign-key/uniqueness enforcement, Unicode Burmese and exact fraction strings, migration ordering/repetition/recovery, invalid history and cleanup. `npm run sqlite:smoke` compiles and launches `electron/sqlite-smoke.ts` through a separate non-interactive Electron main process, not `ELECTRON_RUN_AS_NODE`. It repeats persistence, constraints and migration checks inside Electron and removes its temporary database/profile after exit. Synthetic schemas live only in `electron/testing/sqlite-fixtures.ts` and are never imported by normal startup. Host entry points, shared build configuration, renderer code and existing storage ports remain unchanged.
+
+No authentication, trusted business command service, `LocalPersistencePort`, financial schema/writes, SQLite renderer/preload/IPC access or application database creation is implemented. Business precision, rounding, numbering/privacy decisions and every OPEN/PROVISIONAL rule remain unchanged.
 
 ## Core entities
 
@@ -34,7 +60,7 @@ No database, tables, or migrations exist in the current foundation. The type-onl
 
 Use sequential, reviewed migrations; never edit an applied migration. Test migration from prior version using non-sensitive fixtures and verify rollback/recovery. A future outbox records durable, uniquely identified changes; server application must be idempotent. Sync conflict resolution and offline device permission expiry are still TBD. Until resolved, use one write-capable workstation per branch.
 
-The first migration should wait for the exact stored weight representation, detailed snapshot/schema constraints, approved receipt/ticket numbering and privacy/retention decisions. The need for immutable snapshots, separate ownership and a purity/purpose rate matrix is already confirmed; their physical storage design still needs implementation review. Open decisions are listed in `open-questions.md`. Do not create placeholder financial tables that would later require rewriting completed records.
+The first business-schema migration should wait for the exact stored weight representation, detailed snapshot/schema constraints, approved receipt/ticket numbering and privacy/retention decisions. The infrastructure metadata/synthetic fixtures above do not resolve these decisions. The need for immutable snapshots, separate ownership and a purity/purpose rate matrix is already confirmed; their physical storage design still needs implementation review. Open decisions are listed in `open-questions.md`. Do not create placeholder financial tables that would later require rewriting completed records.
 
 ## Proposed keys and relationships
 
@@ -52,7 +78,7 @@ Every table should use a stable opaque primary key; human invoice and pawn numbe
 | repairs, workshop_jobs, stock_counts                                                                     | Related item/customer/workshop and branch; custody movements and count differences need review before adjustment.                                                              |
 | approval_events, audit_events, outbox_events                                                             | Actor, approver, reason, branch, device, time and linked record; protected before/after references. Outbox is for the later sync release.                                      |
 
-Apply foreign keys, uniqueness and idempotency constraints in SQLite transactions. Financial and custody records must not have a general hard-delete path. A void or reversal links to the original and retains both snapshots. No schema or migration has been created yet.
+Apply foreign keys, uniqueness and idempotency constraints in SQLite transactions. Financial and custody records must not have a general hard-delete path. A void or reversal links to the original and retains both snapshots. No business schema or business migration has been created yet.
 
 ## Jewelry and workshop calculation records now represented in the domain
 

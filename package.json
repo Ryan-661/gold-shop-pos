@@ -11,6 +11,7 @@
     "desktop:start": "node scripts/desktop-run.mjs",
     "desktop:smoke": "npm run desktop:build && node scripts/desktop-run.mjs --smoke",
     "desktop:smoke:dev": "tsc -p tsconfig.electron.json && node scripts/desktop-dev.mjs --smoke",
+    "sqlite:smoke": "tsc -p tsconfig.electron.json && node scripts/sqlite-smoke.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -b --pretty false",

@@ -19,10 +19,11 @@ Foundation preview for a bilingual Myanmar gold shop POS and pawn system. **It i
 | `src/app/`               | Responsive navigation and unfinished pages                      |
 | `src/core/`              | Exact money/weight helpers, typed records and ownership checks  |
 | `src/services/`          | Query and command ports; no live adapters                       |
+| `electron/storage/`      | Disconnected SQLite connection, transactions and migrations     |
 
 ## Run the foundation preview
 
-Use Node.js 24 or another version supported by the installed Vite release.
+Use Node.js 24.20 or a newer 24.x release for the repository checks and SQLite harness. Browser-only development can use another version supported by the installed Vite release.
 
 ```text
 npm install
@@ -62,9 +63,22 @@ After dependencies/runtime and assets are prepared, production launch works offl
 
 Preview-host verification combines accepted technical reviews, the accepted automated production smoke with renderer networking disabled, and agent-run native Windows visual checks while connected: normal opening, Burmese help-text spacing and focused resizing, minimize/taskbar restore, Sales Ctrl+R, the exact pricing example, language switching and clean close/relaunch with the selected language retained. The owner explicitly deferred physically disconnecting the laptop; Wi-Fi-off/Ethernet-unplugged verification remains a separate unpassed follow-up. No personal owner visual inspection is claimed. These are preview host checks, not permission, printer, backup or transaction acceptance. See `TASKS.md` for evidence and `docs/architecture.md` for the host security boundary.
 
+## Isolated SQLite foundation
+
+`electron/storage/sqlite.ts` provides typed, synchronous connections and transactions for trusted main-process code. `electron/storage/migrations.ts` validates an explicitly supplied ordered catalog and records migration identity/version/checksum atomically with its SQL. Nothing opens a database during normal application startup, and no renderer, preload/IPC or `LocalPersistencePort` implementation is connected.
+
+The driver is Electron's bundled `node:sqlite`, with no added dependency or native rebuild. The Windows x64 runtime check uses Electron 44.7.0, embedded Node 24.21.0 and SQLite 3.53.4. The ordinary test runner uses Node 24.20.0. Reverify compatibility on runtime upgrades; the Node 24 SQLite API is still marked release candidate in its official documentation.
+
+```text
+npm test -- electron/storage
+npm run sqlite:smoke
+```
+
+The second command compiles a separate test-only Electron main process and uses real temporary SQLite files. It checks bound Unicode Burmese/exact fraction text, foreign keys, uniqueness, commit/rollback, reopen persistence and migration validation/recovery, then removes the database and isolated profile after Electron exits. It opens no POS window or application database. Only migration metadata and synthetic test fixtures exist; all business-schema migrations are deferred. Implementation review accepted at `789aa93`. See `docs/database.md` for the API, migration protocol and limitations. Production financial writes remain disabled and all OPEN/PROVISIONAL decisions remain unchanged.
+
 ## Intended implementation
 
-Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. The Electron preview host exists; no SQLite, sync, authentication, printer driver, or financial command service exists yet.
+Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. The Electron preview host and disconnected SQLite foundation exist; no application storage integration, business schema, sync, authentication, printer driver, or financial command service exists yet.
 
 The pure pawn engine in `src/core/pawn/` implements configurable simple interest, interest-first payments, remaining principal, fixed-cycle extensions and immutable policy/event history. The owner confirms a 2% monthly default, simple interest, a six-month initial term, accrued-interest-first then principal allocation, future interest on reduced principal, and extensions from the previous contractual due date. Configuration remains outside calculators in `src/config/pawn-policy-defaults.json`; calculations receive snapshots explicitly. The proposed six-month default extension length and lifecycle design remain **PROVISIONAL**. Run `npm test -- src/core/pawn` to review existing tests. Partial-month/day-count, rounding, month-end, permissions and late/default rules remain OPEN; the UI submits no pawns or payments.
 
