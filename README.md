@@ -90,6 +90,16 @@ The last command runs a separate test-only Windows Electron main process with re
 
 Implementation review accepted at `bec735a`. Backup location, protection/encryption and key recovery, restore authority, scheduling, attachments/configuration coverage, operational drills and power-loss behavior remain unresolved before real-data use. This is not an implementation of the application backup port or an operational restore workflow. All OPEN/PROVISIONAL rules remain unchanged.
 
+## Disconnected trusted authorization
+
+`src/services/trustedAuthorization.ts` resolves opaque session references through injected trusted session, staff, device, membership and grant sources. `resolveSession(request)` returns copied immutable identity; `assertPermission(request, action)` reloads those records and requires an explicit active staff/branch grant for an existing action. Caller contexts, staff IDs, roles and grants cannot establish authority. Every call checks explicit expiry against an injected trusted clock; source failures and malformed inputs produce the same redacted denial.
+
+```text
+npm test -- src/core/security src/services
+```
+
+Only tests provide synthetic sources. This is not password authentication, session issuance, a `SecurityPort` implementation or manager approval. No startup, React, preload/IPC, SQLite or business command is connected. Approval requests remain unavailable. The owner permission matrix and thresholds, production session duration/renewal and trusted source integration remain OPEN or deferred; no production grants or sensitive actions are enabled. Future commands must bind authorization to final trusted validation and the atomic write; this standalone checker does not solve concurrent revocation. See `docs/security.md` for input/source contracts and limitations. Implementation review accepted at `260a33e`; financial writes remain disabled.
+
 ## Intended implementation
 
 Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. The Electron preview host and disconnected SQLite foundation exist; no application storage integration, business schema, sync, authentication, printer driver, or financial command service exists yet.

@@ -6,22 +6,32 @@ import type {
   UtcTimestamp,
 } from "../common";
 
-export type PermissionKey =
-  | "sale.create"
-  | "sale.complete"
-  | "sale.void"
-  | "goldPurchase.complete"
-  | "exchange.complete"
-  | "goldRate.update"
-  | "pawn.create"
-  | "pawn.payment.record"
-  | "pawn.extend"
-  | "pawn.redeem"
-  | "pawn.collateral.release"
-  | "inventory.adjust"
-  | "record.correct"
-  | "reports.financial.view"
-  | "users.manage";
+/** Existing action vocabulary; this list grants no role or production authority. */
+export const PERMISSION_KEYS = Object.freeze([
+  "sale.create",
+  "sale.complete",
+  "sale.void",
+  "goldPurchase.complete",
+  "exchange.complete",
+  "goldRate.update",
+  "pawn.create",
+  "pawn.payment.record",
+  "pawn.extend",
+  "pawn.redeem",
+  "pawn.collateral.release",
+  "inventory.adjust",
+  "record.correct",
+  "reports.financial.view",
+  "users.manage",
+] as const);
+
+export type PermissionKey = (typeof PERMISSION_KEYS)[number];
+
+export function isPermissionKey(value: unknown): value is PermissionKey {
+  return (
+    typeof value === "string" && PERMISSION_KEYS.some((key) => key === value)
+  );
+}
 
 export interface PermissionGrant {
   readonly staffId: StaffId;
