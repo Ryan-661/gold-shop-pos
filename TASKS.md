@@ -45,7 +45,7 @@ Browser smoke checks covered 390, 768, 1280 and 1600 px widths on Dashboard, Inv
 
 Jewelry Price Preview manual acceptance completed on 2026-10-12:
 
-- Exact 15-Pae calculations passed: a temporary 7,900,123 MMK-per-Kyattha SHOP_SELL rate and 15 selling-equivalent Yway produce `118501845/128 MMK`. An independently entered 16-Pae rate of 8,000,000 produces `937500 MMK` for the same selling-equivalent weight, without deriving either purity's rate from the other.
+- Exact 15-Pae calculations passed: a temporary 8,000,000 MMK-per-Kyattha SHOP_SELL rate and 15 selling-equivalent Yway produce `937500 MMK`. An independently entered 16-Pae rate of 9,000,000 produces `2109375/2 MMK` for the same selling-equivalent weight, without deriving either purity's rate from the other.
 - Physical weight remains separate from pricing equivalents: 11 physical Yway plus 3 workshop-making and 1 shop-profit Yway equivalents produce 15 selling-equivalent Yway; physical weight stays 11 Yway.
 - Switching English/Burmese preserves entered inputs and calculated results.
 - Changes to rate, purity or weight inputs clear stale results until Calculate is pressed again.
