@@ -884,7 +884,7 @@ Potential areas include:
 - weight configuration
 - purity definitions
 - rounding
-- rates
+- rates (official publication is owner-only; draft-entry permissions remain OPEN)
 
 ## Sales
 
@@ -1248,7 +1248,7 @@ Do not hard-code UI logic around a fixed list of purity grades.
 
 # Gold Rate Rules
 
-Status: CONFIRMED PURITY/PURPOSE MATRIX; QUOTE VALIDITY AND AUTHORITY OPEN
+Status: CONFIRMED PURITY/PURPOSE MATRIX, OWNER-ONLY PUBLICATION AND SHOP_BUY/SHOP_SELL DAILY CONFIRMATION; REMAINING VALIDITY/AUTHORITY OPEN
 
 The primary gold-market rate is normally quoted for:
 
@@ -1286,8 +1286,17 @@ purity; it does not define a REFERENCE quote or another purity's price.
 Existing paired domain records remain historical/compatibility models;
 this documentation change does not migrate them or choose a database schema.
 
-Rate sources, intraday/effective-time selection, expiry, stale/offline
-handling and permission/approval rules remain OPEN.
+## Official Publication and Daily Confirmation
+
+Status: CONFIRMED BUSINESS RULES; IMPLEMENTATION NOT BUILT
+
+Only the owner may publish official shop rates. SHOP_BUY and SHOP_SELL require owner confirmation each business day, using the calendar date in Myanmar in **Asia/Yangon with a midnight boundary**, independent of the laptop's timezone. Confirmation happens whenever the owner opens; opening can be at 7 AM, 8 AM or another time and does not move the midnight boundary.
+
+Unchanged amounts may be explicitly reconfirmed without retyping. Previous-day rates remain historical but are not automatically current on the new date. Publication/reconfirmation must never rewrite completed transaction or settlement snapshots. Independently entered purity/purpose quotes, REFERENCE/SHOP_BUY/SHOP_SELL separation and exact arithmetic remain unchanged.
+
+Owner-only publication does not decide draft-entry permissions or approve the entire permission matrix. REFERENCE validity/source selection, intraday replacement/selection and existing-preview handling, future scheduling/backdating, withdrawal authority, exceptions and operational clock/recovery safeguards remain **OPEN**. The confirmed SHOP_BUY/SHOP_SELL rate day does not decide pawn calendars, workshop settlement cutoffs or a universal branch business day. No exception granting non-owner publication is authorized by these confirmed rules.
+
+See [Gold Rate Publication and Daily Validity](gold-rate-management.md) for existing implementation limits, the append-only evidence proposal and future acceptance cases. Rate Management/Rate Board, owner authentication, publication evidence and daily-validity enforcement are not implemented; financial writes remain disabled. This specification selects no business database schema.
 
 ## Lower-Purity Pricing
 
