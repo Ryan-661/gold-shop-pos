@@ -2,7 +2,7 @@
 
 Status: focused requirements with a disconnected pure daily-condition helper implemented from `3e9364fb144ad5f06860735ec1cc9da4045f8886`; **helper implementation review accepted at `99cf489`**. The original requirements review was accepted at `eabefd5`. Operational Rate Management/Rate Board, publication and approval remain unimplemented. Financial writes remain disabled.
 
-Current documentation milestone: publication/current-revision contract prepared from clean, synchronized `master` at `57370b433ce7840e1920af8b33b77379491c9b83` on `review/rate-activation-contract`; **contract review pending**. Immediate SHOP_BUY/SHOP_SELL activation is owner-confirmed policy. The atomic action, current-reference, ordering and retry design below is an ENGINEERING PROPOSAL only.
+Current documentation milestone: publication/current-revision contract prepared from clean, synchronized `master` at `57370b433ce7840e1920af8b33b77379491c9b83` on `review/rate-activation-contract`; **contract documentation review accepted at `de410196`**. Immediate SHOP_BUY/SHOP_SELL activation is owner-confirmed policy. The atomic action, current-reference, ordering and retry design below is an ENGINEERING PROPOSAL only.
 
 [Shop rules](shop-rules.md#official-publication-and-daily-confirmation) are the primary source for confirmed decisions. [Business rules](business-rules.md#rates-and-pricing) preserve exact calculations; [security](security.md#official-rate-publication-authority) defines the authority boundary. This document separates owner-confirmed policy, existing capabilities, engineering proposals and remaining [OPEN questions](open-questions.md).
 
