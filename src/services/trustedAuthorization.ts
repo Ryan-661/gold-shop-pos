@@ -84,7 +84,7 @@ function record(value: unknown): Readonly<Record<string, unknown>> {
   for (const [key, descriptor] of Object.entries(
     Object.getOwnPropertyDescriptors(value),
   )) {
-    if (!("value" in descriptor)) deny();
+    if (!Object.hasOwn(descriptor, "value")) deny();
     result[key] = descriptor.value;
   }
   return result;
@@ -150,8 +150,10 @@ function grantsSnapshot(value: unknown): readonly PermissionGrant[] {
   const descriptors = Object.getOwnPropertyDescriptors(value);
   const result: PermissionGrant[] = [];
   for (let index = 0; index < value.length; index++) {
-    const entry = descriptors[String(index)];
-    if (!entry || !("value" in entry)) deny();
+    const key = String(index);
+    if (!Object.hasOwn(descriptors, key)) deny();
+    const entry = descriptors[key];
+    if (!entry || !Object.hasOwn(entry, "value")) deny();
     const fields = record(entry.value);
     if (
       typeof fields.active !== "boolean" ||

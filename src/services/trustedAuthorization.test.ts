@@ -88,6 +88,28 @@ describe("disconnected trusted authorization", () => {
     }
   }
 
+  async function deniedWithPrototypeProperty(
+    key: string,
+    value: unknown,
+  ): Promise<void> {
+    const previous = Object.getOwnPropertyDescriptor(Object.prototype, key);
+    let operation!: Promise<AuthenticatedContext>;
+    try {
+      Object.defineProperty(Object.prototype, key, {
+        value,
+        configurable: true,
+        writable: true,
+      });
+      operation = service.assertPermission(request, "sale.create");
+      // Settle inside the polluted scope; run assertions after restoring it.
+      await operation.catch(() => undefined);
+    } finally {
+      Reflect.deleteProperty(Object.prototype, key);
+      if (previous) Object.defineProperty(Object.prototype, key, previous);
+    }
+    await denied(operation);
+  }
+
   it("resolves current trusted identity, then permits a matching explicit grant", async () => {
     const context = await service.resolveSession(request);
     expect(context).toEqual({
@@ -457,5 +479,49 @@ describe("disconnected trusted authorization", () => {
     grants = [];
     await denied(service.assertPermission(request, "sale.create"));
     expect(sources.loadGrants).toHaveBeenCalledTimes(3);
+  });
+
+  it("denies a sparse grant array with an inherited numeric descriptor", async () => {
+    grants = Array(1);
+    const matchingGrant = validGrant();
+    await deniedWithPrototypeProperty("0", { value: matchingGrant });
+  });
+
+  it("denies an accessor session field with an inherited descriptor value", async () => {
+    const getter = vi.fn(() => true);
+    // Build accessor descriptors before installing Object.prototype.value.
+    session = Object.defineProperty(validSession(), "active", { get: getter });
+    await deniedWithPrototypeProperty("value", true);
+    expect(getter).not.toHaveBeenCalled();
+  });
+
+  it("denies an accessor grant entry with an inherited descriptor value", async () => {
+    const matchingGrant = validGrant();
+    const getter = vi.fn(() => matchingGrant);
+    const array = [matchingGrant];
+    Object.defineProperty(array, "0", { get: getter });
+    grants = array;
+    await deniedWithPrototypeProperty("value", matchingGrant);
+    expect(getter).not.toHaveBeenCalled();
+  });
+
+  it("preserves valid own data in null-prototype records", async () => {
+    const plainContext = await service.assertPermission(request, "sale.create");
+    session = Object.assign(Object.create(null), validSession());
+    staff = Object.assign(Object.create(null), staff);
+    device = Object.assign(Object.create(null), device);
+    membership = Object.assign(Object.create(null), membership);
+    grants = [Object.assign(Object.create(null), validGrant())];
+    const nullPrototypeRequest = Object.assign(
+      Object.create(null),
+      request,
+    ) as SessionReferenceRequest;
+    const context = await service.assertPermission(
+      nullPrototypeRequest,
+      "sale.create",
+    );
+    expect(context).toEqual(plainContext);
+    expect(context).not.toBe(plainContext);
+    expect(Object.isFrozen(context)).toBe(true);
   });
 });
