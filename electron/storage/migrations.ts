@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { SqliteConnection, SqliteTransaction } from "./sqlite.js";
+import type { SqliteConnection, SqliteExecutor } from "./sqlite.js";
 
 export interface SqliteMigration {
   readonly version: number;
@@ -29,7 +29,7 @@ export function migrationChecksum(migration: SqliteMigration): string {
     .digest("hex");
 }
 
-function captureCatalog(
+export function captureMigrationCatalog(
   migrations: readonly SqliteMigration[],
 ): readonly SqliteMigration[] {
   const identities = new Set<string>();
@@ -60,7 +60,7 @@ function captureCatalog(
 }
 
 function validateHistory(
-  transaction: SqliteTransaction,
+  transaction: SqliteExecutor,
   catalog: readonly SqliteMigration[],
 ): number {
   const version = transaction.get("PRAGMA user_version")?.user_version;
@@ -129,7 +129,7 @@ export function applyMigrations(
   connection: SqliteConnection,
   migrations: readonly SqliteMigration[],
 ): MigrationResult {
-  const catalog = captureCatalog(migrations);
+  const catalog = captureMigrationCatalog(migrations);
   return connection.transaction((transaction) => {
     const previousVersion = validateHistory(transaction, catalog);
     if (
@@ -153,4 +153,20 @@ export function applyMigrations(
     const version = validateHistory(transaction, catalog);
     return { version, applied };
   });
+}
+
+/** Read-only consistency check; never bootstraps, migrates or repairs history. */
+export function verifyMigrationHistory(
+  connection: SqliteExecutor,
+  migrations: readonly SqliteMigration[],
+): number {
+  const catalog = captureMigrationCatalog(migrations);
+  if (
+    !connection.get("SELECT name FROM sqlite_schema WHERE name = ?", [
+      HISTORY_TABLE,
+    ])
+  ) {
+    throw new Error("SQLite migration history is missing");
+  }
+  return validateHistory(connection, catalog);
 }
