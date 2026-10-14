@@ -8,7 +8,7 @@ Current implementation milestone: a disconnected synthetic current-reference res
 
 [Shop rules](shop-rules.md#official-publication-and-daily-confirmation) are the primary source for confirmed decisions. [Business rules](business-rules.md#rates-and-pricing) preserve exact calculations; [security](security.md#official-rate-publication-authority) defines the authority boundary. This document separates owner-confirmed policy, existing capabilities, engineering proposals and remaining [OPEN questions](open-questions.md).
 
-Publication-planning milestone: `shopRatePublicationPlan.ts` adds disconnected single-slot synthetic planning from clean `516881d5c788a74ed0b13b1be77ee99e0c12524e` on `review/shop-rate-publication-plan`; **implementation acceptance pending review**. It proposes no real writes or authenticated action. The planning/replay checks below do not implement operational publication, ordering, retries or reconfirmation services.
+Publication-planning milestone: `shopRatePublicationPlan.ts` adds disconnected single-slot synthetic planning from clean `516881d5c788a74ed0b13b1be77ee99e0c12524e` on `review/shop-rate-publication-plan`; **implementation review accepted at `812632d`**. It proposes no real writes or authenticated action. The planning/replay checks below do not implement operational publication, ordering, retries or reconfirmation services.
 
 ## Owner-confirmed rules
 
