@@ -1,6 +1,6 @@
 # Gold Rate Publication and Daily Validity
 
-Status: focused requirements with a disconnected pure daily-condition helper implemented from `3e9364fb144ad5f06860735ec1cc9da4045f8886`; helper implementation acceptance pending review. The original requirements review was accepted at `eabefd5`. Operational Rate Management/Rate Board, publication and approval remain unimplemented. Financial writes remain disabled.
+Status: focused requirements with a disconnected pure daily-condition helper implemented from `3e9364fb144ad5f06860735ec1cc9da4045f8886`; **helper implementation review accepted at `99cf489`**. The original requirements review was accepted at `eabefd5`. Operational Rate Management/Rate Board, publication and approval remain unimplemented. Financial writes remain disabled.
 
 [Shop rules](shop-rules.md#official-publication-and-daily-confirmation) are the primary source for confirmed decisions. [Business rules](business-rules.md#rates-and-pricing) preserve exact calculations; [security](security.md#official-rate-publication-authority) defines the authority boundary. This document separates owner-confirmed policy, existing capabilities, engineering proposals and remaining [OPEN questions](open-questions.md).
 
