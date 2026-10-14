@@ -42,7 +42,12 @@ export function exactRational(
   numerator: string,
   denominator: string,
 ): ExactRational {
-  if (!signedInteger.test(numerator) || !positiveInteger.test(denominator)) {
+  if (
+    typeof numerator !== "string" ||
+    typeof denominator !== "string" ||
+    !signedInteger.test(numerator) ||
+    !positiveInteger.test(denominator)
+  ) {
     throw new Error("invalid_exact_rational");
   }
   let top = BigInt(numerator);
@@ -64,7 +69,10 @@ export function exactRational(
 
 /** Parses an exact decimal without passing through a JavaScript number. */
 export function exactDecimal(value: string): ExactRational {
-  if (!/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(value)) {
+  if (
+    typeof value !== "string" ||
+    !/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(value)
+  ) {
     throw new Error("invalid_exact_decimal");
   }
   const negative = value.startsWith("-");
