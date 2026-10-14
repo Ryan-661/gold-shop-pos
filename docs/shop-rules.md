@@ -1288,15 +1288,17 @@ this documentation change does not migrate them or choose a database schema.
 
 ## Official Publication and Daily Confirmation
 
-Status: CONFIRMED BUSINESS RULES; IMPLEMENTATION NOT BUILT
+Status: CONFIRMED BUSINESS RULES; PURE DAILY-CONDITION HELPER ONLY, OPERATIONAL PUBLICATION NOT BUILT
 
 Only the owner may publish official shop rates. SHOP_BUY and SHOP_SELL require owner confirmation each business day, using the calendar date in Myanmar in **Asia/Yangon with a midnight boundary**, independent of the laptop's timezone. Confirmation happens whenever the owner opens; opening can be at 7 AM, 8 AM or another time and does not move the midnight boundary.
 
 Unchanged amounts may be explicitly reconfirmed without retyping. Previous-day rates remain historical but are not automatically current on the new date. Publication/reconfirmation must never rewrite completed transaction or settlement snapshots. Independently entered purity/purpose quotes, REFERENCE/SHOP_BUY/SHOP_SELL separation and exact arithmetic remain unchanged.
 
-Owner-only publication does not decide draft-entry permissions or approve the entire permission matrix. REFERENCE validity/source selection, intraday replacement/selection and existing-preview handling, future scheduling/backdating, withdrawal authority, exceptions and operational clock/recovery safeguards remain **OPEN**. The confirmed SHOP_BUY/SHOP_SELL rate day does not decide pawn calendars, workshop settlement cutoffs or a universal branch business day. No exception granting non-owner publication is authorized by these confirmed rules.
+**CONFIRMED intraday rate basis:** after an intraday change, unfinished selling **and customer-gold buying** transactions use the new applicable rate unless the owner approves using the earlier quoted rate. This settles only the rate basis, not selling totals, buying deductions or payouts. Earlier-rate approval does not waive daily owner confirmation. Completed historical snapshots remain unchanged. Trusted owner approval is not implemented, so these exceptions remain unavailable operationally; no override flag is authorized as a substitute.
 
-See [Gold Rate Publication and Daily Validity](gold-rate-management.md) for existing implementation limits, the append-only evidence proposal and future acceptance cases. Rate Management/Rate Board, owner authentication, publication evidence and daily-validity enforcement are not implemented; financial writes remain disabled. This specification selects no business database schema.
+Owner-only publication does not decide draft-entry permissions or approve the entire permission matrix. REFERENCE validity/source selection, how the applicable intraday revision is selected, UI refresh/draft handling details, approval scope/expiry/revocation, future scheduling/backdating, withdrawal authority, other exceptions and operational clock/recovery safeguards remain **OPEN**. No “latest timestamp wins,” concurrency or cross-midnight exception policy is confirmed. The confirmed SHOP_BUY/SHOP_SELL rate day does not decide pawn calendars, workshop settlement cutoffs or a universal branch business day. No exception granting non-owner publication is authorized by these confirmed rules.
+
+See [Gold Rate Publication and Daily Validity](gold-rate-management.md) for the disconnected `shopRateDay.ts` helper, implementation limits, append-only evidence proposal and future acceptance cases. The helper checks only supplied synthetic evidence's date and quote-content binding; it cannot establish owner authority, official/current-rate status or approval. Rate Management/Rate Board, publication/selection, trusted earlier-rate approval and operational daily-validity enforcement remain unimplemented; financial writes remain disabled. No business database schema is selected.
 
 ## Lower-Purity Pricing
 
