@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { exactDecimal } from "../common";
 import {
   addMmk,
@@ -48,8 +48,65 @@ describe("integer MMK handling", () => {
   it.each(["1.5", "-1", "1e3", "01", " 1", ""])(
     "rejects invalid MMK input %s",
     (value) => {
-      expect(() => mmkFromDecimal(value)).toThrow();
-      expect(() => mmkDecimal(value)).toThrow();
+      expect(() => mmkFromDecimal(value)).toThrow("invalid_mmk_decimal");
+      expect(() => mmkDecimal(value)).toThrow("invalid_mmk_decimal");
     },
   );
+
+  it.each([
+    ["safe number", 1],
+    ["already-rounded unsafe number", Number("9007199254740993")],
+    ["bigint", 1n],
+    ["large bigint", 9007199254740993n],
+    ["boxed string", new String("1")],
+    ["array", ["1"]],
+    ["null", null],
+    ["undefined", undefined],
+    ["boolean", true],
+    ["symbol", Symbol("1")],
+  ] satisfies readonly (readonly [string, unknown])[])(
+    "rejects a runtime %s in both MMK string constructors",
+    (_label, value) => {
+      expect(() => mmkFromDecimal(value as string)).toThrow(
+        "invalid_mmk_decimal",
+      );
+      expect(() => mmkDecimal(value as string)).toThrow("invalid_mmk_decimal");
+    },
+  );
+
+  it("rejects coercible objects without invoking conversion hooks or getters", () => {
+    const hook = vi.fn(() => "1");
+    const getter = vi.fn(() => hook);
+    const objects: readonly unknown[] = [
+      { [Symbol.toPrimitive]: hook, toString: hook, valueOf: hook },
+      { toString: hook, valueOf: hook },
+      Object.defineProperties(
+        {},
+        {
+          [Symbol.toPrimitive]: { get: getter },
+          toString: { get: getter },
+          valueOf: { get: getter },
+        },
+      ),
+    ];
+    for (const value of objects) {
+      expect(() => mmkFromDecimal(value as string)).toThrow(
+        "invalid_mmk_decimal",
+      );
+      expect(() => mmkDecimal(value as string)).toThrow("invalid_mmk_decimal");
+    }
+    expect(hook).not.toHaveBeenCalled();
+    expect(getter).not.toHaveBeenCalled();
+  });
+
+  it("retains canonical large strings and APIs designed for bigint", () => {
+    const large = "9007199254740993";
+    expect(String(Number(large))).toBe("9007199254740992");
+    expect(mmkFromDecimal(large)).toBe(9007199254740993n);
+    expect(mmkDecimal(large)).toBe(large);
+    expect(mmkFromDecimal("0")).toBe(0n);
+    expect(mmkDecimal("0")).toBe("0");
+    expect(formatMmk(9007199254740993n)).toBe("9,007,199,254,740,993");
+    expect(signedMmkToDecimal(-9007199254740993n)).toBe(`-${large}`);
+  });
 });

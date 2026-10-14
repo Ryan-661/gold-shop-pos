@@ -10,7 +10,7 @@ export type SignedMmkDecimal = string & {
 const unsignedInteger = /^(0|[1-9][0-9]*)$/;
 
 export function mmkFromDecimal(value: string): Mmk {
-  if (!unsignedInteger.test(value)) {
+  if (typeof value !== "string" || !unsignedInteger.test(value)) {
     throw new Error("invalid_mmk_decimal");
   }
   return BigInt(value) as Mmk;
