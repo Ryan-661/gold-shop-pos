@@ -8,6 +8,9 @@ import {
 import { useTranslation } from "react-i18next";
 import type { JewelryGoldBasedPriceCalculation } from "../core/gold/jewelrySalePricing";
 import { PageFrame } from "./PageFrame";
+import { useDisplayPreferences } from "./DisplayPreferences";
+import { PhysicalGramsSwitch } from "./PhysicalGramsSwitch";
+import { physicalGramsDisplay } from "./physicalGramsDisplay";
 import {
   calculateJewelryPreview,
   defaultPreviewPurityGradeId,
@@ -60,6 +63,7 @@ function initialDraft(): PreviewDraft {
 
 export function JewelryPricePreviewPage() {
   const { t, i18n } = useTranslation();
+  const { showPhysicalGrams } = useDisplayPreferences();
   const purityGrades = useMemo(
     () => previewPurityGrades(new Date().toISOString()),
     [],
@@ -73,6 +77,10 @@ export function JewelryPricePreviewPage() {
     useState<JewelryGoldBasedPriceCalculation>();
 
   const selectedRate = draft.ratesByPurity[draft.purityGradeId] ?? "";
+  const grams =
+    calculation && showPhysicalGrams
+      ? physicalGramsDisplay(calculation.itemWeights.physicalNetGoldWeight)
+      : undefined;
   const selectedGrade = purityGrades.find(
     (grade) => grade.id === draft.purityGradeId,
   );
@@ -147,6 +155,7 @@ export function JewelryPricePreviewPage() {
         <p className="eyebrow">{t("jewelryPreview.previewOnly")}</p>
         <h1>{t("jewelryPreview.title")}</h1>
         <p className="jewelry-preview-intro">{t("jewelryPreview.intro")}</p>
+        <PhysicalGramsSwitch />
         <div className="jewelry-preview-layout">
           <IonCard className="jewelry-preview-card">
             <IonCardHeader>
@@ -287,7 +296,7 @@ export function JewelryPricePreviewPage() {
               {calculation ? (
                 <div aria-live="polite" className="preview-results">
                   <dl>
-                    <div>
+                    <div className="preview-physical-row">
                       <dt>{t("jewelryPreview.physicalResult")}</dt>
                       <dd>
                         {formatExactPreviewValue(
@@ -296,7 +305,24 @@ export function JewelryPricePreviewPage() {
                         {t("jewelryPreview.units.yway")}
                       </dd>
                     </div>
-                    <div>
+                    {grams && (
+                      <div className="preview-grams-row">
+                        <dt>{t("displaySettings.convertedPhysicalWeight")}</dt>
+                        <dd>
+                          <span className="preview-grams-compact">
+                            ≈ {grams.compact} {t("displaySettings.gram")}
+                          </span>
+                          <details className="preview-grams-details">
+                            <summary>{t("displaySettings.exactValue")}</summary>
+                            <span className="preview-grams-exact">
+                              {grams.exact} {t("displaySettings.gram")}
+                            </span>
+                            <p>{t("displaySettings.conversionHint")}</p>
+                          </details>
+                        </dd>
+                      </div>
+                    )}
+                    <div className="preview-selling-row">
                       <dt>{t("jewelryPreview.sellingResult")}</dt>
                       <dd>
                         {formatExactPreviewValue(

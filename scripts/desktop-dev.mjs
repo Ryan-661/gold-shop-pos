@@ -27,15 +27,18 @@ process.on("SIGTERM", () => void stop(0));
 try {
   await server.listen();
   server.printUrls();
-  const entry = process.argv.includes("--smoke")
-    ? "dist-electron/smoke.js"
-    : ".";
-  desktop = spawn(electron, [entry, "--dev"], {
-    stdio: "inherit",
-    // This child is the interactive GUI; SW_HIDE suppresses its first window show.
-    windowsHide: false,
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
-  });
+  const smoke = process.argv.includes("--smoke");
+  // The test runner owns two sequential Electron processes for a real relaunch.
+  desktop = spawn(
+    smoke ? process.execPath : electron,
+    smoke ? ["scripts/desktop-run.mjs", "--smoke", "--dev"] : [".", "--dev"],
+    {
+      stdio: "inherit",
+      // This child is the interactive GUI; SW_HIDE suppresses its first window show.
+      windowsHide: false,
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
+    },
+  );
   desktop.on("error", () => void stop(1));
   desktop.on("exit", (code) => void stop(code ?? 1));
 } catch {

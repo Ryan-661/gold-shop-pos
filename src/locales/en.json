@@ -116,5 +116,16 @@
       "calculationUnavailable": "The preview could not be calculated. Check the entries and try again.",
       "fixFields": "Check the highlighted entries and calculate again."
     }
+  },
+  "displaySettings": {
+    "title": "Display Settings",
+    "showPhysicalGrams": "Show physical weight in grams",
+    "on": "ON",
+    "off": "OFF",
+    "gram": "g",
+    "deviceHint": "Applies to this device only. The grams readout is converted from entered physical net gold weight; it is not a scale reading. This setting does not change inputs, pricing or stored weights.",
+    "convertedPhysicalWeight": "Converted physical weight",
+    "exactValue": "Exact converted value",
+    "conversionHint": "Derived from entered physical net gold weight using its captured standard. The compact readout is approximate: nearest 0.001 g, halfway rounded up, for display only. Making and profit equivalents are excluded."
   }
 }

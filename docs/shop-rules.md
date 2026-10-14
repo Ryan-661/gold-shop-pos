@@ -742,7 +742,7 @@ The application should support:
 - ခြမ်း (half Pae)
 - grams
 
-The owner-confirmed factors are documented in **Gold Weight Rules** below. That section supersedes the previous OPEN conversion status. Scale precision, display precision and business rounding remain OPEN; do not infer them from the conversion factors.
+The owner-confirmed factors are documented in **Gold Weight Rules** below. That section supersedes the previous OPEN conversion status. The gram scale's displayed step and the preview's converted-grams display rule are separately confirmed below; broader input/storage precision and business rounding remain OPEN.
 
 ---
 
@@ -933,8 +933,8 @@ The following remain OPEN:
 
 ## Gold
 
-- scale precision
-- weight rounding
+- scale capture and stored/input precision beyond the confirmed 0.001 g displayed step
+- business weight rounding and fractional-Yway input/presentation
 - stone deductions
 - solder/non-gold deductions
 - assay applicability and valuation/deduction procedures
@@ -1053,6 +1053,20 @@ The application must support displaying gold weight as:
 - grams (ဂရမ်)
 
 The same stored weight may be shown in traditional units or grams.
+
+### Gram Scale and Preview Display — CONFIRMED
+
+The shop's gram scale has a smallest displayed step of **0.001 g**. This confirms the scale display resolution only, not input increments, stored weight precision, measurement accuracy or a scale-driver interface.
+
+Jewelry Price Preview may show converted physical net gold weight beside its traditional-unit result. The device-local ON/OFF display preference ordinarily defaults ON and is shared by `/settings` and the preview's quick switch.
+
+The compact converted-grams readout uses **nearest 0.001 g, with exact halfway values rounded up**, for display only. Prefix it with **≈** and keep the complete exact converted value accessible. Conversion uses the physical weight's captured standard. It is derived from entered physical net gold weight, not a direct scale reading; workshop making, profit and selling-equivalent weights must not supply this row.
+
+- 1 Pae 3 Yway = 11 physical Yway = exactly 1.4033013671875 g → **≈ 1.403 g**.
+- 20 Kyattha = exactly 326.5865 g → **≈ 326.587 g**, including the exact halfway case.
+- At the independent 15-Pae selling rate of 8000000, 11 physical + 3 making + 1 profit remains 15 selling-equivalent Yway and **937,500 MMK**, whether grams are ON or OFF.
+
+Never feed this rounded display into inputs, calculations, storage or financial snapshots. This does not authorize rounding stored weights, pricing inputs, rates or MMK. Broader storage/input precision, fractional-Yway entry/presentation, other weight displays and business/settlement rounding remain **OPEN**. This display preference grants no business settings authority; production financial writes remain disabled.
 
 ## Conversion Rules
 

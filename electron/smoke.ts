@@ -14,7 +14,16 @@ import { launchDesktop } from "./host.js";
 import { APP_URL, DEV_URL } from "./security.js";
 
 async function runSmoke(): Promise<void> {
-  const profile = await mkdtemp(path.join(os.tmpdir(), "pos-desktop-smoke-"));
+  const relaunchIndex = process.argv.indexOf("--display-relaunch");
+  const isRelaunch = relaunchIndex !== -1;
+  const profileIndex = isRelaunch
+    ? relaunchIndex
+    : process.argv.indexOf("--smoke-profile");
+  const suppliedProfile =
+    profileIndex === -1 ? undefined : process.argv[profileIndex + 1];
+  const profile =
+    suppliedProfile ??
+    (await mkdtemp(path.join(os.tmpdir(), "pos-desktop-smoke-")));
   app.setPath("userData", profile);
   const development = process.argv.includes("--dev");
   const timeout = setTimeout(() => {
@@ -84,11 +93,64 @@ async function runSmoke(): Promise<void> {
         `${expected} MMK`,
       );
     }
+    if (isRelaunch) {
+      await waitFor("document.documentElement.lang === 'my'");
+      await evaluate("document.querySelector('a[href=\"/sales\"]').click()");
+      await waitFor("!!document.querySelector('#purityGradeId')");
+      assert.equal(
+        await evaluate(
+          "document.querySelector('[role=switch]').getAttribute('aria-checked')",
+        ),
+        "false",
+      );
+      assert.equal(
+        await evaluate(
+          "document.getElementById('shopSellRateMmkPerKyattha').value",
+        ),
+        "",
+      );
+      for (const [id, value] of Object.entries({
+        shopSellRateMmkPerKyattha: "8000000",
+        physicalPae: "1",
+        physicalYway: "3",
+        workshopMakingYway: "3",
+        shopProfitYway: "1",
+      }))
+        await enterInput(id, value);
+      await expectPrice("937,500");
+      assert.equal(
+        await evaluate("!!document.querySelector('.preview-grams-row')"),
+        false,
+      );
+      await evaluate("document.querySelector('[role=switch]').click()");
+      await waitFor("!!document.querySelector('.preview-grams-compact')");
+      assert.equal(
+        await evaluate(
+          "document.querySelector('.preview-grams-compact').textContent",
+        ),
+        "≈ 1.403 g",
+      );
+      assert.equal(
+        await evaluate(
+          "document.querySelector('.preview-grams-exact').textContent",
+        ),
+        "1.4033013671875 g",
+      );
+      assert.deepEqual(errors, []);
+      console.log(
+        "Separate Electron process relaunch retained Burmese and grams OFF; unsaved draft cleared, exact price unchanged and grams ON restored.",
+      );
+      window.destroy();
+      return;
+    }
     const screenshots =
       process.env.POS_PREVIEW_SCREENSHOTS === "1"
-        ? await mkdtemp(path.join(os.tmpdir(), "pos-number-preview-"))
+        ? await mkdtemp(path.join(os.tmpdir(), "pos-grams-preview-"))
         : undefined;
     async function checkLayouts(language: "en" | "my"): Promise<void> {
+      await evaluate(
+        "document.querySelector('.preview-grams-details').open = true",
+      );
       await evaluate("document.fonts.ready.then(() => true)");
       await evaluate(
         "document.getElementById('shopSellRateMmkPerKyattha').focus()",
@@ -124,6 +186,7 @@ async function runSmoke(): Promise<void> {
           return document.activeElement === input && getComputedStyle(input).outlineStyle !== 'none'
             && hint.getBoundingClientRect().top - input.getBoundingClientRect().bottom >= 8
             && page.scrollWidth <= page.clientWidth && result.scrollWidth <= result.clientWidth
+            && document.querySelector('.preview-grams-details').scrollWidth <= document.querySelector('.preview-grams-details').clientWidth
             && controls.every(control => {
               const rect = control.getBoundingClientRect();
               return rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth;
@@ -146,6 +209,27 @@ async function runSmoke(): Promise<void> {
               (await contents.capturePage()).toPNG(),
             );
           }
+          await evaluate(
+            "document.querySelector('.preview-grams-details summary').focus()",
+          );
+          await delay(100);
+          assert.equal(
+            await evaluate(`(() => {
+            const summary = document.querySelector('.preview-grams-details summary');
+            const exact = document.querySelector('.preview-grams-exact');
+            return document.activeElement === summary && getComputedStyle(summary).outlineStyle !== 'none'
+              && exact.getBoundingClientRect().top - summary.getBoundingClientRect().bottom >= 8;
+          })()`),
+            true,
+            `Focused exact details ${language} at ${width}px`,
+          );
+          await writeFile(
+            path.join(screenshots, `${language}-${width}-exact.png`),
+            (await contents.capturePage()).toPNG(),
+          );
+          await evaluate(
+            "document.getElementById('shopSellRateMmkPerKyattha').focus()",
+          );
         }
       }
       contents.disableDeviceEmulation();
@@ -153,7 +237,10 @@ async function runSmoke(): Promise<void> {
         `Focused ${language} layouts: 10 widths (375–1280 CSS px), controls, rate-help clearance, unchanged input and no horizontal overflow passed.`,
       );
     }
-    async function reloadWithKeyboard(language: "en" | "my"): Promise<void> {
+    async function reloadWithKeyboard(
+      language: "en" | "my",
+      gramsEnabled = true,
+    ): Promise<void> {
       const expectedUrl = (development ? DEV_URL : APP_URL) + "sales";
       assert.equal(contents.getURL(), expectedUrl);
       assert.equal(contents.isLoadingMainFrame(), false);
@@ -225,8 +312,19 @@ async function runSmoke(): Promise<void> {
         undefined,
         "The previous document must have been replaced",
       );
+      assert.equal(
+        await evaluate(
+          "document.querySelector('[role=switch]').getAttribute('aria-checked')",
+        ),
+        String(gramsEnabled),
+      );
+      assert.equal(
+        await evaluate("!!document.querySelector('.preview-results')"),
+        false,
+        "Draft remains unsaved after reload",
+      );
       console.log(
-        `Focused Ctrl+R: new /sales main-frame load completed; ${language} preference retained.`,
+        `Focused Ctrl+R: new /sales main-frame load completed; ${language} and grams ${gramsEnabled ? "ON" : "OFF"} preferences retained; draft cleared.`,
       );
     }
     if (process.platform === "win32" || process.platform === "darwin") {
@@ -289,7 +387,7 @@ async function runSmoke(): Promise<void> {
       assert.match(
         String(
           await evaluate(
-            "document.querySelectorAll('.preview-results dd')[1].textContent",
+            "document.querySelector('.preview-selling-row dd').textContent",
           ),
         ),
         /^15 /,
@@ -310,10 +408,44 @@ async function runSmoke(): Promise<void> {
     );
     assert.equal(
       await evaluate(
-        "document.querySelectorAll('.preview-results dd')[1].textContent",
+        "document.querySelector('.preview-selling-row dd').textContent",
       ),
       "15 Yway",
     );
+    async function checkGramsToggle(): Promise<void> {
+      const before = await evaluate(
+        "[Array.from(document.querySelectorAll('form input'), e => e.value), document.querySelector('.preview-price-row dd').textContent, document.querySelector('.preview-selling-row dd').textContent]",
+      );
+      assert.equal(
+        await evaluate(
+          "document.querySelector('.preview-grams-compact').textContent",
+        ),
+        "≈ 1.403 g",
+      );
+      assert.equal(
+        await evaluate(
+          "document.querySelector('.preview-grams-exact').textContent",
+        ),
+        "1.4033013671875 g",
+      );
+      for (const enabled of [false, true]) {
+        await evaluate("document.querySelector('[role=switch]').click()");
+        await waitFor(
+          `document.querySelector('[role=switch]').getAttribute('aria-checked') === '${enabled}'`,
+        );
+        assert.equal(
+          await evaluate("!!document.querySelector('.preview-grams-row')"),
+          enabled,
+        );
+        assert.deepEqual(
+          await evaluate(
+            "[Array.from(document.querySelectorAll('form input'), e => e.value), document.querySelector('.preview-price-row dd').textContent, document.querySelector('.preview-selling-row dd').textContent]",
+          ),
+          before,
+        );
+      }
+    }
+    await checkGramsToggle();
     await checkLayouts("en");
     const values = await evaluate(
       "Array.from(document.querySelectorAll('form input'), e => e.value)",
@@ -344,6 +476,7 @@ async function runSmoke(): Promise<void> {
       ),
       /^937,500 /,
     );
+    await checkGramsToggle();
     await checkLayouts("my");
     if (screenshots)
       console.log(
@@ -387,9 +520,116 @@ async function runSmoke(): Promise<void> {
       "၈၅၀၀၀၀၀",
     );
     await expectPrice("996,093.75");
-    await reloadWithKeyboard("my");
-    // Preview drafts are intentionally unsaved; only the language preference survives reload.
+    await evaluate("document.querySelector('[role=switch]').click()");
+    await waitFor(
+      "document.querySelector('[role=switch]').getAttribute('aria-checked') === 'false'",
+    );
+    await reloadWithKeyboard("my", false);
+    // Preview drafts are intentionally unsaved; display and language preferences survive reload.
     await calculateExample(true);
+    assert.equal(
+      await evaluate("!!document.querySelector('.preview-grams-row')"),
+      false,
+    );
+    await evaluate("document.querySelector('[role=switch]').click()");
+    await waitFor("!!document.querySelector('.preview-grams-compact')");
+    await enterInput("physicalKyattha", "20");
+    await enterInput("physicalPae", "0");
+    await enterInput("physicalYway", "0");
+    await expectPrice("160,250,000");
+    assert.equal(
+      await evaluate(
+        "document.querySelector('.preview-grams-compact').textContent",
+      ),
+      "≈ 326.587 g",
+    );
+    assert.equal(
+      await evaluate(
+        "document.querySelector('.preview-grams-exact').textContent",
+      ),
+      "326.5865 g",
+    );
+    await calculateExample();
+    for (const language of ["en", "my"] as const) {
+      await evaluate(
+        `document.querySelector('.language-selector button[lang="${language}"]').click()`,
+      );
+      await waitFor(`document.documentElement.lang === '${language}'`);
+      await evaluate("document.querySelector('a[href=\"/settings\"]').click()");
+      await waitFor("!!document.querySelector('.display-settings-page')");
+      await evaluate("document.fonts.ready.then(() => true)");
+      await waitFor(
+        "document.querySelector('.display-settings-page').closest('ion-content').classList.contains('hydrated')",
+      );
+      // Ionic's entering content completes its initial focus setup asynchronously.
+      await delay(300);
+      assert.equal(
+        await evaluate(
+          "document.querySelector('[role=switch]').getAttribute('aria-checked')",
+        ),
+        "true",
+      );
+      await evaluate("document.querySelector('[role=switch]').focus()");
+      for (const width of [375, 560, 561, 768, 899, 900, 1280]) {
+        contents.enableDeviceEmulation({
+          screenPosition: "desktop",
+          screenSize: { width, height: 900 },
+          viewPosition: { x: 0, y: 0 },
+          deviceScaleFactor: 1,
+          viewSize: { width, height: 900 },
+          scale: 1,
+        });
+        await waitFor(`innerWidth === ${width}`);
+        await delay(100);
+        assert.deepEqual(
+          await evaluate(`(() => {
+          const control = document.querySelector('[role=switch]');
+          const page = document.querySelector('.display-settings-page');
+          const rect = control.getBoundingClientRect();
+          return { focused: document.activeElement === control, outlined: getComputedStyle(control).outlineStyle !== 'none',
+            noOverflow: page.scrollWidth <= page.clientWidth, usable: rect.width >= 44 && rect.height >= 44,
+            contained: rect.left >= 0 && rect.right <= innerWidth, activeTag: document.activeElement.tagName };
+        })()`),
+          {
+            focused: true,
+            outlined: true,
+            noOverflow: true,
+            usable: true,
+            contained: true,
+            activeTag: "BUTTON",
+          },
+          `Focused Settings ${language} at ${width}px`,
+        );
+        if (screenshots && [375, 768, 1280].includes(width))
+          await writeFile(
+            path.join(screenshots, `${language}-${width}-settings.png`),
+            (await contents.capturePage()).toPNG(),
+          );
+      }
+      contents.disableDeviceEmulation();
+      await evaluate("document.querySelector('[role=switch]').click()");
+      await waitFor(
+        "document.querySelector('[role=switch]').getAttribute('aria-checked') === 'false'",
+      );
+      await evaluate("document.querySelector('a[href=\"/sales\"]').click()");
+      await waitFor("!!document.querySelector('#purityGradeId')");
+      assert.equal(
+        await evaluate(
+          "document.querySelector('[role=switch]').getAttribute('aria-checked')",
+        ),
+        "false",
+      );
+      await calculateExample();
+      assert.equal(
+        await evaluate("!!document.querySelector('.preview-grams-row')"),
+        false,
+      );
+      await evaluate("document.querySelector('[role=switch]').click()");
+      await waitFor("!!document.querySelector('.preview-grams-row')");
+    }
+    console.log(
+      "Shared Settings/Preview switches, ON default, exact/captured physical grams, both toggle states, halfway-up example and focused bilingual Settings layouts passed.",
+    );
     await evaluate("document.querySelector('a[href=\"/inventory\"]').click()");
     await waitFor(
       "location.pathname === '/inventory' && !!document.querySelector('h1')",
@@ -461,6 +701,12 @@ async function runSmoke(): Promise<void> {
       console.log(
         "Production security: inline-script CSP, download denial, missing assets and file exposure checks passed.",
       );
+    // The smoke launcher waits for process exit, then starts a second process with this profile.
+    await evaluate("document.querySelector('[role=switch]').click()");
+    await waitFor(
+      "document.querySelector('[role=switch]').getAttribute('aria-checked') === 'false'",
+    );
+    await contents.session.flushStorageData();
     window.destroy();
   } catch (error) {
     exitCode = 1;
@@ -469,7 +715,10 @@ async function runSmoke(): Promise<void> {
   } finally {
     clearTimeout(timeout);
     // Chromium may still hold profile files until exit; cleanup is best-effort test data only.
-    await rm(profile, { recursive: true, force: true }).catch(() => undefined);
+    if (!suppliedProfile)
+      await rm(profile, { recursive: true, force: true }).catch(
+        () => undefined,
+      );
     app.exit(exitCode);
   }
 }

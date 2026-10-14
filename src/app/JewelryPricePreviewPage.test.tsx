@@ -9,10 +9,20 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { i18n } from "../locales/i18n";
 import { JewelryPricePreviewPage } from "./JewelryPricePreviewPage";
+import { DisplayPreferencesProvider } from "./DisplayPreferences";
 
 beforeEach(async () => {
+  window.localStorage.clear();
   await i18n.changeLanguage("en");
 });
+
+function renderPreview() {
+  return render(
+    <DisplayPreferencesProvider>
+      <JewelryPricePreviewPage />
+    </DisplayPreferencesProvider>,
+  );
+}
 
 afterEach(() => {
   cleanup();
@@ -31,7 +41,7 @@ function enterRing() {
 
 describe("Jewelry Price Preview screen", () => {
   it("retains Myanmar input text, exact results and independent rates through both languages", async () => {
-    const { container } = render(<JewelryPricePreviewPage />);
+    const { container } = renderPreview();
     const inputValues = {
       shopSellRateMmkPerKyattha: "၈၅၀၀၀၀၀",
       physicalKyattha: "၀",
@@ -81,7 +91,7 @@ describe("Jewelry Price Preview screen", () => {
   });
 
   it("retains rejected Myanmar text and displays the existing validation error", () => {
-    render(<JewelryPricePreviewPage />);
+    renderPreview();
     const rate = screen.getByLabelText(
       "Temporary selling rate (MMK per Kyattha)",
     );
@@ -92,7 +102,7 @@ describe("Jewelry Price Preview screen", () => {
     expect(screen.getByText(/Enter a positive rate/)).toBeTruthy();
   });
   it("starts at 15 Pae and shows the exact component apart from physical weight", () => {
-    render(<JewelryPricePreviewPage />);
+    renderPreview();
     expect(
       screen.getByRole("heading", { name: "Jewelry Price Preview" }),
     ).toBeTruthy();
@@ -119,7 +129,7 @@ describe("Jewelry Price Preview screen", () => {
   });
 
   it("keeps temporary 15-Pae and 16-Pae rates separate when switching purity", () => {
-    render(<JewelryPricePreviewPage />);
+    renderPreview();
     const purity = screen.getByLabelText("Jewelry purity");
     const rate = screen.getByLabelText(
       "Temporary selling rate (MMK per Kyattha)",
@@ -143,7 +153,7 @@ describe("Jewelry Price Preview screen", () => {
   });
 
   it("shows understandable input errors and keeps a fractional MMK result exact", () => {
-    render(<JewelryPricePreviewPage />);
+    renderPreview();
     fireEvent.change(
       screen.getByLabelText("Temporary selling rate (MMK per Kyattha)"),
       { target: { value: "-1" } },
@@ -178,7 +188,7 @@ describe("Jewelry Price Preview screen", () => {
   });
 
   it("shows Burmese labels and preserves the draft through a language change", async () => {
-    render(<JewelryPricePreviewPage />);
+    renderPreview();
     fireEvent.change(
       screen.getByLabelText("Temporary selling rate (MMK per Kyattha)"),
       { target: { value: "8000000" } },
