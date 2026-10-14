@@ -1,6 +1,6 @@
 // Test-only main process. No test hook is exposed to the renderer or production entry.
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -53,6 +53,105 @@ async function runSmoke(): Promise<void> {
         await delay(50);
       }
       throw new Error(`Renderer condition failed: ${script}`);
+    }
+    async function enterInput(id: string, value: string): Promise<void> {
+      await evaluate(`(() => {
+        const input = document.getElementById(${JSON.stringify(id)});
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`);
+    }
+    async function selectPurity(value: string): Promise<void> {
+      await evaluate(`(() => {
+        const select = document.getElementById('purityGradeId');
+        select.value = ${JSON.stringify(value)};
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      assert.equal(
+        await evaluate("!!document.querySelector('.preview-results')"),
+        false,
+      );
+    }
+    async function expectPrice(expected: string): Promise<void> {
+      await evaluate(
+        "document.querySelector('.jewelry-preview-submit').click()",
+      );
+      await waitFor("!!document.querySelector('.preview-price-row dd')");
+      assert.equal(
+        await evaluate(
+          "document.querySelector('.preview-price-row dd').textContent",
+        ),
+        `${expected} MMK`,
+      );
+    }
+    const screenshots =
+      process.env.POS_PREVIEW_SCREENSHOTS === "1"
+        ? await mkdtemp(path.join(os.tmpdir(), "pos-number-preview-"))
+        : undefined;
+    async function checkLayouts(language: "en" | "my"): Promise<void> {
+      await evaluate("document.fonts.ready.then(() => true)");
+      await evaluate(
+        "document.getElementById('shopSellRateMmkPerKyattha').focus()",
+      );
+      const values = await evaluate(
+        "Array.from(document.querySelectorAll('form input'), e => e.value)",
+      );
+      for (const width of [375, 487, 560, 561, 768, 780, 781, 899, 900, 1280]) {
+        // Explicit CSS viewports avoid Windows DPI/minimum-window-size effects.
+        contents.enableDeviceEmulation({
+          screenPosition: "desktop",
+          screenSize: { width, height: 900 },
+          viewPosition: { x: 0, y: 0 },
+          deviceScaleFactor: 1,
+          viewSize: { width, height: 900 },
+          scale: 1,
+        });
+        await waitFor(`innerWidth === ${width}`);
+        await delay(100);
+        assert.deepEqual(
+          await evaluate(
+            "Array.from(document.querySelectorAll('form input'), e => e.value)",
+          ),
+          values,
+        );
+        assert.equal(
+          await evaluate(`(() => {
+          const input = document.getElementById('shopSellRateMmkPerKyattha');
+          const hint = document.getElementById('preview-rate-hint');
+          const page = document.querySelector('.page-container');
+          const result = document.querySelector('.preview-results-card');
+          const controls = [...document.querySelectorAll('form input, form select, form button')];
+          return document.activeElement === input && getComputedStyle(input).outlineStyle !== 'none'
+            && hint.getBoundingClientRect().top - input.getBoundingClientRect().bottom >= 8
+            && page.scrollWidth <= page.clientWidth && result.scrollWidth <= result.clientWidth
+            && controls.every(control => {
+              const rect = control.getBoundingClientRect();
+              return rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth;
+            });
+        })()`),
+          true,
+          `Focused ${language} layout at ${width}px`,
+        );
+        if (screenshots && [375, 768, 1280].includes(width)) {
+          for (const [name, selector] of [
+            ["input", "#shopSellRateMmkPerKyattha"],
+            ["result", ".preview-results-card"],
+          ]) {
+            await evaluate(
+              `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'center' })`,
+            );
+            await delay(100);
+            await writeFile(
+              path.join(screenshots, `${language}-${width}-${name}.png`),
+              (await contents.capturePage()).toPNG(),
+            );
+          }
+        }
+      }
+      contents.disableDeviceEmulation();
+      console.log(
+        `Focused ${language} layouts: 10 widths (375–1280 CSS px), controls, rate-help clearance, unchanged input and no horizontal overflow passed.`,
+      );
     }
     async function reloadWithKeyboard(language: "en" | "my"): Promise<void> {
       const expectedUrl = (development ? DEV_URL : APP_URL) + "sales";
@@ -152,7 +251,7 @@ async function runSmoke(): Promise<void> {
   })()`);
     await waitFor("document.documentElement.lang === 'en'");
     await reloadWithKeyboard("en");
-    async function calculateExample(): Promise<void> {
+    async function calculateExample(myanmarDigits = false): Promise<void> {
       for (const [id, value] of Object.entries({
         shopSellRateMmkPerKyattha: "8000000",
         physicalKyattha: "0",
@@ -161,22 +260,24 @@ async function runSmoke(): Promise<void> {
         workshopMakingYway: "3",
         shopProfitYway: "1",
       })) {
-        await evaluate(`(() => {
-      const input = document.getElementById(${JSON.stringify(id)});
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    })()`);
+        const text = myanmarDigits
+          ? value.replace(/[0-9]/g, (digit) =>
+              String.fromCharCode(0x1040 + Number(digit)),
+            )
+          : value;
+        await enterInput(id, text);
+        assert.equal(
+          await evaluate(
+            `document.getElementById(${JSON.stringify(id)}).value`,
+          ),
+          text,
+        );
       }
       assert.equal(
         await evaluate("document.querySelector('#purityGradeId').value"),
         "15-pae",
       );
-      await evaluate(
-        "document.querySelector('.jewelry-preview-submit').click()",
-      );
-      await waitFor(
-        "document.querySelector('.preview-price-row dd')?.textContent.startsWith('937500 ')",
-      );
+      await expectPrice("937,500");
       assert.match(
         String(
           await evaluate(
@@ -199,7 +300,7 @@ async function runSmoke(): Promise<void> {
       await evaluate(
         "document.querySelector('.preview-price-row dd').textContent",
       ),
-      "937500 MMK",
+      "937,500 MMK",
     );
     assert.equal(
       await evaluate(
@@ -213,6 +314,7 @@ async function runSmoke(): Promise<void> {
       ),
       "15 Yway",
     );
+    await checkLayouts("en");
     const values = await evaluate(
       "Array.from(document.querySelectorAll('form input'), e => e.value)",
     );
@@ -240,11 +342,54 @@ async function runSmoke(): Promise<void> {
           "document.querySelector('.preview-price-row dd').textContent",
         ),
       ),
-      /^937500 /,
+      /^937,500 /,
     );
+    await checkLayouts("my");
+    if (screenshots)
+      console.log(
+        `Preview layout screenshots retained locally: ${screenshots}`,
+      );
+    assert.equal(
+      await evaluate("document.body.textContent.includes('SHOP_SELL')"),
+      false,
+    );
+    await selectPurity("16-pae");
+    assert.equal(
+      await evaluate(
+        "document.getElementById('shopSellRateMmkPerKyattha').value",
+      ),
+      "",
+    );
+    await enterInput("shopSellRateMmkPerKyattha", "၉000000");
+    await expectPrice("1,054,687.5");
+    await selectPurity("15-pae");
+    assert.equal(
+      await evaluate(
+        "document.getElementById('shopSellRateMmkPerKyattha').value",
+      ),
+      "8000000",
+    );
+    await enterInput("shopSellRateMmkPerKyattha", "၈၅၀၀၀၀၀");
+    await expectPrice("996,093.75");
+    await selectPurity("16-pae");
+    assert.equal(
+      await evaluate(
+        "document.getElementById('shopSellRateMmkPerKyattha').value",
+      ),
+      "၉000000",
+    );
+    await expectPrice("1,054,687.5");
+    await selectPurity("15-pae");
+    assert.equal(
+      await evaluate(
+        "document.getElementById('shopSellRateMmkPerKyattha').value",
+      ),
+      "၈၅၀၀၀၀၀",
+    );
+    await expectPrice("996,093.75");
     await reloadWithKeyboard("my");
     // Preview drafts are intentionally unsaved; only the language preference survives reload.
-    await calculateExample();
+    await calculateExample(true);
     await evaluate("document.querySelector('a[href=\"/inventory\"]').click()");
     await waitFor(
       "location.pathname === '/inventory' && !!document.querySelector('h1')",
@@ -253,7 +398,7 @@ async function runSmoke(): Promise<void> {
     await waitFor("!!document.querySelector('#shopSellRateMmkPerKyattha')");
     assert.deepEqual(errors, []);
     console.log(
-      `${development ? "Development" : "Offline production"} renderer: /sales reload, route navigation, English/Burmese and exact 937500 MMK / 11 physical / 15 equivalent passed; no application console errors.`,
+      `${development ? "Development" : "Offline production"} renderer: /sales reload, route navigation, English/Burmese, Myanmar/mixed digits, independent rates and exact 937,500 / 996,093.75 / 1,054,687.5 MMK with 11 physical / 15 equivalent passed; no application console errors.`,
     );
 
     assert.deepEqual(

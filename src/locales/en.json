@@ -80,10 +80,10 @@
   "jewelryPreview": {
     "title": "Jewelry Price Preview",
     "previewOnly": "Preview only",
-    "intro": "Enter an unsaved SHOP_SELL rate for the selected purity and the item's weight components.",
+    "intro": "Enter an unsaved selling rate for the selected purity and the item's weight components. Myanmar and Western digits are accepted.",
     "inputsTitle": "Jewelry and temporary rate",
     "purity": "Jewelry purity",
-    "shopSellRate": "Temporary SHOP_SELL rate (MMK per Kyattha)",
+    "shopSellRate": "Temporary selling rate (MMK per Kyattha)",
     "rateHint": "This quote applies only to {{purity}} in this preview. It is not an official shop rate.",
     "physicalGroup": "Physical net gold weight",
     "physicalHint": "Enter whole Kyattha, Pae and Yway counts. Stones and non-gold materials are excluded. Input precision policy is still open.",
@@ -96,9 +96,9 @@
     "noResult": "Enter a temporary rate and calculate to see the preview.",
     "physicalResult": "Physical gold",
     "sellingResult": "Selling equivalent",
-    "rateUsed": "Temporary SHOP_SELL rate used",
+    "rateUsed": "Temporary selling rate used",
     "goldBasedPrice": "Gold-based price",
-    "exactNote": "Exact value shown as a whole number or fraction. No MMK rounding has been applied.",
+    "exactNote": "Exact value shown as a whole number, terminating decimal or fraction. No MMK rounding has been applied.",
     "limitation": "This is not a checkout total. No official rate, item, sale or payment is saved.",
     "units": {
       "kyattha": "Kyattha",
@@ -109,7 +109,7 @@
     },
     "errors": {
       "purityUnavailable": "Select an available jewelry purity.",
-      "rateRequired": "Enter a temporary SHOP_SELL rate for this purity.",
+      "rateRequired": "Enter a temporary selling rate for this purity.",
       "ratePositiveDecimal": "Enter a positive rate using digits and an optional decimal point.",
       "wholeWeight": "Enter a whole, nonnegative weight count using digits.",
       "nonnegativeEquivalent": "Enter a nonnegative Yway equivalent using digits and an optional decimal point.",
