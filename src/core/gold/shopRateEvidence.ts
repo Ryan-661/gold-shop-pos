@@ -1,7 +1,19 @@
 // Internal validation shared only by the disconnected shop-rate evidence helpers.
 import { createPurposeGoldRate, type PurposeGoldRate } from "./purposeRate";
+import type { PurityGradeSnapshot } from "./purity";
 
 type ShopRateQuote = PurposeGoldRate<"SHOP_BUY" | "SHOP_SELL">;
+
+/** Same identity/definition semantics as the supplied matrix; presentation is not identity. */
+export function definition(purity: PurityGradeSnapshot) {
+  return {
+    id: purity.id,
+    definitionVersion: purity.definitionVersion,
+    purityScaleId: purity.purityScaleId,
+    nominalPaeYway: purity.nominalPaeYway,
+    nominalFraction: purity.nominalFraction,
+  };
+}
 
 export interface Instant {
   readonly second: string;
