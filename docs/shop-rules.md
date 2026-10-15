@@ -1248,7 +1248,7 @@ Do not hard-code UI logic around a fixed list of purity grades.
 
 # Gold Rate Rules
 
-Status: CONFIRMED PURITY/PURPOSE MATRIX, OWNER-ONLY PUBLICATION AND SHOP_BUY/SHOP_SELL DAILY CONFIRMATION; REMAINING VALIDITY/AUTHORITY OPEN
+Status: CONFIRMED PURITY/PURPOSE MATRIX, OWNER-ONLY PUBLICATION, IMMEDIATE SHOP_BUY/SHOP_SELL ACTIVATION AND DAILY CONFIRMATION; REMAINING VALIDITY/AUTHORITY OPEN
 
 The primary gold-market rate is normally quoted for:
 
@@ -1292,11 +1292,13 @@ Status: CONFIRMED BUSINESS RULES; PURE DAILY-CONDITION HELPER ONLY, OPERATIONAL 
 
 Only the owner may publish official shop rates. SHOP_BUY and SHOP_SELL require owner confirmation each business day, using the calendar date in Myanmar in **Asia/Yangon with a midnight boundary**, independent of the laptop's timezone. Confirmation happens whenever the owner opens; opening can be at 7 AM, 8 AM or another time and does not move the midnight boundary.
 
+**CONFIRMED immediate activation:** newly published SHOP_BUY and SHOP_SELL rates take effect immediately upon successful publication. This does not make saving a draft or clicking a button a successful publication, nor automatically confirm a rate for the current day. Future scheduling is deferred from this scope; backdating remains **OPEN and unavailable**. No REFERENCE activation or validity policy is inferred.
+
 Unchanged amounts may be explicitly reconfirmed without retyping. Previous-day rates remain historical but are not automatically current on the new date. Publication/reconfirmation must never rewrite completed transaction or settlement snapshots. Independently entered purity/purpose quotes, REFERENCE/SHOP_BUY/SHOP_SELL separation and exact arithmetic remain unchanged.
 
 **CONFIRMED intraday rate basis:** after an intraday change, unfinished selling **and customer-gold buying** transactions use the new applicable rate unless the owner approves using the earlier quoted rate. This settles only the rate basis, not selling totals, buying deductions or payouts. Earlier-rate approval does not waive daily owner confirmation. Completed historical snapshots remain unchanged. Trusted owner approval is not implemented, so these exceptions remain unavailable operationally; no override flag is authorized as a substitute.
 
-Owner-only publication does not decide draft-entry permissions or approve the entire permission matrix. REFERENCE validity/source selection, how the applicable intraday revision is selected, UI refresh/draft handling details, approval scope/expiry/revocation, future scheduling/backdating, withdrawal authority, other exceptions and operational clock/recovery safeguards remain **OPEN**. No “latest timestamp wins,” concurrency or cross-midnight exception policy is confirmed. The confirmed SHOP_BUY/SHOP_SELL rate day does not decide pawn calendars, workshop settlement cutoffs or a universal branch business day. No exception granting non-owner publication is authorized by these confirmed rules.
+Owner-only publication does not decide draft-entry permissions or approve the entire permission matrix. REFERENCE validity/source selection, UI refresh/draft handling details, approval scope/expiry/revocation, backdating, withdrawal authority, other exceptions and operational clock/recovery safeguards remain **OPEN**. Immediate activation is confirmed; the explicit current-revision reference, single-workstation publication order, stale-command checks and retry identity described in the specification are **ENGINEERING PROPOSALS**, not implemented mechanisms or additional confirmed shop policy. No “latest timestamp wins,” multi-device or cross-midnight exception policy is chosen. The confirmed SHOP_BUY/SHOP_SELL rate day does not decide pawn calendars, workshop settlement cutoffs or a universal branch business day. No exception granting non-owner publication is authorized by these confirmed rules.
 
 See [Gold Rate Publication and Daily Validity](gold-rate-management.md) for the disconnected `shopRateDay.ts` helper, implementation limits, append-only evidence proposal and future acceptance cases. The helper checks only supplied synthetic evidence's date and quote-content binding; it cannot establish owner authority, official/current-rate status or approval. Rate Management/Rate Board, publication/selection, trusted earlier-rate approval and operational daily-validity enforcement remain unimplemented; financial writes remain disabled. No business database schema is selected.
 
