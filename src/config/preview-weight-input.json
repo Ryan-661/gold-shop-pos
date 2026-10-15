@@ -1,0 +1,9 @@
+{
+  "id": "PREVIEW-MANUAL-WEIGHT-INPUT",
+  "version": "1",
+  "physicalGramDecimalPlaces": 3,
+  "physicalGramStep": "0.001",
+  "physicalYwayStep": "0.1",
+  "workshopMakingYwayStep": "0.01",
+  "shopProfitYwayStep": "0.1"
+}

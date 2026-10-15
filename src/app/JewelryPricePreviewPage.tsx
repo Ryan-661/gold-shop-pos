@@ -6,7 +6,7 @@ import {
   IonCardTitle,
 } from "@ionic/react";
 import { useTranslation } from "react-i18next";
-import type { JewelryGoldBasedPriceCalculation } from "../core/gold/jewelrySalePricing";
+import { previewWeightInputPolicy } from "./previewWeightInput";
 import { PageFrame } from "./PageFrame";
 import { useDisplayPreferences } from "./DisplayPreferences";
 import { PhysicalGramsSwitch } from "./PhysicalGramsSwitch";
@@ -19,6 +19,8 @@ import {
   type JewelryPreviewError,
   type JewelryPreviewField,
   type JewelryPreviewFields,
+  type JewelryPreviewResult,
+  type PhysicalSource,
 } from "./jewelryPreviewModel";
 
 interface PreviewDraft {
@@ -27,6 +29,8 @@ interface PreviewDraft {
   readonly physicalKyattha: string;
   readonly physicalPae: string;
   readonly physicalYway: string;
+  readonly physicalSource: PhysicalSource;
+  readonly physicalGrams: string;
   readonly workshopMakingYway: string;
   readonly shopProfitYway: string;
 }
@@ -35,6 +39,7 @@ type WeightField =
   | "physicalKyattha"
   | "physicalPae"
   | "physicalYway"
+  | "physicalGrams"
   | "workshopMakingYway"
   | "shopProfitYway";
 
@@ -56,6 +61,8 @@ function initialDraft(): PreviewDraft {
     physicalKyattha: "0",
     physicalPae: "0",
     physicalYway: "0",
+    physicalSource: "traditional",
+    physicalGrams: "0",
     workshopMakingYway: "0",
     shopProfitYway: "0",
   };
@@ -73,8 +80,9 @@ export function JewelryPricePreviewPage() {
     Partial<Record<JewelryPreviewField, JewelryPreviewError>>
   >({});
   const [generalError, setGeneralError] = useState<JewelryPreviewError>();
-  const [calculation, setCalculation] =
-    useState<JewelryGoldBasedPriceCalculation>();
+  const [preview, setPreview] =
+    useState<Extract<JewelryPreviewResult, { ok: true }>>();
+  const calculation = preview?.calculation;
 
   const selectedRate = draft.ratesByPurity[draft.purityGradeId] ?? "";
   const grams =
@@ -91,7 +99,7 @@ export function JewelryPricePreviewPage() {
     : "";
 
   function clearPreview() {
-    setCalculation(undefined);
+    setPreview(undefined);
     setErrors({});
     setGeneralError(undefined);
   }
@@ -125,16 +133,18 @@ export function JewelryPricePreviewPage() {
       physicalKyattha: draft.physicalKyattha,
       physicalPae: draft.physicalPae,
       physicalYway: draft.physicalYway,
+      physicalSource: draft.physicalSource,
+      physicalGrams: draft.physicalGrams,
       workshopMakingYway: draft.workshopMakingYway,
       shopProfitYway: draft.shopProfitYway,
     };
     const result = calculateJewelryPreview(fields);
     if (result.ok) {
-      setCalculation(result.calculation);
+      setPreview(result);
       setErrors({});
       setGeneralError(undefined);
     } else {
-      setCalculation(undefined);
+      setPreview(undefined);
       setErrors(result.errors);
       setGeneralError(result.generalError);
     }
@@ -144,7 +154,7 @@ export function JewelryPricePreviewPage() {
     const error = errors[field];
     return error ? (
       <p id={`${field}-error`} className="preview-field-error">
-        {t(`jewelryPreview.errors.${error}`)}
+        {t(`jewelryPreview.errors.${error}`, previewWeightInputPolicy)}
       </p>
     ) : null;
   }
@@ -216,38 +226,108 @@ export function JewelryPricePreviewPage() {
 
                 <fieldset className="preview-fieldset">
                   <legend>{t("jewelryPreview.physicalGroup")}</legend>
-                  <p className="preview-field-hint">
-                    {t("jewelryPreview.physicalHint")}
-                  </p>
-                  <div className="preview-field-grid preview-physical-grid">
-                    {physicalFields.map((field) => (
-                      <div className="preview-field" key={field.key}>
-                        <label htmlFor={field.key}>
-                          {t(`jewelryPreview.units.${field.label}`)}
-                        </label>
-                        <input
-                          id={field.key}
-                          type="text"
-                          inputMode="numeric"
-                          value={draft[field.key]}
-                          onChange={(event) =>
-                            changeWeight(field.key, event.currentTarget.value)
-                          }
-                          aria-invalid={Boolean(errors[field.key])}
-                          aria-describedby={
-                            errors[field.key] ? `${field.key}-error` : undefined
-                          }
-                        />
-                        {fieldError(field.key)}
-                      </div>
-                    ))}
+                  <div className="preview-field">
+                    <label htmlFor="physicalSource">
+                      {t("jewelryPreview.physicalSource")}
+                    </label>
+                    <select
+                      id="physicalSource"
+                      value={draft.physicalSource}
+                      onChange={(event) => {
+                        const physicalSource = event.currentTarget.value;
+                        if (
+                          physicalSource !== "traditional" &&
+                          physicalSource !== "gram"
+                        )
+                          return;
+                        setDraft((previous) => ({
+                          ...previous,
+                          physicalSource,
+                        }));
+                        clearPreview();
+                      }}
+                    >
+                      <option value="traditional">
+                        {t("jewelryPreview.traditionalSource")}
+                      </option>
+                      <option value="gram">
+                        {t("jewelryPreview.gramSource")}
+                      </option>
+                    </select>
                   </div>
+                  <p className="preview-field-hint">
+                    {t(
+                      draft.physicalSource === "gram"
+                        ? "jewelryPreview.gramHint"
+                        : "jewelryPreview.physicalHint",
+                      previewWeightInputPolicy,
+                    )}
+                  </p>
+                  {draft.physicalSource === "gram" ? (
+                    <div className="preview-field">
+                      <label htmlFor="physicalGrams">
+                        {t("jewelryPreview.physicalGrams")}
+                      </label>
+                      <input
+                        id="physicalGrams"
+                        type="text"
+                        inputMode="decimal"
+                        value={draft.physicalGrams}
+                        onChange={(event) =>
+                          changeWeight(
+                            "physicalGrams",
+                            event.currentTarget.value,
+                          )
+                        }
+                        aria-invalid={Boolean(errors.physicalGrams)}
+                        aria-describedby={
+                          errors.physicalGrams
+                            ? "physicalGrams-error"
+                            : undefined
+                        }
+                      />
+                      {fieldError("physicalGrams")}
+                    </div>
+                  ) : (
+                    <div className="preview-field-grid preview-physical-grid">
+                      {physicalFields.map((field) => (
+                        <div className="preview-field" key={field.key}>
+                          <label htmlFor={field.key}>
+                            {t(`jewelryPreview.units.${field.label}`)}
+                          </label>
+                          <input
+                            id={field.key}
+                            type="text"
+                            inputMode={
+                              field.key === "physicalYway"
+                                ? "decimal"
+                                : "numeric"
+                            }
+                            value={draft[field.key]}
+                            onChange={(event) =>
+                              changeWeight(field.key, event.currentTarget.value)
+                            }
+                            aria-invalid={Boolean(errors[field.key])}
+                            aria-describedby={
+                              errors[field.key]
+                                ? `${field.key}-error`
+                                : undefined
+                            }
+                          />
+                          {fieldError(field.key)}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </fieldset>
 
                 <fieldset className="preview-fieldset">
                   <legend>{t("jewelryPreview.equivalentGroup")}</legend>
                   <p className="preview-field-hint">
-                    {t("jewelryPreview.equivalentHint")}
+                    {t(
+                      "jewelryPreview.equivalentHint",
+                      previewWeightInputPolicy,
+                    )}
                   </p>
                   <div className="preview-field-grid">
                     {equivalentFields.map((field) => (

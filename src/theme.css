@@ -338,6 +338,11 @@ body {
   margin: 6px 0 0;
 }
 
+.preview-field .preview-field-error {
+  /* Keep full bilingual errors clear of a focused input's outline. */
+  margin-top: 12px;
+}
+
 .preview-error-summary {
   margin: 4px 0 15px;
 }
@@ -386,6 +391,13 @@ body {
 .preview-results .preview-price-row dd {
   color: #6d4c0e;
   font-size: 1.2rem;
+  text-align: start;
+}
+
+.preview-results .preview-price-row {
+  /* Give long exact gram-source fractions the full result-card width. */
+  flex-direction: column;
+  gap: 6px;
 }
 
 .preview-limitation {

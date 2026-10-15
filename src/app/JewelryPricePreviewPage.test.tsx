@@ -40,6 +40,113 @@ function enterRing() {
 }
 
 describe("Jewelry Price Preview screen", () => {
+  it("shares source selection, preserves separate drafts and keeps grams entry independent of display", async () => {
+    const { container } = renderPreview();
+    const change = (id: string, value: string) =>
+      fireEvent.change(container.querySelector(`#${id}`)!, {
+        target: { value },
+      });
+    const calculate = () =>
+      fireEvent.click(container.querySelector(".jewelry-preview-submit")!);
+    expect(screen.getByLabelText("Physical weight source")).toHaveProperty(
+      "value",
+      "traditional",
+    );
+    enterRing();
+    change("shopSellRateMmkPerKyattha", "8000000");
+    calculate();
+    expect(screen.getByText("937,500 MMK")).toBeTruthy();
+    change("physicalYway", "၃.1");
+    expect(container.querySelector(".preview-results")).toBeNull();
+    change("workshopMakingYway", "၃.25");
+    change("shopProfitYway", "၁.2");
+    calculate();
+    expect(screen.getByText("971,875 MMK")).toBeTruthy();
+    expect(screen.getByText("15.55 Yway")).toBeTruthy();
+    change("physicalSource", "gram");
+    expect(container.querySelector(".preview-results")).toBeNull();
+    expect(container.querySelector("#physicalYway")).toBeNull();
+    change("physicalGrams", " ၁.4၀3 ");
+    change("workshopMakingYway", "3");
+    change("shopProfitYway", "1");
+    calculate();
+    expect(screen.getByText("612,253,250,000/653,173 MMK")).toBeTruthy();
+    expect(screen.getByText("7,183,360/653,173 Yway")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(container.querySelector(".preview-grams-row")).toBeNull();
+    expect(screen.getByLabelText("Physical net gold (grams)")).toHaveProperty(
+      "value",
+      " ၁.4၀3 ",
+    );
+    expect(screen.getByText("612,253,250,000/653,173 MMK")).toBeTruthy();
+    await act(() => i18n.changeLanguage("my"));
+    expect(container.querySelector("#physicalSource")).toHaveProperty(
+      "value",
+      "gram",
+    );
+    expect(container.querySelector("#physicalGrams")).toHaveProperty(
+      "value",
+      " ၁.4၀3 ",
+    );
+    expect(screen.getByText("612,253,250,000/653,173 MMK")).toBeTruthy();
+    change("physicalGrams", "၁.4031");
+    expect(container.querySelector(".preview-results")).toBeNull();
+    calculate();
+    expect(
+      container.querySelector("#physicalGrams")?.getAttribute("aria-invalid"),
+    ).toBe("true");
+    expect(
+      container
+        .querySelector("#physicalGrams")
+        ?.getAttribute("aria-describedby"),
+    ).toBe("physicalGrams-error");
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(container.querySelector("#physicalGrams")).toHaveProperty(
+      "value",
+      "၁.4031",
+    );
+    await act(() => i18n.changeLanguage("en"));
+    expect(
+      screen.getByText(/Enter nonnegative grams with up to 3/),
+    ).toBeTruthy();
+    change("physicalSource", "traditional");
+    expect(container.querySelector("#physicalYway")).toHaveProperty(
+      "value",
+      "၃.1",
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    change("physicalSource", "gram");
+    expect(container.querySelector("#physicalGrams")).toHaveProperty(
+      "value",
+      "၁.4031",
+    );
+  });
+
+  it.each([
+    ["physicalYway", "11.05", "physicalYway-error"],
+    ["workshopMakingYway", "3.251", "workshopMakingYway-error"],
+    ["shopProfitYway", "1.25", "shopProfitYway-error"],
+  ])(
+    "associates the %s precision error with its original input",
+    (id, value, error) => {
+      const { container } = renderPreview();
+      fireEvent.change(container.querySelector(`#${id}`)!, {
+        target: { value },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Calculate preview" }),
+      );
+      expect(container.querySelector(`#${id}`)).toHaveProperty("value", value);
+      expect(
+        container.querySelector(`#${id}`)?.getAttribute("aria-describedby"),
+      ).toBe(error);
+      expect(container.querySelector(`#${error}`)?.textContent).toContain(
+        "not rounded",
+      );
+    },
+  );
   it("retains Myanmar input text, exact results and independent rates through both languages", async () => {
     const { container } = renderPreview();
     const inputValues = {
