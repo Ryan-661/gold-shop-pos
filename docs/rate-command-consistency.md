@@ -1,6 +1,6 @@
 # Rate-command consistency contract
 
-Status: **ENGINEERING PROPOSAL — documentation review pending; NOT IMPLEMENTED.** Prepared from clean, synchronized `master` at `7e3168d141bb5ad191b6909120d88a2a69bff2b6` on `review/rate-command-consistency-contract`. This is a technical recommendation for future single-workstation SHOP_BUY/SHOP_SELL publication and reconfirmation, not authorization to build a writer. Financial writes remain disabled.
+Status: **ENGINEERING PROPOSAL — documentation review accepted at `4561755`; NOT IMPLEMENTED.** Prepared from clean, synchronized `master` at `7e3168d141bb5ad191b6909120d88a2a69bff2b6` on `review/rate-command-consistency-contract`. This is a technical recommendation for future single-workstation SHOP_BUY/SHOP_SELL publication and reconfirmation, not authorization to build a writer. Financial writes remain disabled.
 
 ## Confirmed business rules — unchanged
 
@@ -94,4 +94,6 @@ These are proposed integration/failure-injection cases for a later authorized im
 
 ## Documentation validation
 
-Only this new contract, `../TASKS.md` and a short link/status in `gold-rate-management.md` change. `npx prettier --check docs/rate-command-consistency.md TASKS.md docs/gold-rate-management.md`, working `git diff --check` and staged `git diff --cached --check` pass for this documentation task. Application tests, native smoke, audit and prior compatibility/review counts are **historical; not rerun**. No implementation, schema, migration, production record, dependency, UI/IPC or business-rule change is included. Contract acceptance remains pending review; this task does not begin the implementation or another milestone.
+Only this new contract, `../TASKS.md` and a short link/status in `gold-rate-management.md` change. `npx prettier --check docs/rate-command-consistency.md TASKS.md docs/gold-rate-management.md`, working `git diff --check` and staged `git diff --cached --check` pass for this documentation task. Application tests, native smoke, audit and prior compatibility/review counts are **historical; not rerun**. No implementation, schema, migration, production record, dependency, UI/IPC or business-rule change is included. Documentation review accepted at `4561755`; this task does not begin the implementation or another milestone.
+
+Independent review matched the exact pushed tree `b307d545b6345c72d26701dd016e570d94c3a3a6` at `456175583bb6158a6610584b349b90f898afc68d`: three documentation files, +102/-1. Repository claims were checked against the actual authorization/coordinator/planner/SQLite/port contracts; all 11 local links, scoped formatting and working/staged whitespace checks passed. No blocking findings remain. The owner authorized recording acceptance and merging PR #17; this three-document closeout repeats scoped formatting and whitespace checks only. Application tests and native smokes remain historical. Acceptance covers this conditional technical proposal, not an implemented service or a new confirmed shop rule; every prerequisite and OPEN/PROVISIONAL classification remains unchanged, and financial writes remain disabled.
