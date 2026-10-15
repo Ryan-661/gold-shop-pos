@@ -4,6 +4,8 @@ Status: focused requirements with a disconnected pure daily-condition helper imp
 
 Current documentation milestone: publication/current-revision contract prepared from clean, synchronized `master` at `57370b433ce7840e1920af8b33b77379491c9b83` on `review/rate-activation-contract`; **contract documentation review accepted at `de410196`**. Immediate SHOP_BUY/SHOP_SELL activation is owner-confirmed policy. The atomic action, current-reference, ordering and retry design below is an ENGINEERING PROPOSAL only.
 
+Current implementation milestone: a disconnected synthetic current-reference resolver prepared from clean `b86b0de64ff0857e75de850097e384d6c921e945` on `review/shop-rate-current`; **implementation acceptance pending review**. It checks supplied reference/publication/confirmation binding only, not whether a trusted publication happened or the supplied reference is actually current. No publication/order/retry/approval service is implemented.
+
 [Shop rules](shop-rules.md#official-publication-and-daily-confirmation) are the primary source for confirmed decisions. [Business rules](business-rules.md#rates-and-pricing) preserve exact calculations; [security](security.md#official-rate-publication-authority) defines the authority boundary. This document separates owner-confirmed policy, existing capabilities, engineering proposals and remaining [OPEN questions](open-questions.md).
 
 ## Owner-confirmed rules
@@ -25,11 +27,12 @@ Exact quoted MMK per Kyattha, purity and captured weight standards are preserved
 
 - `src/core/gold/purposeRate.ts` validates explicitly supplied purpose-specific exact quotes and captures immutable quote snapshots, with identity/version, branch, purity, standard and time metadata. Those fields alone do not prove publication or authority.
 - `src/core/gold/rateMatrix.ts` selects an explicitly supplied matching branch/purity/purpose snapshot, rejects duplicates without external selection and never derives a missing quote. It does not select the current operational quote or implement daily confirmation.
+- `src/core/gold/shopRateCurrent.ts` resolves only an explicitly supplied synthetic current-publication reference against its publication, requested slot and explicit confirmation. Its limited result is not operational current-rate authority; see the API below.
 - `src/core/gold/jewelrySalePricing.ts` computes the exact gold-based component from a supplied SHOP_SELL snapshot. The `/sales` Jewelry Price Preview holds temporary unsaved purity-specific selling rates; it neither publishes official rates nor enforces this rate-day policy.
 - `src/services/trustedAuthorization.ts` is a disconnected checker using injected trusted sources and a clock. It is not login, session issuance, operational owner verification or a publication service. Its action vocabulary is not an approved production permission matrix.
 - The Electron preview host exposes no privileged renderer API. SQLite connection, migration and recovery foundations remain disconnected, with synthetic fixtures only and no production business schema.
 
-There is no official Rate Board, draft/publication command, persistent official quote store, operational current-rate resolver, confirmation audit mechanism, operational authentication/grants or financial write path. The helper below changes only the disconnected date/content check, not these operational facts.
+There is no official Rate Board, draft/publication command, persistent official quote store, operational current-rate resolver, confirmation audit mechanism, operational authentication/grants or financial write path. The helpers below check only supplied synthetic date/content/reference evidence, not these operational facts.
 
 ### Implemented daily-condition helper
 
@@ -44,7 +47,27 @@ The result has `scope: "date_and_quote_binding_only"`, `timeZone`, `checkedAtUtc
 
 UTC input syntax is four-digit positive Gregorian years (`0001`–`9999`), seconds and optional fractional seconds, ending in `Z`; derived dates must also fit four-digit years. Invalid calendars/24:00/leap-second text, offsets, missing UTC markers and non-string inputs reject. Fractional seconds are retained and compared exactly for future-evidence checks, without a millisecond truncation allowance. Calendar conversion uses the UTC whole second, since fractional seconds cannot change the date within it. These are this helper's parsing limits, not an operational clock, weight/input precision or settlement policy.
 
-Synthetic records cannot authenticate an owner or establish clock trust. Separate callers must establish authenticity, the applicable revision, trusted time and final atomic authorization/write guarantees before operational integration. No current-rate selection, publication, earlier-rate approval, renderer/UI, SQLite, login, grants, IPC or financial writes are implemented.
+Synthetic records cannot authenticate an owner or establish clock trust. Separate callers must establish authenticity, the applicable revision, trusted time and final atomic authorization/write guarantees before operational integration. No operational current-rate selection, publication, earlier-rate approval, renderer/UI, SQLite, login, grants, IPC or financial writes are implemented.
+
+### Implemented current-reference binding helper
+
+`resolveCurrentShopRate(selection, reference, publication, confirmation, atUtc)` in `src/core/gold/shopRateCurrent.ts` receives the requested `RateMatrixSelection<"SHOP_BUY" | "SHOP_SELL">` (branch and validated purity identity/definition), one explicit reference, its referenced publication, explicit confirmation and an explicit UTC evaluation instant. Its minimal serializable records are deliberately **synthetic**:
+
+| Contract                                 | Required content                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| `SyntheticCurrentShopRateReference`      | `publicationId` and the complete exact `quote`                                       |
+| `SyntheticShopRatePublication`           | `id`, complete exact `quote` and separate `publishedAtUtc`                           |
+| `SyntheticPublishedShopRateConfirmation` | `publicationId` plus the existing `{ quote, confirmedAtUtc, rateDate }` day evidence |
+
+The reference and publication must agree on publication identity and full normalized quote content, including branch, purpose, purity snapshot/definition, quote identity/version, exact amount, captured standard factors and revision metadata. The confirmation must bind both to that publication ID and its exact quote; an unchanged price does not make another publication's confirmation reusable. Requested-slot matching uses the same purity identity/definition semantics as the existing matrix: ID, definition version, purity scale, nominal Pae/Yway and normalized fraction. Requested presentation labels are not slot identity, but captured quote labels/metadata must agree across evidence. No timestamp scan, historical fallback, cross-purity/purpose substitution or price derivation exists; REFERENCE rejects.
+
+The separate publication instant must be calendar-valid UTC and no later than evaluation. Confirmation must be at or after publication and no later than evaluation; equality is allowed. Directly shared internal validation/comparison in `shopRateEvidence.ts` preserves exact arbitrary fractional-second ordering and rejects inherited/non-data records and ordinary accessor/coercion hooks. The resolver reuses `checkShopRateDay` for exact quote/date binding and Asia/Yangon midnight expiry; that helper's public behavior/errors are unchanged. Explicit current-day reconfirmation of the same supplied publication can satisfy the daily condition without changing its publication instant or old evidence. Missing/malformed evidence or mismatched slot/publication/content rejects.
+
+The result contains `scope: "current_reference_and_day_binding_only"`, `timeZone`, `checkedAtUtc`, `rateDate`, copied `selection`, `reference`, `publication`, `confirmation` and selected `quote`. Copies are independent of caller records and deeply frozen; input records are neither modified nor frozen. **A pass cannot prove a trusted commit, owner authority, clock trust, actual currentness, operational applicability, permission or posting eligibility.** Consistent synthetic evidence for an older reference can pass if supplied; the caller must establish currentness through a later trusted boundary. No publication commands, ordering, retries, persistence, SQLite schema, authentication, approval, UI or IPC are added. Financial writes remain disabled.
+
+**Metadata-consistency limitation:** publication time is distinct from quote `createdAtUtc` / `effectiveAtUtc`, purity metadata and snapshot capture instants. Those quote metadata values are validated and bound, but their chronology relative to publication/evaluation is not enforced, and `effectiveAtUtc` neither selects a publication nor establishes applicability. Existing semantics are not rewritten or promoted into an activation rule. As with the day helper, outer quote snapshot `capturedAtUtc` is validated if present but is not revision content and is omitted from the canonical quote. This binding helper therefore cannot enforce the confirmed immediate-activation policy or operational metadata consistency; those remain future trusted publication/selection responsibilities.
+
+Focused pure pricing regressions use the selected 15-Pae SHOP_SELL quote with 11 physical + 3 making + 1 profit = 15 equivalent Yway: `8000000` gives exactly `937500 MMK`, and `8500000` gives exactly `996093.75 MMK`. Physical weight stays 11 Yway. These are calculation regressions, **not operational unfinished-sale acceptance**. Fresh repository validation is recorded in `../TASKS.md`; the operational cases below remain NOT EXECUTED.
 
 ## ENGINEERING PROPOSAL — atomic publication and current revisions
 
