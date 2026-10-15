@@ -286,3 +286,9 @@ export function planShopRateReconfirmation(
     }),
   });
 }
+
+/** Capture at a service boundary without changing the standalone planner. */
+export {
+  commandCopy as captureShopRateReconfirmationCommand,
+  stateCopy as captureShopRateReconfirmationState,
+};
