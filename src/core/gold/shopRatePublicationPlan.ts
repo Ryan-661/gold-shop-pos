@@ -288,3 +288,9 @@ export function planShopRatePublication(
     retryResult,
   });
 }
+
+/** Capture at a service boundary without changing the standalone planner. */
+export {
+  commandCopy as captureShopRatePublicationCommand,
+  stateCopy as captureShopRatePublicationState,
+};
