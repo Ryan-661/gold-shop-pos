@@ -86,7 +86,7 @@ The separate entry verifies the pinned Windows Electron main-process runtime, us
 
 A separate compatibility probe reuses `SqliteConnection(":memory:")`, verifies foreign keys, and round-trips ten serialized results from the actual shared-service checks, Burmese text and large fraction strings using bound `SELECT CAST(? AS TEXT)` parameters. It asserts exact text preservation and an empty schema, closes in `finally`, and reports the actual SQLite version. No tables, migrations, file database, operational storage adapter or application database are introduced.
 
-Runtime compatibility does not establish source/clock provenance, currentness, owner provisioning, real publication, persistence or atomic authorization/state/write consistency. Existing separate-read races and metadata/capture/replay limits remain unchanged. No UI, IPC, database adapter, permission, approval, dependency or financial-write change is included. Review acceptance remains pending; see [fresh evidence and limitations](validation/shared-service-smoke.md).
+Runtime compatibility does not establish source/clock provenance, currentness, owner provisioning, real publication, persistence or atomic authorization/state/write consistency. Existing separate-read races and metadata/capture/replay limits remain unchanged. No UI, IPC, database adapter, permission, approval, dependency or financial-write change is included. Implementation review accepted at `b0612d9`; see [fresh evidence and limitations](validation/shared-service-smoke.md).
 
 ### Gold-weight conversion boundary
 

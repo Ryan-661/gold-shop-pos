@@ -1,10 +1,20 @@
 # Isolated Electron shared-service smoke — validation report
 
-Implementation review acceptance is **pending**. Baseline: clean synchronized `master` at `8396274ce67cc374e55fccce99ecf094d136bfb6`. Branch: `review/electron-shared-service-smoke`. Client date: 2026-10-15. Repository commands use Windows x64 Node **24.20.0**.
+Implementation review **accepted at `b0612d9`**. Baseline: clean synchronized `master` at `8396274ce67cc374e55fccce99ecf094d136bfb6`. Branch: `review/electron-shared-service-smoke`. Client date: 2026-10-15. Repository commands use Windows x64 Node **24.20.0**.
+
+## Independent review and acceptance
+
+Implementation review accepted at `b0612d91ce739ed4a4f7c1a8dade2e08225ef5d6`, with Git tree `03399d324c4086f50398fa997468b1fc483ad5c3` independently matched. All four requested follow-ups are resolved: table-free SQLite TEXT compatibility, synchronous-spawn cleanup with focused regressions, ordinary typecheck coverage and fresh reported production desktop smoke. The complete implementation changes 14 files (+1018/-3); the follow-up alone changes 13 files.
+
+Independent Linux x64 Node **24.21.0** checks passed: **688 focused tests in 8 files**, **1613 full-suite tests in 44 files**, ordinary typecheck including the smoke configuration, lint, build, full formatting in the LF review checkout, and working/staged whitespace checks. The actual launcher configuration produced the 33-module bundle with Electron and Node built-ins external. The bundled shared checks and existing SQLite adapter passed **24 grouped checks and 13 TEXT round-trips**, reporting SQLite **3.53.4** under Node. Seven additional launcher scenarios used actual child processes or actual spawn failures: success, missing success evidence, nonzero exit, missing executable, synchronous spawn throw, SIGINT and SIGTERM. Each preserved unrelated sentinel data, removed its owned directory and released signal listeners.
+
+The Windows Electron and desktop results below were inspected as author-reported evidence; independent review did not execute Windows Electron. The 22 original Windows CRLF-only warnings remain separately documented and were not reproduced in the LF review checkout. Compatibility acceptance does not establish operational publication, source/clock trust, actual currentness or atomic authorization/state/write consistency.
+
+The owner authorized recording acceptance and merging PR #16. This closeout changes only README, TASKS, architecture, the focused specification and this report; scoped documentation formatting and whitespace checks are repeated, with no application tests or native smokes rerun for the documentation closeout. No next milestone starts. Financial writes remain disabled; all CONFIRMED/OPEN/PROVISIONAL rules and pending operational/hardware checks remain unchanged.
 
 ## Follow-up fresh evidence — continuing `056eb15`
 
-This focused PR #16 follow-up starts from the clean requested implementation head `056eb1521128606712d3b274a0c1f264888d10d2` on the same branch. Review acceptance remains pending. Fresh commands on 2026-10-15 use repository Node **24.20.0**, Windows x64; the actual native runtime reports Electron **44.7.0**, embedded Node **24.21.0** and SQLite **3.53.4**.
+This focused PR #16 follow-up starts from the clean requested implementation head `056eb1521128606712d3b274a0c1f264888d10d2` on the same branch. Implementation review accepted at `b0612d9`. Fresh commands on 2026-10-15 use repository Node **24.20.0**, Windows x64; the actual native runtime reports Electron **44.7.0**, embedded Node **24.21.0** and SQLite **3.53.4**.
 
 | Command                                                                                                                                                                                                                                     | Fresh result                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
