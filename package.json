@@ -14,12 +14,13 @@
     "sqlite:smoke": "tsc -p tsconfig.electron.json && node scripts/sqlite-smoke.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "typecheck": "tsc -b --pretty false",
+    "typecheck": "tsc -b --pretty false && tsc -p tsconfig.shared-service-smoke.json --pretty false",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "sqlite:recovery:smoke": "tsc -p tsconfig.electron.json && node scripts/sqlite-recovery-smoke.mjs"
+    "sqlite:recovery:smoke": "tsc -p tsconfig.electron.json && node scripts/sqlite-recovery-smoke.mjs",
+    "shared-service:smoke": "tsc -p tsconfig.shared-service-smoke.json && node scripts/shared-service-smoke.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-myanmar": "^5.2.8",
