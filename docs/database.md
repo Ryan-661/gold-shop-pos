@@ -82,7 +82,7 @@ Use sequential, reviewed migrations; never edit an applied migration. Test migra
 
 The first business-schema migration should wait for the exact stored weight representation, detailed snapshot/schema constraints, approved receipt/ticket numbering and privacy/retention decisions. The infrastructure metadata/synthetic fixtures above do not resolve these decisions. The need for immutable snapshots, separate ownership and a purity/purpose rate matrix is already confirmed; their physical storage design still needs implementation review. Open decisions are listed in `open-questions.md`. Do not create placeholder financial tables that would later require rewriting completed records.
 
-The focused [exact-weight storage proposal](exact-weight-storage.md) compares exact decimal grams with the existing numerator/denominator strings and recommends rational values with original source and captured conversion evidence. It is an **ENGINEERING PROPOSAL awaiting review**, not a confirmed stored-weight decision, codec or schema. Manual source increments do not quantize conversions/totals/history; all business-schema prerequisites and disabled financial writes remain unchanged.
+The focused [exact-weight storage proposal](exact-weight-storage.md) compares exact decimal grams with the existing numerator/denominator strings and recommends rational values with original source and captured conversion evidence. It is an **ENGINEERING PROPOSAL with documentation review accepted at `1435317`**; adoption and stored-weight decisions remain OPEN, with no codec or schema implemented. Manual source increments do not quantize conversions/totals/history; all business-schema prerequisites and disabled financial writes remain unchanged.
 
 ## Proposed keys and relationships
 
