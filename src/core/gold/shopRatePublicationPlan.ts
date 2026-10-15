@@ -1,10 +1,22 @@
 import type { LocalBusinessDate, RecordId, UtcTimestamp } from "../common";
 import type {
-  SyntheticCurrentShopRateReference,
   SyntheticPublishedShopRateConfirmation,
   SyntheticShopRatePublication,
 } from "./shopRateCurrent";
-import { myanmarRateDate, type ShopRateQuote } from "./shopRateDay";
+import { myanmarRateDate } from "./shopRateDay";
+import {
+  identity,
+  keys,
+  planQuote,
+  referenceBinding,
+  referenceCopy,
+  type SyntheticPublicationPlanQuote,
+  type SyntheticPublicationPlanReference,
+} from "./shopRatePlanEvidence";
+export type {
+  SyntheticPublicationPlanQuote,
+  SyntheticPublicationPlanReference,
+} from "./shopRatePlanEvidence";
 import {
   copyData,
   definition,
@@ -14,14 +26,6 @@ import {
   record,
   sameContent,
 } from "./shopRateEvidence";
-
-/** Retain optional original capture context; it is not quote revision identity. */
-export type SyntheticPublicationPlanQuote = ShopRateQuote & {
-  readonly capturedAtUtc?: UtcTimestamp;
-};
-export interface SyntheticPublicationPlanReference extends SyntheticCurrentShopRateReference {
-  readonly quote: SyntheticPublicationPlanQuote;
-}
 
 /** Claims only, not authenticated actor/device identity or owner authority. */
 export interface SyntheticShopRatePublicationCommand {
@@ -79,71 +83,6 @@ export type ShopRatePublicationPlan =
       readonly kind: "historical_replay";
       readonly historicalResult: SyntheticShopRatePublicationRetryResult;
     };
-
-function keys(
-  data: Record<string, unknown>,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): void {
-  if (
-    required.some((key) => !Object.hasOwn(data, key)) ||
-    Object.keys(data).some(
-      (key) => !required.includes(key) && !optional.includes(key),
-    )
-  )
-    throw new Error("invalid_shop_rate_plan_data");
-}
-
-function identity(value: unknown): string {
-  if (typeof value !== "string" || !value.trim())
-    throw new Error("invalid_shop_rate_plan_data");
-  return value;
-}
-
-/** Normalize through existing validators, rejecting unsupported fields rather than dropping them. */
-function planQuote(value: unknown): SyntheticPublicationPlanQuote {
-  const data = record(copyData(value));
-  const quote = quoteCopy(data);
-  const captured = Object.hasOwn(data, "capturedAtUtc")
-    ? { capturedAtUtc: data.capturedAtUtc as string }
-    : {};
-  const canonical = Object.freeze({ ...quote, ...captured });
-  const purity = record(data.purity),
-    standard = record(data.weightStandard);
-  const normalized = {
-    ...data,
-    mmkPerKyattha: quote.mmkPerKyattha,
-    purity: { ...purity, nominalFraction: quote.purity.nominalFraction },
-    weightStandard: {
-      ...standard,
-      gramsPerKyattha: quote.weightStandard.gramsPerKyattha,
-      paePerHalfPae: quote.weightStandard.paePerHalfPae,
-    },
-  };
-  // Rational input records must also contain only their supported two fields.
-  for (const fraction of [
-    data.mmkPerKyattha,
-    purity.nominalFraction,
-    standard.gramsPerKyattha,
-    standard.paePerHalfPae,
-  ])
-    keys(record(fraction), ["numerator", "denominator"]);
-  if (!sameContent(normalized, canonical))
-    throw new Error("invalid_shop_rate_plan_data");
-  return canonical;
-}
-
-function referenceCopy(
-  value: unknown,
-): SyntheticPublicationPlanReference | null {
-  if (value === null) return null;
-  const data = record(value);
-  keys(data, ["publicationId", "quote"]);
-  return Object.freeze({
-    publicationId: identity(data.publicationId),
-    quote: planQuote(data.quote),
-  });
-}
 
 function commandCopy(value: unknown): SyntheticShopRatePublicationCommand {
   try {
@@ -300,13 +239,6 @@ function stateCopy(value: unknown): SyntheticShopRatePublicationState {
     recordedRetry:
       data.recordedRetry === null ? null : retryCopy(data.recordedRetry),
   });
-}
-
-/** Outer snapshot capture is payload context, not existing quote revision identity. */
-function referenceBinding(value: SyntheticPublicationPlanReference | null) {
-  return value === null
-    ? null
-    : { publicationId: value.publicationId, quote: quoteCopy(value.quote) };
 }
 
 /**
