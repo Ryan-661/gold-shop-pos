@@ -300,6 +300,144 @@ describe.each(["SHOP_BUY", "SHOP_SELL"] as const)(
       ).toThrow("shop_rate_publication_confirmation_day_mismatch");
     });
 
+    it("replays a valid replacement using its original predecessor after later replacement and midnight", () => {
+      const first = newPlan(command(purpose));
+      const replacement = {
+        ...command(purpose, "2", "8500000"),
+        expectedCurrent: first.records.nextCurrentReference,
+      };
+      const second = newPlan(replacement, {
+        current: first.records.nextCurrentReference,
+        recordedRetry: null,
+      });
+      const thirdCommand = {
+        ...command(purpose, "3", "9000000"),
+        expectedCurrent: second.records.nextCurrentReference,
+      };
+      const third = newPlan(thirdCommand, {
+        current: second.records.nextCurrentReference,
+        recordedRetry: null,
+      });
+      const current = {
+        current: third.records.nextCurrentReference,
+        recordedRetry: second,
+      };
+      const before = structuredClone(current);
+      expect(run(replacement, current, "2026-10-16T00:30:00Z")).toEqual({
+        scope: "publication_plan_only",
+        kind: "historical_replay",
+        historicalResult: second,
+      });
+      expect(current).toEqual(before);
+    });
+
+    it.each([
+      "publication identity",
+      "branch",
+      "purpose",
+      "purity identity",
+      "purity definition version",
+      "purity definition content",
+      "quote revision content",
+    ])(
+      "rejects aligned historical evidence with contradictory previous %s",
+      (contradiction) => {
+        const generated = newPlan(command(purpose));
+        let previous = {
+          publicationId: "previous-publication",
+          quote: {
+            ...generated.command.quote,
+            id: "previous-quote",
+            version: "previous-version",
+          },
+        };
+        switch (contradiction) {
+          case "publication identity":
+            previous = {
+              ...previous,
+              publicationId: generated.command.publicationId,
+            };
+            break;
+          case "branch":
+            previous = {
+              ...previous,
+              quote: { ...previous.quote, branchId: "branch-2" },
+            };
+            break;
+          case "purpose":
+            previous = {
+              ...previous,
+              quote: {
+                ...previous.quote,
+                rateType: purpose === "SHOP_BUY" ? "SHOP_SELL" : "SHOP_BUY",
+              },
+            };
+            break;
+          case "purity identity":
+            previous = {
+              ...previous,
+              quote: { ...previous.quote, purity: fixtureGrade("16-pae") },
+            };
+            break;
+          case "purity definition version":
+            previous = {
+              ...previous,
+              quote: {
+                ...previous.quote,
+                purity: {
+                  ...previous.quote.purity,
+                  definitionVersion: "different-definition",
+                },
+              },
+            };
+            break;
+          case "purity definition content":
+            previous = {
+              ...previous,
+              quote: {
+                ...previous.quote,
+                purity: {
+                  ...previous.quote.purity,
+                  nominalPaeYway: { pae: "14", yway: "0" },
+                  nominalFraction: exactRational("14", "16"),
+                },
+              },
+            };
+            break;
+          case "quote revision content":
+            previous = {
+              ...previous,
+              quote: {
+                ...generated.command.quote,
+                mmkPerKyattha: exactDecimal("8500000"),
+              },
+            };
+            break;
+        }
+        const matchingCommand = {
+          ...generated.command,
+          expectedCurrent: previous,
+        };
+        const constructed = {
+          ...generated,
+          command: matchingCommand,
+          records: {
+            ...generated.records,
+            audit: { ...generated.records.audit, command: matchingCommand },
+          },
+        };
+        const supplied = {
+          current: generated.records.nextCurrentReference,
+          recordedRetry: constructed,
+        };
+        const before = structuredClone({ matchingCommand, supplied });
+        expect(() =>
+          run(matchingCommand, supplied, "2026-10-16T00:30:00Z"),
+        ).toThrow("invalid_shop_rate_publication_retry_result");
+        expect({ matchingCommand, supplied }).toEqual(before);
+      },
+    );
+
     it("uses exact timestamp ordering for recorded history, including equality", () => {
       const input = command(purpose);
       const first = newPlan(input, state(), "2026-10-15T00:30:00.123456789Z");

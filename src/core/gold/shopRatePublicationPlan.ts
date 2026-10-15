@@ -236,12 +236,38 @@ function recordsFor(
   });
 }
 
+/** Locally checkable transition only; no currentness, date or commit claim. */
+function assertPublicationInvariants(
+  command: SyntheticShopRatePublicationCommand,
+  current: SyntheticPublicationPlanReference | null,
+): void {
+  if (current !== null) {
+    const previous = quoteCopy(current.quote),
+      target = quoteCopy(command.quote);
+    if (
+      previous.branchId !== target.branchId ||
+      previous.rateType !== target.rateType ||
+      !sameContent(definition(previous.purity), definition(target.purity))
+    )
+      throw new Error("shop_rate_publication_slot_mismatch");
+    if (current.publicationId === command.publicationId)
+      throw new Error("shop_rate_publication_identity_conflict");
+    if (
+      previous.id === target.id &&
+      previous.version === target.version &&
+      !sameContent(previous, target)
+    )
+      throw new Error("shop_rate_quote_revision_conflict");
+  }
+}
+
 /** Validate historical records against their original payload/time without claiming they committed. */
 function retryCopy(value: unknown): SyntheticShopRatePublicationRetryResult {
   try {
     const data = record(value);
     keys(data, ["command", "plannedAtUtc", "records"]);
     const command = commandCopy(data.command);
+    assertPublicationInvariants(command, command.expectedCurrent);
     instant(data.plannedAtUtc);
     const plannedAtUtc = data.plannedAtUtc as string;
     if (command.confirmationIntent.rateDate !== myanmarRateDate(plannedAtUtc))
@@ -316,25 +342,7 @@ export function planShopRatePublication(
     )
   )
     throw new Error("shop_rate_expected_current_mismatch");
-  const current = capturedState.current;
-  if (current !== null) {
-    const previous = quoteCopy(current.quote),
-      target = quoteCopy(capturedCommand.quote);
-    if (
-      previous.branchId !== target.branchId ||
-      previous.rateType !== target.rateType ||
-      !sameContent(definition(previous.purity), definition(target.purity))
-    )
-      throw new Error("shop_rate_publication_slot_mismatch");
-    if (current.publicationId === capturedCommand.publicationId)
-      throw new Error("shop_rate_publication_identity_conflict");
-    if (
-      previous.id === target.id &&
-      previous.version === target.version &&
-      !sameContent(previous, target)
-    )
-      throw new Error("shop_rate_quote_revision_conflict");
-  }
+  assertPublicationInvariants(capturedCommand, capturedState.current);
   if (capturedCommand.confirmationIntent.rateDate !== myanmarRateDate(atUtc))
     throw new Error("shop_rate_publication_confirmation_day_mismatch");
   const retryResult = Object.freeze({
