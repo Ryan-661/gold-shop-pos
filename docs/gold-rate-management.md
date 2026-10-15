@@ -16,6 +16,8 @@ Owner-binding milestone: a disconnected `ShopRateOwnerAuthorizationService` is p
 
 Owner-checked planning milestone: `OwnerCheckedShopRatePlanningService` composes the accepted owner checker and pure planners from clean, synchronized `2a434a6b3b3744b03bd000fa637c963aa9920e66` on `review/owner-checked-rate-planning`; **implementation review accepted at `3fe1359`**. It coordinates injected synthetic state/clock evidence only and performs no writes or operational publication.
 
+Rate-command consistency contract: [the focused technical proposal](rate-command-consistency.md) compares synchronous final transaction-scoped validation with atomic authority/state revision checks, recommending the first conditionally for the existing single-workstation SQLite adapter. **Documentation review accepted at `4561755`; no atomic service is implemented.** Trusted authority/schema, clock/midnight/recovery and retry lifecycle prerequisites remain unresolved. Accepted plans are not permission to commit later; all operational acceptance cases remain NOT EXECUTED and financial writes stay disabled.
+
 ## Owner-confirmed rules
 
 1. **Only the owner may publish official shop rates.** This publication restriction applies to official rates regardless of purpose. It does not decide who may enter or edit drafts, approve the whole permission matrix, or implement owner authentication.
