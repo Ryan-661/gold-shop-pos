@@ -10,6 +10,7 @@ import {
 } from "./shopRateDay";
 import {
   copyData,
+  definition,
   instant,
   later,
   quoteCopy,
@@ -72,17 +73,6 @@ function selectionCopy(value: unknown): RateMatrixSelection<ShopRatePurpose> {
   } catch {
     throw new Error("invalid_shop_rate_selection");
   }
-}
-
-/** Same identity/definition semantics as the supplied matrix; presentation is not identity. */
-function definition(purity: PurityGradeSnapshot) {
-  return {
-    id: purity.id,
-    definitionVersion: purity.definitionVersion,
-    purityScaleId: purity.purityScaleId,
-    nominalPaeYway: purity.nominalPaeYway,
-    nominalFraction: purity.nominalFraction,
-  };
 }
 
 /**
