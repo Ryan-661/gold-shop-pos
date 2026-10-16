@@ -2,6 +2,7 @@ import previewConfig from "../config/jewelry-preview.json";
 import {
   exactDecimal,
   exactRational,
+  addExact,
   type ExactRational,
 } from "../core/common";
 import { formatMmk } from "../core/money/money";
@@ -19,11 +20,25 @@ import { capturePurityGradeSnapshot } from "../core/gold/purity";
 import { capturePurposeRateSnapshot } from "../core/gold/purposeRate";
 import { createPurityPurposeRateMatrix } from "../core/gold/rateMatrix";
 import { traditionalToTotalYway } from "../core/gold/weightConversion";
-import { MY_GOLD_WEIGHT_STANDARD } from "../core/gold/weightStandard";
+import {
+  MY_GOLD_WEIGHT_STANDARD,
+  captureWeightStandard,
+} from "../core/gold/weightStandard";
+import { convertWeightValue } from "../core/gold/weightConversion";
+import {
+  manualWeightDecimal,
+  normalizePreviewDigits,
+  previewWeightInputPolicy,
+} from "./previewWeightInput";
+export { normalizePreviewDigits } from "./previewWeightInput";
+
+export type PhysicalSource = "traditional" | "gram";
 
 export interface JewelryPreviewFields {
   readonly purityGradeId: string;
   readonly shopSellRateMmkPerKyattha: string;
+  readonly physicalSource: PhysicalSource;
+  readonly physicalGrams: string;
   readonly physicalKyattha: string;
   readonly physicalPae: string;
   readonly physicalYway: string;
@@ -37,6 +52,11 @@ export type JewelryPreviewError =
   | "rateRequired"
   | "ratePositiveDecimal"
   | "wholeWeight"
+  | "physicalSource"
+  | "physicalYwayStep"
+  | "physicalGramPrecision"
+  | "makingStep"
+  | "profitStep"
   | "nonnegativeEquivalent"
   | "calculationUnavailable";
 
@@ -44,6 +64,30 @@ export type JewelryPreviewResult =
   | {
       readonly ok: true;
       readonly calculation: JewelryGoldBasedPriceCalculation;
+      readonly inputEvidence: Readonly<{
+        policy: typeof previewWeightInputPolicy;
+        capturedAtUtc: string;
+        source: Readonly<
+          | {
+              mode: "gram";
+              unit: "gram";
+              enteredText: string;
+              exactValue: ExactRational;
+            }
+          | {
+              mode: "traditional";
+              unit: "kyattha_pae_yway";
+              enteredText: Readonly<{
+                kyattha: string;
+                pae: string;
+                yway: string;
+              }>;
+              exactValue: ExactRational;
+            }
+        >;
+        convertedPhysicalYway: ExactRational;
+        weightStandard: ReturnType<typeof captureWeightStandard>;
+      }>;
     }
   | {
       readonly ok: false;
@@ -55,13 +99,6 @@ export type JewelryPreviewResult =
 
 /** Preview configuration is separate from official branch settings. */
 export const defaultPreviewPurityGradeId = previewConfig.defaultPurityGradeId;
-
-/** Normalize only digits for parsing; the form retains the user's original text. */
-export function normalizePreviewDigits(value: string): string {
-  return value.replace(/[၀-၉]/g, (digit) =>
-    String(digit.charCodeAt(0) - "၀".charCodeAt(0)),
-  );
-}
 
 export function previewPurityGrades(recordedAtUtc: string) {
   const catalog = createConfirmedPurityCatalog(recordedAtUtc);
@@ -104,42 +141,130 @@ export function calculateJewelryPreview(
   fields: JewelryPreviewFields,
   recordedAtUtc = new Date().toISOString(),
 ): JewelryPreviewResult {
-  const normalized = { ...fields };
-  for (const key of [
-    "shopSellRateMmkPerKyattha",
-    "physicalKyattha",
-    "physicalPae",
-    "physicalYway",
-    "workshopMakingYway",
-    "shopProfitYway",
-  ] as const) {
-    normalized[key] = normalizePreviewDigits(fields[key]).trim();
-  }
+  // Capture own primitive strings only, including after an unsafe runtime cast.
+  const text = (key: JewelryPreviewField): string | undefined => {
+    if (fields === null || typeof fields !== "object") return undefined;
+    const descriptor = Object.getOwnPropertyDescriptor(fields, key);
+    return descriptor &&
+      Object.hasOwn(descriptor, "value") &&
+      typeof descriptor.value === "string"
+      ? descriptor.value
+      : undefined;
+  };
+  const sourceMode = text("physicalSource");
+  const purity = text("purityGradeId");
+  const rawRate = text("shopSellRateMmkPerKyattha");
+  const rateText =
+    rawRate === undefined ? undefined : normalizePreviewDigits(rawRate).trim();
   const errors: Partial<Record<JewelryPreviewField, JewelryPreviewError>> = {};
   const grade = previewPurityGrades(recordedAtUtc).find(
-    (candidate) => candidate.id === fields.purityGradeId,
+    (candidate) => candidate.id === purity,
   );
   if (!grade) errors.purityGradeId = "purityUnavailable";
 
-  const rateText = normalized.shopSellRateMmkPerKyattha;
-  if (!rateText) errors.shopSellRateMmkPerKyattha = "rateRequired";
-  else if (!positiveRate(rateText))
+  if (rateText === "") errors.shopSellRateMmkPerKyattha = "rateRequired";
+  else if (rateText === undefined || !positiveRate(rateText))
     errors.shopSellRateMmkPerKyattha = "ratePositiveDecimal";
 
-  for (const key of [
-    "physicalKyattha",
-    "physicalPae",
-    "physicalYway",
-  ] as const) {
-    if (!/^(0|[1-9][0-9]*)$/.test(normalized[key])) {
-      errors[key] = "wholeWeight";
+  const weightStandard = captureWeightStandard(MY_GOLD_WEIGHT_STANDARD);
+  let physicalYway: ExactRational | undefined;
+  let source:
+    | Extract<JewelryPreviewResult, { ok: true }>["inputEvidence"]["source"]
+    | undefined;
+  if (sourceMode === "traditional") {
+    const components: { kyattha: string; pae: string } = {
+      kyattha: "",
+      pae: "",
+    };
+    for (const [key, unit] of [
+      ["physicalKyattha", "kyattha"],
+      ["physicalPae", "pae"],
+    ] as const) {
+      const raw = text(key);
+      const normalized =
+        raw === undefined ? undefined : normalizePreviewDigits(raw).trim();
+      if (normalized === undefined || !/^(0|[1-9][0-9]*)$/.test(normalized))
+        errors[key] = "wholeWeight";
+      else components[unit] = normalized;
     }
-  }
+    try {
+      const rawYway = text("physicalYway");
+      // Preserve the existing unsigned physical component sign convention.
+      if (
+        rawYway === undefined ||
+        normalizePreviewDigits(rawYway).trim().startsWith("-")
+      )
+        throw new Error("invalid_physical_yway");
+      const yway = manualWeightDecimal(
+        rawYway,
+        previewWeightInputPolicy.physicalYwayStep,
+      );
+      if (!errors.physicalKyattha && !errors.physicalPae) {
+        physicalYway = addExact(
+          traditionalToTotalYway({ ...components, yway: "0" }, weightStandard),
+          yway,
+        );
+        source = Object.freeze({
+          mode: "traditional",
+          unit: "kyattha_pae_yway",
+          enteredText: Object.freeze({
+            kyattha: text("physicalKyattha")!,
+            pae: text("physicalPae")!,
+            yway: rawYway,
+          }),
+          exactValue: physicalYway,
+        });
+      }
+    } catch {
+      errors.physicalYway = "physicalYwayStep";
+    }
+  } else if (sourceMode === "gram") {
+    try {
+      const raw = text("physicalGrams");
+      const grams = manualWeightDecimal(
+        raw,
+        previewWeightInputPolicy.physicalGramStep,
+        previewWeightInputPolicy.physicalGramDecimalPlaces,
+      );
+      physicalYway = convertWeightValue(grams, "gram", "yway", weightStandard);
+      source = Object.freeze({
+        mode: "gram",
+        unit: "gram",
+        enteredText: raw!,
+        exactValue: grams,
+      });
+    } catch {
+      errors.physicalGrams = "physicalGramPrecision";
+    }
+  } else errors.physicalSource = "physicalSource";
+  const equivalents: Partial<
+    Record<"workshopMakingYway" | "shopProfitYway", ExactRational>
+  > = {};
   for (const key of ["workshopMakingYway", "shopProfitYway"] as const) {
-    if (!nonnegativeDecimal(normalized[key]))
+    const raw = text(key);
+    if (raw === undefined || !nonnegativeDecimal(normalizePreviewDigits(raw)))
       errors[key] = "nonnegativeEquivalent";
+    else
+      try {
+        equivalents[key] = manualWeightDecimal(
+          raw,
+          key === "workshopMakingYway"
+            ? previewWeightInputPolicy.workshopMakingYwayStep
+            : previewWeightInputPolicy.shopProfitYwayStep,
+        );
+      } catch {
+        errors[key] =
+          key === "workshopMakingYway" ? "makingStep" : "profitStep";
+      }
   }
-  if (Object.keys(errors).length > 0 || !grade) return { ok: false, errors };
+  if (
+    Object.keys(errors).length > 0 ||
+    !grade ||
+    !physicalYway ||
+    !source ||
+    rateText === undefined
+  )
+    return { ok: false, errors };
 
   try {
     const itemPurity = capturePurityGradeSnapshot(grade, recordedAtUtc);
@@ -149,7 +274,7 @@ export function calculateJewelryPreview(
         version: "preview-only",
         rateType: "SHOP_SELL",
         purity: itemPurity,
-        weightStandard: MY_GOLD_WEIGHT_STANDARD,
+        weightStandard,
         unit: "kyattha",
         mmkPerKyattha: exactDecimal(rateText),
         effectiveAtUtc: recordedAtUtc,
@@ -160,27 +285,38 @@ export function calculateJewelryPreview(
       },
       recordedAtUtc,
     );
-    const physicalYway = traditionalToTotalYway({
-      kyattha: normalized.physicalKyattha,
-      pae: normalized.physicalPae,
-      yway: normalized.physicalYway,
-    });
     const calculation = calculateJewelryGoldBasedPrice({
       branchId: "preview-only",
       itemPurity,
       itemWeights: {
         itemId: "temporary-jewelry-preview-item",
-        physicalNetGoldWeight: createPhysicalNetGoldWeight(physicalYway),
+        physicalNetGoldWeight: createPhysicalNetGoldWeight(
+          physicalYway,
+          "yway",
+          weightStandard,
+        ),
         workshopMakingEquivalentWeight: createWorkshopMakingEquivalentWeight(
-          normalized.workshopMakingYway,
+          equivalents.workshopMakingYway!,
+          weightStandard,
         ),
         shopProfitEquivalentWeight: createShopProfitEquivalentWeight(
-          normalized.shopProfitYway,
+          equivalents.shopProfitYway!,
+          weightStandard,
         ),
       },
       rateMatrix: createPurityPurposeRateMatrix([temporaryRate]),
     });
-    return { ok: true, calculation };
+    return Object.freeze({
+      ok: true,
+      calculation,
+      inputEvidence: Object.freeze({
+        policy: previewWeightInputPolicy,
+        capturedAtUtc: recordedAtUtc,
+        source,
+        convertedPhysicalYway: physicalYway,
+        weightStandard,
+      }),
+    });
   } catch {
     return { ok: false, errors: {}, generalError: "calculationUnavailable" };
   }

@@ -42,6 +42,9 @@ async function runSmoke(): Promise<void> {
   });
   try {
     await app.whenReady();
+    console.log(
+      `Desktop smoke runtime: ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, chromium: process.versions.chrome, platform: process.platform, architecture: process.arch, development })}`,
+    );
     if (!development)
       session
         .fromPartition("persist:pos-preview")
@@ -394,6 +397,188 @@ async function runSmoke(): Promise<void> {
       );
     }
     await calculateExample();
+    async function selectSource(value: "traditional" | "gram"): Promise<void> {
+      await evaluate(`(() => {
+        const select = document.getElementById('physicalSource');
+        select.value = ${JSON.stringify(value)};
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      await waitFor(
+        `!!document.getElementById('${value === "gram" ? "physicalGrams" : "physicalYway"}')`,
+      );
+      assert.equal(
+        await evaluate("!!document.querySelector('.preview-results')"),
+        false,
+      );
+    }
+    async function manualLayouts(
+      language: string,
+      label: string,
+      inputId: string,
+      invalid: boolean,
+    ): Promise<void> {
+      await evaluate("document.fonts.ready.then(() => true)");
+      await evaluate(
+        `document.getElementById(${JSON.stringify(inputId)}).focus()`,
+      );
+      for (const width of [375, 768, 1280]) {
+        contents.enableDeviceEmulation({
+          screenPosition: "desktop",
+          screenSize: { width, height: 900 },
+          viewPosition: { x: 0, y: 0 },
+          deviceScaleFactor: 1,
+          viewSize: { width, height: 900 },
+          scale: 1,
+        });
+        await waitFor(`innerWidth === ${width}`);
+        await delay(100);
+        assert.equal(
+          await evaluate(`(() => {
+          const input = document.getElementById(${JSON.stringify(inputId)});
+          const error = document.getElementById(${JSON.stringify(inputId + "-error")});
+          const page = document.querySelector('.page-container');
+          return document.activeElement === input && getComputedStyle(input).outlineStyle !== 'none'
+            && page.scrollWidth <= page.clientWidth
+            && (!${invalid} || (input.getAttribute('aria-invalid') === 'true' && error && error.getBoundingClientRect().top - input.getBoundingClientRect().bottom >= 8))
+            && [...document.querySelectorAll('form input, form select, form button')].every(control => {
+              const rect = control.getBoundingClientRect();
+              return rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth;
+            });
+        })()`),
+          true,
+          `Manual source layout ${language}/${label}/${width}`,
+        );
+        if (screenshots) {
+          for (const [name, selector] of [
+            [label, `#${inputId}`],
+            ...(label === "gram"
+              ? [["gram-result", ".preview-results-card"]]
+              : []),
+          ]) {
+            await evaluate(
+              `document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center'})`,
+            );
+            await delay(100); // Wait for the compositor after Ionic content scrolling.
+            await writeFile(
+              path.join(screenshots, `${language}-${width}-manual-${name}.png`),
+              (await contents.capturePage()).toPNG(),
+            );
+          }
+        }
+      }
+      contents.disableDeviceEmulation();
+    }
+    for (const language of ["en", "my"] as const) {
+      await evaluate(
+        `document.querySelector('.language-selector button[lang="${language}"]').click()`,
+      );
+      await waitFor(`document.documentElement.lang === '${language}'`);
+      await enterInput("shopSellRateMmkPerKyattha", "8000000");
+      await enterInput("physicalPae", "0");
+      await enterInput("physicalYway", "၁၁.1");
+      await enterInput("workshopMakingYway", "၃.25");
+      await enterInput("shopProfitYway", "1.၂");
+      await expectPrice("971,875");
+      assert.match(
+        String(
+          await evaluate(
+            "document.querySelector('.preview-physical-row dd').textContent",
+          ),
+        ),
+        /^11\.1 /,
+      );
+      assert.match(
+        String(
+          await evaluate(
+            "document.querySelector('.preview-selling-row dd').textContent",
+          ),
+        ),
+        /^15\.55 /,
+      );
+      await manualLayouts(language, "traditional", "physicalYway", false);
+      await selectSource("gram");
+      await enterInput("physicalGrams", "၁.4၀3");
+      await enterInput("workshopMakingYway", "3");
+      await enterInput("shopProfitYway", "1");
+      await expectPrice("612,253,250,000/653,173");
+      assert.match(
+        String(
+          await evaluate(
+            "document.querySelector('.preview-physical-row dd').textContent",
+          ),
+        ),
+        /^7,183,360\/653,173 /,
+      );
+      await evaluate(
+        `document.querySelector('.language-selector button[lang="${language === "en" ? "my" : "en"}"]').click()`,
+      );
+      assert.equal(
+        await evaluate(
+          "document.querySelector('.preview-price-row dd').textContent",
+        ),
+        "612,253,250,000/653,173 MMK",
+      );
+      assert.equal(
+        await evaluate("document.getElementById('physicalGrams').value"),
+        "၁.4၀3",
+      );
+      await evaluate(
+        `document.querySelector('.language-selector button[lang="${language}"]').click()`,
+      );
+      await evaluate("document.querySelector('[role=switch]').click()");
+      assert.equal(
+        await evaluate("!!document.querySelector('.preview-grams-row')"),
+        false,
+      );
+      assert.equal(
+        await evaluate("document.getElementById('physicalGrams').value"),
+        "၁.4၀3",
+      );
+      await expectPrice("612,253,250,000/653,173");
+      await evaluate("document.querySelector('[role=switch]').click()");
+      await manualLayouts(language, "gram", "physicalGrams", false);
+      for (const [mode, id, bad, good] of [
+        ["gram", "physicalGrams", "၁.4031", "၁.4၀3"],
+        ["traditional", "physicalYway", "၁1.05", "၁၁.1"],
+        ["traditional", "workshopMakingYway", "၃.251", "3"],
+        ["traditional", "shopProfitYway", "1.၂5", "1"],
+      ] as const) {
+        await selectSource(mode);
+        await enterInput(id, bad);
+        await evaluate(
+          "document.querySelector('.jewelry-preview-submit').click()",
+        );
+        await waitFor(`!!document.getElementById('${id}-error')`);
+        assert.equal(
+          await evaluate("!!document.querySelector('.preview-results')"),
+          false,
+        );
+        assert.equal(
+          await evaluate(`document.getElementById('${id}').value`),
+          bad,
+        );
+        await manualLayouts(language, `${id}-error`, id, true);
+        await enterInput(id, good);
+      }
+      await selectSource("gram");
+      assert.equal(
+        await evaluate("document.getElementById('physicalGrams').value"),
+        "၁.4၀3",
+      );
+      await selectSource("traditional");
+      assert.equal(
+        await evaluate("document.getElementById('physicalYway').value"),
+        "၁၁.1",
+      );
+      await calculateExample();
+    }
+    console.log(
+      "Manual sources: exact fractional/gram prices, both drafts, inactive fields, display independence and all four precision errors passed; focused bilingual layouts at 375/768/1280px passed.",
+    );
+    await evaluate(
+      "document.querySelector('.language-selector button[lang=\"en\"]').click()",
+    );
+    await waitFor("document.documentElement.lang === 'en'");
     assert.equal(
       await evaluate(
         "document.querySelector('.preview-price-row dd').textContent",

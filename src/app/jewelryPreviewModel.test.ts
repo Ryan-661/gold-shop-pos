@@ -17,6 +17,8 @@ function fields(
   return {
     purityGradeId: defaultPreviewPurityGradeId,
     shopSellRateMmkPerKyattha: "7900123",
+    physicalSource: "traditional",
+    physicalGrams: "0",
     physicalKyattha: "0",
     physicalPae: "1",
     physicalYway: "3",
@@ -41,25 +43,30 @@ describe("temporary jewelry preview input", () => {
         physicalPae: "၂",
         physicalYway: "၃",
         workshopMakingYway: "၀.၅",
-        shopProfitYway: "0.၂၅",
+        shopProfitYway: "0.၂",
       }),
     );
     const before = { ...original };
     const result = calculateJewelryPreview(original, time);
-    expect(result).toEqual(
-      calculateJewelryPreview(
-        fields({
-          shopSellRateMmkPerKyattha: "128.5",
-          physicalKyattha: "1",
-          physicalPae: "2",
-          physicalYway: "3",
-          workshopMakingYway: "0.5",
-          shopProfitYway: "0.25",
-        }),
-        time,
-      ),
+    const normalizedResult = calculateJewelryPreview(
+      fields({
+        shopSellRateMmkPerKyattha: "128.5",
+        physicalKyattha: "1",
+        physicalPae: "2",
+        physicalYway: "3",
+        workshopMakingYway: "0.5",
+        shopProfitYway: "0.2",
+      }),
+      time,
     );
     expect(result.ok).toBe(true);
+    if (!result.ok || !normalizedResult.ok) throw new Error("invalid_fixture");
+    expect(result.calculation).toEqual(normalizedResult.calculation);
+    expect(result.inputEvidence.source.enteredText).toEqual({
+      kyattha: "၁",
+      pae: "၂",
+      yway: "၃",
+    });
     expect(original).toEqual(before);
   });
 
@@ -91,11 +98,7 @@ describe("temporary jewelry preview input", () => {
   it.each(["-၁", "၀၁", "၁.၅", "၁,၀၀၀", "၁e၃", "၁/၂", ""])(
     "retains whole-count validation for %s",
     (value) => {
-      for (const key of [
-        "physicalKyattha",
-        "physicalPae",
-        "physicalYway",
-      ] as const) {
+      for (const key of ["physicalKyattha", "physicalPae"] as const) {
         expect(
           calculateJewelryPreview(fields({ [key]: value }), time),
         ).toMatchObject({ ok: false, errors: { [key]: "wholeWeight" } });
@@ -173,7 +176,7 @@ describe("temporary jewelry preview input", () => {
         physicalPae: "16",
         physicalYway: "8",
         workshopMakingYway: "0.5",
-        shopProfitYway: "0.25",
+        shopProfitYway: "0.2",
       }),
       time,
     );
@@ -183,13 +186,11 @@ describe("temporary jewelry preview input", () => {
       exactDecimal("136"),
     );
     expect(result.calculation.itemWeights.sellingEquivalentWeight.yway).toEqual(
-      exactRational("547", "4"),
+      exactDecimal("136.7"),
     );
-    expect(result.calculation.goldBasedPriceMmk).toEqual(
-      exactRational("547", "4"),
-    );
+    expect(result.calculation.goldBasedPriceMmk).toEqual(exactDecimal("136.7"));
     expect(formatExactPreviewValue(result.calculation.goldBasedPriceMmk)).toBe(
-      "136.75",
+      "136.7",
     );
   });
 

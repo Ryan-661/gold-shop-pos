@@ -42,6 +42,21 @@ function sellQuote(purityId: "15-pae" | "16-pae", amount: string) {
 }
 
 describe("jewelry gold-based selling price", () => {
+  it("retains general quarter-Yway profit arithmetic outside the manual preview policy", () => {
+    const result = calculateJewelryGoldBasedPrice({
+      branchId: "branch-1",
+      itemPurity: fixtureGrade("15-pae"),
+      itemWeights: {
+        ...ring("0.5", "0.25"),
+        physicalNetGoldWeight: createPhysicalNetGoldWeight("136"),
+      },
+      rateMatrix: createPurityPurposeRateMatrix([sellQuote("15-pae", "128")]),
+    });
+    expect(result.itemWeights.sellingEquivalentWeight.yway).toEqual(
+      exactRational("547", "4"),
+    );
+    expect(result.goldBasedPriceMmk).toEqual(exactRational("547", "4"));
+  });
   it("uses the independent 15-Pae SHOP_SELL quote for 11 + 3 + 1 Yway and leaves inventory at 11", () => {
     const price = calculateJewelryGoldBasedPrice({
       branchId: "branch-1",
