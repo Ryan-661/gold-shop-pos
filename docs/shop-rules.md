@@ -732,7 +732,7 @@ Final voucher field names, required printed information and the complete checkou
 
 # 24. Gold Weight
 
-Status: CONFIRMED CONVERSIONS AND MANUAL INPUT PRECISION; STORAGE PRECISION/BUSINESS ROUNDING OPEN
+Status: CONFIRMED CONVERSIONS, MANUAL INPUT PRECISION AND STORAGE DIRECTION; STORAGE IMPLEMENTATION DETAILS/BUSINESS ROUNDING OPEN
 
 The application should support:
 
@@ -742,7 +742,7 @@ The application should support:
 - ခြမ်း (half Pae)
 - grams
 
-The owner-confirmed factors are documented in **Gold Weight Rules** below. That section supersedes the previous OPEN conversion status. The gram scale's displayed step, preview converted-grams display and specific manual source-input limits are confirmed below. Stored precision, automatic scale capture, other display conventions and business rounding remain OPEN; confirmation does not implement a new input mode.
+The owner-confirmed factors are documented in **Gold Weight Rules** below. That section supersedes the previous OPEN conversion status. The gram scale's displayed step, preview converted-grams display, specific manual source-input limits and exact-weight storage direction are confirmed below. Final codec/envelope, columns, constraints, resource limits, provenance/import handling, reporting projections, automatic scale capture, other display conventions and business rounding remain OPEN. Storage-direction confirmation does not implement persistence.
 
 ---
 
@@ -933,7 +933,7 @@ The following remain OPEN:
 
 ## Gold
 
-- automatic scale capture, accuracy/calibration and database representation/storage precision; manual source-input limits are confirmed in Manual Weight Input below
+- automatic scale capture, accuracy/calibration and final storage codec/envelope, columns, constraints, resource limits, provenance/import handling and reporting projections; exact-weight storage direction and manual source-input limits are confirmed below
 - business weight rounding and broader fractional-Yway presentation; converted values remain exact and are not restricted by manual input increments
 - stone deductions
 - solder/non-gold deductions
@@ -1033,14 +1033,19 @@ Therefore:
 
 ## Canonical Storage
 
-The recommended canonical stored weight is grams using exact decimal
-representation.
+Status: **CONFIRMED STORAGE DIRECTION; IMPLEMENTATION DETAILS OPEN**
 
-Do not use unsafe JavaScript floating-point arithmetic for gold weight
-calculations.
+After the documentation review of PR #20, the owner explicitly approved:
 
-The system should preserve enough precision to exactly represent the
-confirmed conversion standard.
+1. Preserve the original reading and unit/components exactly as entered, alongside the normalized value. Retain original traditional component text rather than reconstructing it from converted totals.
+2. Store normalized physical weight as **exact grams**, using the reviewed exact rational numerator/denominator string representation, including fractions where needed, alongside the **captured conversion standard** (identity, version and factors). Do not impose a fixed decimal scale, round converted values or substitute current defaults for captured evidence.
+3. Store **workshop-making and shop-profit equivalents separately in exact Yway** using the same exact rational representation. Pricing equivalents, including the derived selling equivalent, never increase physical inventory.
+
+Preserve existing calculation snapshots losslessly, including their exact Yway values and captured standards; gram normalization must not replace or reinterpret them. Do not use unsafe JavaScript floating-point arithmetic for authoritative gold weight. Manual-source limits never quantize conversions, calculated totals or historical snapshots.
+
+**SUPERSEDED recommendation:** the earlier recommendation for grams using exact decimal representation was not a fixed-scale decision. The later owner approval above confirms exact grams with rational strings where needed; a repeating value must not be forced into a finite decimal.
+
+**OPEN:** final codec/envelope and versioning, columns, constraints, resource limits, provenance/import handling, reporting projections and implementation. This confirms only the three directions above, not every ENGINEERING PROPOSAL in [the reviewed storage document](exact-weight-storage.md). Remaining snapshot/schema, receipt/ticket numbering, privacy/retention, authorization and recovery prerequisites still block business-schema implementation. No codec, migration or persistence is implemented; financial writes remain disabled.
 
 ## Display Units
 
@@ -1066,7 +1071,7 @@ The compact converted-grams readout uses **nearest 0.001 g, with exact halfway v
 - 20 Kyattha = exactly 326.5865 g → **≈ 326.587 g**, including the exact halfway case.
 - At the independent 15-Pae selling rate of 8000000, 11 physical + 3 making + 1 profit remains 15 selling-equivalent Yway and **937,500 MMK**, whether grams are ON or OFF.
 
-Never feed this rounded display into inputs, calculations, storage or financial snapshots. This does not authorize rounding stored weights, pricing inputs, rates or MMK. The separate manual-input decision below does not resolve storage precision, broader fractional-Yway presentation, other weight displays or business/settlement rounding; those remain **OPEN**. This display preference grants no business settings authority; production financial writes remain disabled.
+Never feed this rounded display into inputs, calculations, storage or financial snapshots. This does not authorize rounding stored weights, pricing inputs, rates or MMK. Storage direction is separately confirmed above; the display/manual-input decisions do not settle its codec/envelope, columns, constraints, resource limits, provenance/import handling or reporting projections. Those details, broader fractional-Yway presentation, other weight displays and business/settlement rounding remain **OPEN**. This display preference grants no business settings authority; production financial writes remain disabled.
 
 ### Manual Weight Input — CONFIRMED
 
@@ -1081,7 +1086,7 @@ These owner-confirmed limits apply to **manually entered source values only**:
 
 The Yway steps are value increments, not a new syntax rule for each Kyattha/Pae component. Do not round an invalid manual entry into compliance. Preserve the original entered text/unit and exact conversion evidence, including the captured weight standard. **Converted Kyattha/Pae/Yway values remain exact**, including fractional remainders; these limits do not constrain converted values, calculated totals or historical snapshots. Making/profit equivalents remain pricing weights, never physical inventory.
 
-This does not narrow general exact arithmetic constructors or change the existing whole-component conversion API. It selects no database representation/storage precision, financial rounding/final settlement, scale accuracy/calibration, automatic scale capture, additional syntax restrictions, range caps, permissions or settings mechanism. The grams-display switch remains presentation-only and never rounds an authoritative source or snapshot.
+This does not narrow general exact arithmetic constructors or change the existing whole-component conversion API. The manual-source decisions alone select no storage implementation, financial rounding/final settlement, scale accuracy/calibration, automatic scale capture, additional syntax restrictions, range caps, permissions or settings mechanism. Storage direction is separately confirmed above; remaining implementation details stay OPEN. The grams-display switch remains presentation-only and never rounds an authoritative source or snapshot.
 
 **Current preview implementation (technical review accepted at `595b1d5`):** traditional mode starts by default, with whole Kyattha/Pae and 0.1-step Yway controls; manual grams accept up to three decimal places. Separate unsaved drafts survive mode changes, while only the selected source calculates. Making/profit enforce the confirmed 0.01/0.1 steps through exact checks outside React. Successful in-memory results retain active source text/unit, policy identity/version and captured exact conversion basis. Input/mode changes clear results; language and display toggles preserve them. The exact scalar/whole-component APIs are unchanged. This UI arrangement chooses no additional component-syntax policy or operational enforcement. Technical implementation review accepted at `595b1d5`; personal Burmese wording/IME/hardware checks remain pending; financial writes stay disabled.
 
