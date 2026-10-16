@@ -104,6 +104,16 @@ npm test -- src/core/security src/services
 
 Only tests provide synthetic sources. This is not password authentication, session issuance, a `SecurityPort` implementation or manager approval. No startup, React, preload/IPC, SQLite or business command is connected. Approval requests remain unavailable. The owner permission matrix and thresholds, production session duration/renewal and trusted source integration remain OPEN or deferred; no production grants or sensitive actions are enabled. Future commands must bind authorization to final trusted validation and the atomic write; this standalone checker does not solve concurrent revocation. See `docs/security.md` for input/source contracts and limitations. Implementation review accepted at `260a33e`; financial writes remain disabled.
 
+## Isolated Electron shared-service smoke
+
+```text
+npm run shared-service:smoke
+```
+
+This test-only command typechecks and bundles the existing shared owner-checked rate planning service and its dependencies with Vite's Node-target SSR build, then runs a separate main process in pinned Windows x64 Electron 44.7.0. No dependency, lockfile, shared-source or normal host/build configuration changes are needed. Synthetic in-memory sources exercise publication/reconfirmation for SHOP_BUY and SHOP_SELL, next-day confirmation, historical replay after replacement/midnight, fresh authorization failures, source-error redaction, immutable exact evidence and the 937,500 / 996,093.75 MMK pricing controls (11 physical / 15 equivalent Yway). These are compatibility checks, not operational publication or unfinished-sale acceptance.
+
+The launcher clears inherited `ELECTRON_RUN_AS_NODE`, uses a unique temporary profile, enforces a 30-second child timeout, requires both success evidence and a zero exit code, and removes only its owned profile directory after process exit. No POS window, renderer, preload/IPC, SQLite or application database is opened. The normal desktop/browser workflows remain unchanged. Review acceptance is pending; [the validation report](docs/validation/shared-service-smoke.md) distinguishes fresh native evidence from historical checks and records limitations. Financial writes remain disabled and every OPEN/PROVISIONAL rule is preserved.
+
 ## Intended implementation
 
 Ionic React + TypeScript for the interface and shared core; Electron + SQLite for the first shop workstation. Capacitor mobile packaging and Node.js/PostgreSQL cloud sync come after the single-device workflows and recovery process are proven. Desktop and mobile can share UI/domain code, while each platform needs its own storage and device adapters. The Electron preview host and disconnected SQLite foundation exist; no application storage integration, business schema, sync, authentication, printer driver, or financial command service exists yet.
