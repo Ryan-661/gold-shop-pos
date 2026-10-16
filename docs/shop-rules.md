@@ -176,6 +176,8 @@ The QR code should normally contain only a pawn identifier, such as:
 
 PWN-2026-000123
 
+This is an illustrative identifier only, **not an approved reference-number format**, prefix, year/reset or counter rule. The confirmed automatic-numbering direction and remaining decisions are in [Document References](#document-references--confirmed-direction).
+
 It should not expose sensitive customer information directly.
 
 Exact legal wording and mandatory fields remain OPEN pending local legal review.
@@ -728,6 +730,14 @@ The sale should support fields such as:
 
 Final voucher field names, required printed information and the complete checkout breakdown remain OPEN. The confirmed gold-based component and item-purity SHOP_SELL selection are specified in section 26 and Jewelry Sale Rate below; those decisions are not reopened by the remaining receipt questions.
 
+## Document References — CONFIRMED DIRECTION
+
+The owner confirms: **the POS should automatically assign unique reference numbers to all new sales receipts and pawn tickets, while preserving an optional original paper reference (such as book/page/line or slip note) for older or migrated records.**
+
+Keep stable opaque internal record IDs, automatically assigned human document references and optional original paper references distinct. Preserve known original paper evidence; do not invent missing references or silently assign new historical numbers. Migration behavior remains unimplemented. The direction applies to new sales receipts and pawn tickets, not automatically to every other document kind.
+
+Exact formats, prefixes, counter/uniqueness scopes, resets, allocation timing, retry/reprint/void handling and restore safeguards remain **OPEN**. The earlier `PWN-2026-000123` example is not an approved format. See [the short document-reference contract](document-references.md) for existing type limitations and future **NOT EXECUTED** cases. This is not an allocator, schema, migration or printing implementation, and it clears no remaining business-schema prerequisite. Financial writes remain disabled.
+
 ---
 
 # 24. Gold Weight
@@ -966,8 +976,8 @@ Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 
 - final allowed payment methods
 - refund/reversal rules
-- receipt numbering
-- pawn numbering across offline devices
+- sales receipt/pawn ticket reference formats, prefixes, counter scopes, resets and allocation timing; automatic unique assignment for new documents is confirmed above
+- retry/reprint/void handling and offline/restore numbering safeguards
 - barcode/QR numbering format
 - branch IDs
 - storage codes
@@ -1045,7 +1055,7 @@ Preserve existing calculation snapshots losslessly, including their exact Yway v
 
 **SUPERSEDED recommendation:** the earlier recommendation for grams using exact decimal representation was not a fixed-scale decision. The later owner approval above confirms exact grams with rational strings where needed; a repeating value must not be forced into a finite decimal.
 
-**OPEN:** final codec/envelope and versioning, columns, constraints, resource limits, provenance/import handling, reporting projections and implementation. This confirms only the three directions above, not every ENGINEERING PROPOSAL in [the reviewed storage document](exact-weight-storage.md). Remaining snapshot/schema, receipt/ticket numbering, privacy/retention, authorization and recovery prerequisites still block business-schema implementation. No codec, migration or persistence is implemented; financial writes remain disabled.
+**OPEN:** final codec/envelope and versioning, columns, constraints, resource limits, provenance/import handling, reporting projections and implementation. This confirms only the three directions above, not every ENGINEERING PROPOSAL in [the reviewed storage document](exact-weight-storage.md). Remaining snapshot/schema, receipt/ticket numbering mechanics, privacy/retention, authorization and recovery prerequisites still block business-schema implementation. No codec, migration or persistence is implemented; financial writes remain disabled.
 
 ## Display Units
 

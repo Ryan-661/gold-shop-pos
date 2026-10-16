@@ -102,6 +102,10 @@ This is calculation evidence, not a completed settlement or accounts-payable rec
 
 **PROVISIONAL — reference-rate purity:** the current expectation is that a 15-Pae job uses the 15-Pae REFERENCE rate and a 16-Pae job uses the 16-Pae REFERENCE rate. Keep the selection configurable per job where necessary and preserve the selected purity in the snapshot. This is not a permanently confirmed matching requirement or a fixed global purity. Final confirmation and exception/approval rules remain OPEN; existing calculation snapshots do not establish that a matching policy is enforced.
 
+## Document-reference direction — CONFIRMED, unimplemented
+
+Automatically assign unique human reference numbers to every new sales receipt and pawn ticket. Keep these separate from stable opaque internal IDs and from optional original paper references retained for older/migrated records. Do not invent unknown paper references or silently allocate new historical numbers; migration behavior is unimplemented. Exact formats, prefixes, scopes, resets, allocation timing, retry/reprint/void handling and restore safeguards remain OPEN. Existing string fields do not implement numbering. See [authoritative shop rules](shop-rules.md#document-references--confirmed-direction) and [the focused contract](document-references.md); future acceptance cases are NOT EXECUTED and remaining business-schema prerequisites still apply.
+
 ## Ownership and inventory
 
 - Shop-owned stock and pawned customer-owned collateral must have separate ownership types and separate movements/totals. Physical gold on site can be reported as both totals plus other entrusted items, without counting pawn as business stock.
