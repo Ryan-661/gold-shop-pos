@@ -740,7 +740,9 @@ Keep stable opaque internal record IDs, automatically assigned human document re
 
 **Later owner-confirmed assignment timing:** assign official receipt and pawn ticket numbers **only when a sale or new pawn contract is finalized and saved**. Drafts and price previews receive no official numbers; drafts may have opaque internal IDs. For pawn, this is finalization of the new contract, not redemption. Successful finalization must retain the official number with the saved record, with the finalized record and its number allocation saved **atomically**, never through a separate number write after the record commits.
 
-This confirms the business assignment point, not counter reservation, gaps/reuse, retry or uncertain-commit behavior. Do not infer that failed attempts never consume counter values or promise gapless numbering. Exact prefixes, printed formats, starting values, padding, branch/device relationships, final counter/uniqueness scopes, reservation/allocation mechanics, retries, uncertain outcomes, reprints, voids and restore safeguards remain **OPEN**. The earlier `PWN-2026-000123` example is not an approved format. See [the short document-reference contract](document-references.md) for existing type limitations and future **NOT EXECUTED** cases. This is not an allocator, schema, migration or printing implementation, and it clears no remaining business-schema prerequisite. Financial writes remain disabled.
+**Later owner-confirmed official-number retention:** once an official sales-receipt or pawn-ticket number is attached to a **finalized, saved record**, retain that association **permanently**. Never reassign that official number to a different record. A later reversal or authorized void does **not** release it for reuse. Preserve completed-record immutability and linked correction/reversal history; this grants no permission to void or reverse and decides no numbering for reversal documents or other document kinds.
+
+Exact prefixes, printed formats, starting values, padding, branch/device relationships and final uniqueness scopes remain **OPEN**. Unused reservations, failed attempts, uncertain commit outcomes, retries, gaps, reprints, void authority and recovery mechanics remain **OPEN**, including handling of reservations not attached to finalized, saved records. Do not infer gapless numbering or that failed attempts consume no counter values. Future restore safeguards must respect permanent number-to-record association, but no strategy or guarantee is implemented here. Permanent number association is not approval of indefinite customer-personal-data retention; privacy/retention decisions remain OPEN. The earlier `PWN-2026-000123` example is not an approved format. See [the short document-reference contract](document-references.md) for future **NOT EXECUTED** cases. No allocator, schema, migration or printing implementation is added, no remaining business-schema prerequisite is cleared, and financial writes remain disabled.
 
 ---
 
@@ -981,7 +983,7 @@ Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 - final allowed payment methods
 - refund/reversal rules
 - sales receipt/pawn ticket prefixes, printed formats, starting values, padding, branch/device relationships and final counter/uniqueness scopes; automatic unique assignment only at finalized-and-saved sale/new-pawn-contract completion, separate continuous sequences and no calendar-year reset are confirmed above
-- counter reservation/allocation mechanics, retries, uncertain commit outcomes, reprints, voids, gaps/reuse and offline/restore numbering safeguards
+- unused reservation/allocation mechanics, failed attempts, retries, uncertain commit outcomes, reprints, void authority, gaps and offline/restore numbering safeguards; numbers attached to finalized, saved records are permanently retained and never released for reassignment
 - barcode/QR numbering format
 - branch IDs
 - storage codes
