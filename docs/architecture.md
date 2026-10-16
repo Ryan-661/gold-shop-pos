@@ -21,11 +21,13 @@ flowchart TD
 ## Delivery order
 
 1. **Specification and UI shell.** No live financial processing.
-2. **Single Windows workstation, offline.** Electron packages the interface and a secure local SQLite adapter. Sales and pawn operations commit to local storage and print locally. Backup and restore must work before live deployment.
-3. **Multiple devices.** Build authenticated API/PostgreSQL and a tested sync design, then add Android/iOS Capacitor adapters. iOS distribution, native plugins, and printer support need device-specific validation.
-4. **Multiple branches.** Branch ownership, transfer confirmation, reconciliation and centralized reports.
+2. **One shop branch, single Windows workstation, offline.** The owner confirms this first-usable-release scope, retaining one workstation for financial writes and offline local operation. Electron packages the interface and a secure local SQLite adapter; eventual sales/pawn operations commit and print locally. Backup/restore must be tested before live use, alongside all existing operational prerequisites. This is delivery direction, not operational deployment; financial writes remain disabled.
+3. **Multiple devices - deferred.** Build authenticated API/PostgreSQL and a tested sync design, then add Android/iOS Capacitor adapters. iOS distribution, native plugins, and printer support need device-specific validation.
+4. **Multiple branches - deferred.** Future cross-branch numbering relationships, transfer confirmation, reconciliation and centralized reports; ownership of the initial branch's sequences is confirmed separately below.
 
 Electron and Capacitor share domain/UI source, but their database and hardware access are different. A web build should be treated as a UI/connected mode unless a separately tested offline storage adapter is implemented. Never claim multi-device offline safety merely because each device has SQLite.
+
+The initial branch owns separate continuous sales-receipt and pawn-ticket sequences. Replacing its workstation must preserve branch identity, existing number-to-record associations and sequence history/continuity; replacement establishes no new branch and authorizes no sequence restart. Actual branch identity/codes, formats, starting values, padding, final uniqueness constraints, future multi-branch relationships, multiple-device allocation/synchronization, device authority and replacement/handover/recovery mechanics remain OPEN or deferred. No branch prefix, per-device/globally shared counter or recovery algorithm is selected. A backup restore alone does not guarantee continuity or prevent reuse. See [the document-reference contract](document-references.md#later-owner-approved-initial-scope-and-branch-ownership); this milestone implements no allocator, handover or recovery controls.
 
 ## Local write and future sync
 
