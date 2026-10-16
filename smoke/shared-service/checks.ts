@@ -128,8 +128,12 @@ async function rejects(promise: Promise<unknown>, code: string): Promise<void> {
 }
 
 /** Same actual-module assertions run under Vitest/Node and the isolated Electron main. */
-export async function runSharedServiceChecks(): Promise<readonly string[]> {
+export async function runSharedServiceChecks(): Promise<{
+  readonly checks: readonly string[];
+  readonly serializedEvidence: readonly string[];
+}> {
   const passed: string[] = [];
+  const serializedEvidence: string[] = [];
   for (const purpose of ["SHOP_BUY", "SHOP_SELL"] as const) {
     const f = fixture(purpose);
     const input = { ...f.bindings, command: f.command };
@@ -144,6 +148,7 @@ export async function runSharedServiceChecks(): Promise<readonly string[]> {
     assertDeepFrozen(first);
     assert.notEqual(first.plan.retryResult.command.quote, f.command.quote);
     assert(!JSON.stringify(first).includes(credential));
+    serializedEvidence.push(JSON.stringify(first));
     const original = first.plan.retryResult;
     assert.equal(original.command.audit?.note, "မြန်မာ synthetic evidence");
     passed.push(
@@ -199,6 +204,7 @@ export async function runSharedServiceChecks(): Promise<readonly string[]> {
     );
     assert.equal(current.scope, "current_reference_and_day_binding_only");
     assertDeepFrozen(nextDay);
+    serializedEvidence.push(JSON.stringify(nextDay));
     passed.push(
       `${purpose}: midnight expiry and explicit next-day reconfirmation/current-reference check`,
     );
@@ -253,6 +259,7 @@ export async function runSharedServiceChecks(): Promise<readonly string[]> {
       assert.notEqual(replayed.plan.historicalResult, recorded);
       assert(!Object.hasOwn(replayed.plan, "retryResult"));
       assertDeepFrozen(replayed);
+      serializedEvidence.push(JSON.stringify(replayed));
     }
     assert.deepEqual(
       [f.data.publicationState, f.data.reconfirmationState],
@@ -358,6 +365,7 @@ export async function runSharedServiceChecks(): Promise<readonly string[]> {
       largePlan.plan.retryResult.records.publication.quote.mmkPerKyattha,
       amount,
     );
+    serializedEvidence.push(JSON.stringify(largePlan));
     passed.push(
       `${purpose}: large fractional exact quote survives shared-service planning`,
     );
@@ -415,5 +423,8 @@ export async function runSharedServiceChecks(): Promise<readonly string[]> {
       `SHOP_SELL: exact price at ${amount}, physical 11 / equivalent 15 unchanged`,
     );
   }
-  return Object.freeze(passed);
+  return Object.freeze({
+    checks: Object.freeze(passed),
+    serializedEvidence: Object.freeze(serializedEvidence),
+  });
 }

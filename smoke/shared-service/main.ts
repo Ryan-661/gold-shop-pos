@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { runSharedServiceChecks } from "./checks";
+import { checkSqliteTextCompatibility } from "./sqliteCompatibility";
 
-// Test-only entry, bundled separately. No normal host, renderer, IPC or SQLite imports.
+// Test-only entry, bundled separately. No normal host, renderer, IPC or file database.
 const directory = process.argv
   .find((arg) => arg.startsWith("--shared-service-dir="))
   ?.slice("--shared-service-dir=".length);
@@ -21,11 +22,12 @@ void app
     assert.equal(process.platform, "win32");
     assert.equal(process.arch, "x64");
     assert.equal(process.versions.electron, "44.7.0");
-    const checks = await runSharedServiceChecks();
+    const { checks, serializedEvidence } = await runSharedServiceChecks();
+    const sqlite = checkSqliteTextCompatibility(serializedEvidence);
     assert.deepEqual(BrowserWindow.getAllWindows(), []);
     assert.deepEqual(webContents.getAllWebContents(), []);
     console.log(
-      `Shared-service Electron smoke passed: ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, platform: process.platform, architecture: process.arch, checks })}`,
+      `Shared-service Electron smoke passed: ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, sqlite, platform: process.platform, architecture: process.arch, checks, sqliteTextRoundTrips: serializedEvidence.length + 3 })}`,
     );
     app.exit(0);
   })
