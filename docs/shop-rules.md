@@ -732,7 +732,7 @@ Final voucher field names, required printed information and the complete checkou
 
 # 24. Gold Weight
 
-Status: CONFIRMED CONVERSIONS; PRECISION/ROUNDING OPEN
+Status: CONFIRMED CONVERSIONS AND MANUAL INPUT PRECISION; STORAGE PRECISION/BUSINESS ROUNDING OPEN
 
 The application should support:
 
@@ -742,7 +742,7 @@ The application should support:
 - ခြမ်း (half Pae)
 - grams
 
-The owner-confirmed factors are documented in **Gold Weight Rules** below. That section supersedes the previous OPEN conversion status. The gram scale's displayed step and the preview's converted-grams display rule are separately confirmed below; broader input/storage precision and business rounding remain OPEN.
+The owner-confirmed factors are documented in **Gold Weight Rules** below. That section supersedes the previous OPEN conversion status. The gram scale's displayed step, preview converted-grams display and specific manual source-input limits are confirmed below. Stored precision, automatic scale capture, other display conventions and business rounding remain OPEN; confirmation does not implement a new input mode.
 
 ---
 
@@ -933,8 +933,8 @@ The following remain OPEN:
 
 ## Gold
 
-- scale capture and stored/input precision beyond the confirmed 0.001 g displayed step
-- business weight rounding and fractional-Yway input/presentation
+- automatic scale capture, accuracy/calibration and database representation/storage precision; manual source-input limits are confirmed in Manual Weight Input below
+- business weight rounding and broader fractional-Yway presentation; converted values remain exact and are not restricted by manual input increments
 - stone deductions
 - solder/non-gold deductions
 - assay applicability and valuation/deduction procedures
@@ -1056,7 +1056,7 @@ The same stored weight may be shown in traditional units or grams.
 
 ### Gram Scale and Preview Display — CONFIRMED
 
-The shop's gram scale has a smallest displayed step of **0.001 g**. This confirms the scale display resolution only, not input increments, stored weight precision, measurement accuracy or a scale-driver interface.
+The shop's gram scale has a smallest displayed step of **0.001 g**. That display-resolution decision alone does not set input increments, stored weight precision, measurement accuracy or a scale-driver interface. Manual source-input limits are separately owner-confirmed in the section below.
 
 Jewelry Price Preview may show converted physical net gold weight beside its traditional-unit result. The device-local ON/OFF display preference ordinarily defaults ON and is shared by `/settings` and the preview's quick switch.
 
@@ -1066,7 +1066,35 @@ The compact converted-grams readout uses **nearest 0.001 g, with exact halfway v
 - 20 Kyattha = exactly 326.5865 g → **≈ 326.587 g**, including the exact halfway case.
 - At the independent 15-Pae selling rate of 8000000, 11 physical + 3 making + 1 profit remains 15 selling-equivalent Yway and **937,500 MMK**, whether grams are ON or OFF.
 
-Never feed this rounded display into inputs, calculations, storage or financial snapshots. This does not authorize rounding stored weights, pricing inputs, rates or MMK. Broader storage/input precision, fractional-Yway entry/presentation, other weight displays and business/settlement rounding remain **OPEN**. This display preference grants no business settings authority; production financial writes remain disabled.
+Never feed this rounded display into inputs, calculations, storage or financial snapshots. This does not authorize rounding stored weights, pricing inputs, rates or MMK. The separate manual-input decision below does not resolve storage precision, broader fractional-Yway presentation, other weight displays or business/settlement rounding; those remain **OPEN**. This display preference grants no business settings authority; production financial writes remain disabled.
+
+### Manual Weight Input — CONFIRMED
+
+These owner-confirmed limits apply to **manually entered source values only**:
+
+| Manual source                    | Confirmed precision                                                  |
+| -------------------------------- | -------------------------------------------------------------------- |
+| Physical gram reading            | Up to **three decimal places**, matching the **0.001 g** scale step. |
+| Physical Kyattha/Pae/Yway weight | Minimum step **0.1 Yway**.                                           |
+| Workshop-making equivalent       | Minimum step **0.01 Yway**.                                          |
+| Shop-profit equivalent           | Minimum step **0.1 Yway**.                                           |
+
+The Yway steps are value increments, not a new syntax rule for each Kyattha/Pae component. Do not round an invalid manual entry into compliance. Preserve the original entered text/unit and exact conversion evidence, including the captured weight standard. **Converted Kyattha/Pae/Yway values remain exact**, including fractional remainders; these limits do not constrain converted values, calculated totals or historical snapshots. Making/profit equivalents remain pricing weights, never physical inventory.
+
+This does not narrow general exact arithmetic constructors or change the existing whole-component conversion API. It selects no database representation/storage precision, financial rounding/final settlement, scale accuracy/calibration, automatic scale capture, additional syntax restrictions, range caps, permissions or settings mechanism. The grams-display switch remains presentation-only and never rounds an authoritative source or snapshot.
+
+**Current implementation:** the unsaved Jewelry Price Preview still accepts whole physical Kyattha/Pae/Yway components, has no gram-entry mode, and accepts nonnegative exact-decimal making/profit inputs without enforcing these new step limits. The exact conversion engine retains arbitrary exact scalar fractions and a separate whole-component API. Rule confirmation is not implementation or acceptance of enforcement; financial writes remain disabled.
+
+**FUTURE precision validation examples — NOT EXECUTED:** these illustrate the confirmed precision only, without changing other validation.
+
+| Source            | Precision-permitted | Precision-rejected |
+| ----------------- | ------------------- | ------------------ |
+| Physical grams    | `1.403 g`           | `1.4031 g`         |
+| Physical Yway     | `11.1 Yway`         | `11.05 Yway`       |
+| Making equivalent | `3.25 Yway`         | `3.251 Yway`       |
+| Profit equivalent | `1.2 Yway`          | `1.25 Yway`        |
+
+A valid manual source may convert to greater precision: `11 Yway` converts to exactly `1.4033013671875 g`, and `1 g` converts to `7` whole Yway plus exactly `547789/653173` Yway. Retain those converted values exactly; do not apply the source decimal limit or Yway step to them. The compact grams display may still use its separate `≈` rule while keeping complete exact details available.
 
 ## Conversion Rules
 
