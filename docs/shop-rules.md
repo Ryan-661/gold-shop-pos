@@ -176,7 +176,7 @@ The QR code should normally contain only a pawn identifier, such as:
 
 PWN-2026-000123
 
-This is an illustrative identifier only, **not an approved reference-number format**, prefix, year/reset or counter rule. The confirmed automatic-numbering direction and remaining decisions are in [Document References](#document-references--confirmed-direction).
+This is an illustrative identifier only, **not an approved reference-number format**, prefix, printed year component or counter rule. Its year-like segment does not imply an annual reset; separate continuous sales/pawn sequences with no calendar-year reset are confirmed in [Document References](#document-references--confirmed-direction).
 
 It should not expose sensitive customer information directly.
 
@@ -736,7 +736,9 @@ The owner confirms: **the POS should automatically assign unique reference numbe
 
 Keep stable opaque internal record IDs, automatically assigned human document references and optional original paper references distinct. Preserve known original paper evidence; do not invent missing references or silently assign new historical numbers. Migration behavior remains unimplemented. The direction applies to new sales receipts and pawn tickets, not automatically to every other document kind.
 
-Exact formats, prefixes, counter/uniqueness scopes, resets, allocation timing, retry/reprint/void handling and restore safeguards remain **OPEN**. The earlier `PWN-2026-000123` example is not an approved format. See [the short document-reference contract](document-references.md) for existing type limitations and future **NOT EXECUTED** cases. This is not an allocator, schema, migration or printing implementation, and it clears no remaining business-schema prerequisite. Financial writes remain disabled.
+**Later owner-confirmed sequence direction:** sales receipts and pawn tickets use **separate continuous number sequences**. **Neither sequence resets when a new calendar year begins.** This confirms document-type separation and continuity across years only; it is not a gapless-numbering guarantee or a choice of branch/device relationships or final uniqueness scopes.
+
+Exact prefixes, printed formats, starting values, padding, branch/device relationships, final counter/uniqueness scopes, allocation timing, retry/reprint/void behavior, gaps/reuse and restore safeguards remain **OPEN**. The earlier `PWN-2026-000123` example is not an approved format. See [the short document-reference contract](document-references.md) for existing type limitations and future **NOT EXECUTED** cases. This is not an allocator, schema, migration or printing implementation, and it clears no remaining business-schema prerequisite. Financial writes remain disabled.
 
 ---
 
@@ -976,8 +978,8 @@ Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 
 - final allowed payment methods
 - refund/reversal rules
-- sales receipt/pawn ticket reference formats, prefixes, counter scopes, resets and allocation timing; automatic unique assignment for new documents is confirmed above
-- retry/reprint/void handling and offline/restore numbering safeguards
+- sales receipt/pawn ticket prefixes, printed formats, starting values, padding, branch/device relationships, final counter/uniqueness scopes and allocation timing; automatic unique assignment, separate continuous document-type sequences and no calendar-year reset are confirmed above
+- retry/reprint/void behavior, gaps/reuse and offline/restore numbering safeguards
 - barcode/QR numbering format
 - branch IDs
 - storage codes
