@@ -2,6 +2,8 @@
 
 [Shop rules](shop-rules.md#document-references--confirmed-direction) are authoritative. This records owner decisions and a disconnected pure formatter, not a numbering allocator, migration or printing implementation. Financial writes remain disabled.
 
+The focused [allocation and retry contract](document-reference-allocation.md) is an **ENGINEERING PROPOSAL, review pending; NOT IMPLEMENTED**. It covers future atomic finalization/number/retry evidence, printing after commit and incomplete-history safeguards; it changes no confirmed shop rule or business-schema prerequisite.
+
 ## CONFIRMED subset
 
 The POS should automatically assign unique human reference numbers to **all new sales receipts and pawn tickets**, while preserving an **optional original paper reference** for older or migrated records. Keep these three concepts distinct:
