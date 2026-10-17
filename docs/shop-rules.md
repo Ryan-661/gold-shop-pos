@@ -738,7 +738,9 @@ Keep stable opaque internal record IDs, automatically assigned human document re
 
 **Later owner-confirmed sequence direction:** sales receipts and pawn tickets use **separate continuous number sequences**. **Neither sequence resets when a new calendar year begins.** This confirms document-type separation and continuity across years only; it is not a gapless-numbering guarantee or a choice of branch/device relationships or final uniqueness scopes.
 
-Exact prefixes, printed formats, starting values, padding, branch/device relationships, final counter/uniqueness scopes, allocation timing, retry/reprint/void behavior, gaps/reuse and restore safeguards remain **OPEN**. The earlier `PWN-2026-000123` example is not an approved format. See [the short document-reference contract](document-references.md) for existing type limitations and future **NOT EXECUTED** cases. This is not an allocator, schema, migration or printing implementation, and it clears no remaining business-schema prerequisite. Financial writes remain disabled.
+**Later owner-confirmed assignment timing:** assign official receipt and pawn ticket numbers **only when a sale or new pawn contract is finalized and saved**. Drafts and price previews receive no official numbers; drafts may have opaque internal IDs. For pawn, this is finalization of the new contract, not redemption. Successful finalization must retain the official number with the saved record, with the finalized record and its number allocation saved **atomically**, never through a separate number write after the record commits.
+
+This confirms the business assignment point, not counter reservation, gaps/reuse, retry or uncertain-commit behavior. Do not infer that failed attempts never consume counter values or promise gapless numbering. Exact prefixes, printed formats, starting values, padding, branch/device relationships, final counter/uniqueness scopes, reservation/allocation mechanics, retries, uncertain outcomes, reprints, voids and restore safeguards remain **OPEN**. The earlier `PWN-2026-000123` example is not an approved format. See [the short document-reference contract](document-references.md) for existing type limitations and future **NOT EXECUTED** cases. This is not an allocator, schema, migration or printing implementation, and it clears no remaining business-schema prerequisite. Financial writes remain disabled.
 
 ---
 
@@ -978,8 +980,8 @@ Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 
 - final allowed payment methods
 - refund/reversal rules
-- sales receipt/pawn ticket prefixes, printed formats, starting values, padding, branch/device relationships, final counter/uniqueness scopes and allocation timing; automatic unique assignment, separate continuous document-type sequences and no calendar-year reset are confirmed above
-- retry/reprint/void behavior, gaps/reuse and offline/restore numbering safeguards
+- sales receipt/pawn ticket prefixes, printed formats, starting values, padding, branch/device relationships and final counter/uniqueness scopes; automatic unique assignment only at finalized-and-saved sale/new-pawn-contract completion, separate continuous sequences and no calendar-year reset are confirmed above
+- counter reservation/allocation mechanics, retries, uncertain commit outcomes, reprints, voids, gaps/reuse and offline/restore numbering safeguards
 - barcode/QR numbering format
 - branch IDs
 - storage codes
