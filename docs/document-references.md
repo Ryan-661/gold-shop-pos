@@ -1,6 +1,6 @@
-# Document references — confirmed direction, implementation pending
+# Document references — confirmed rules and disconnected formatter
 
-[Shop rules](shop-rules.md#document-references--confirmed-direction) are authoritative. This records an owner decision, not a numbering allocator, migration or printing implementation. Financial writes remain disabled.
+[Shop rules](shop-rules.md#document-references--confirmed-direction) are authoritative. This records owner decisions and a disconnected pure formatter, not a numbering allocator, migration or printing implementation. Financial writes remain disabled.
 
 ## CONFIRMED subset
 
@@ -59,13 +59,21 @@ Counter storage/resource limits, actual branch identity/codes, final uniqueness 
 | 999999  | SALE-999999   | PAWN-999999  |
 | 1000000 | SALE-1000000  | PAWN-1000000 |
 
-These are future acceptance examples, not allocator outputs or tests already passed. Future reviewed checks must preserve these formats and reject wrap/truncation without assuming unlimited storage capacity; existing-branch sequences must not restart on year change, replacement, reinstallation or recovery. Failure and capacity-handling mechanics remain OPEN.
+These remain future allocator acceptance examples, not allocated numbers. Pure formatter tests cover the four supplied counters' string outputs separately; they do not execute finalization, uniqueness, retries, sequence continuity or restore acceptance. Future reviewed checks must preserve these formats and reject wrap/truncation without assuming unlimited storage capacity; existing-branch sequences must not restart on year change, replacement, reinstallation or recovery. Failure and capacity-handling mechanics remain OPEN.
 
 ## Existing code facts
 
 - [`RecordId`](../src/core/common.ts) is a string type described as a stable opaque ID. [`CompletedSale`](../src/core/gold/sale.ts) separates `id` and `receiptNumber`; [`PawnContract`](../src/core/gold/pawn.ts) separates `id` and `pawnNumber`.
 - [`ReceiptViewModel`](../src/core/receipt.ts) separates `sourceRecordId` from required `humanNumber: string`. It describes display data, not allocation or uniqueness enforcement. Its required string must not be used to justify fabricated historical references; representation of missing historical numbers remains OPEN.
 - [`AtomicBusinessCommit.humanNumberAllocation`](../src/services/ports.ts) is an optional string in a type-only port. Neither it nor the receipt printer port implements an allocator, counter, durable reservation, migration or printer. These types define no dedicated original-paper-reference contract.
+
+## Pure formatter — technical acceptance pending
+
+[`formatDocumentReference(kind, counter)`](../src/core/documentReference.ts) is a disconnected pure helper. Its public `DocumentReferenceKind` supports only `"sale"` and `"pawn_ticket"`; the counter must be a primitive `bigint` strictly greater than zero. It returns `SALE-` or `PAWN-` plus the decimal counter, padded to a minimum of six digits and preserving every digit beyond six without passing through JavaScript Number. Invalid runtime arguments fail with the fixed `invalid_document_reference` error, without inspecting/stringifying invalid values or invoking ordinary getters/conversion hooks.
+
+The [focused tests](../src/core/documentReference.test.ts) cover both kinds at 1, 2, 999999 and 1000000, exact counters above Number.MAX_SAFE_INTEGER, repeatable output and runtime rejection, including throwing getters/hooks. Fresh validation passed 69 focused tests and 1,714 repository tests (46 files), typecheck, lint and build on Node 24.20.0 / npm 11.19.0. Repository `format:check` failed on 53 unchanged baseline files proven CRLF-only by a read-only HEAD/Prettier comparison; no unrelated normalization was performed. Scoped formatter/test/document formatting passes. See [TASKS validation evidence](../TASKS.md#current-next-step); technical review acceptance remains pending. Formatting is the only implemented capability: callers supply the counter. The helper allocates, reserves and increments nothing, maintains no sequence state, selects no branch, saves/prints nothing and is not connected to application workflows. It adds no parser or storage/recovery mechanism.
+
+Counter storage/resource limits, allocation, final uniqueness constraints, retries, reprints, authority and recovery remain OPEN. Tested finite counters do not promise unlimited capacity or gapless numbering. All future operational cases below remain NOT EXECUTED; existing confirmed business rules and disabled financial writes are unchanged.
 
 ## OPEN decisions
 
@@ -90,7 +98,7 @@ All examples here are synthetic: an older paper note might read `sample book / p
 11. For the future first usable release, verify one shop branch owns both separate continuous document sequences and only the planned single Windows workstation handles financial writes in offline local operation after existing operational prerequisites, including tested backup/restore, are satisfied. Choose actual branch identity/codes and final allocation constraints only through their future review.
 12. Under a future reviewed workstation replacement/handover procedure, verify the same branch identity, existing number-to-record associations and sequence history/continuity survive replacing the computer; reject treating replacement as a new branch or permission to restart either sequence. This case chooses no recovery algorithm and does not assume restoring a backup alone prevents reuse or guarantees continuity.
 
-These cases have not been run. Remaining [business-schema prerequisites](database.md#migration-and-sync-policy), privacy/retention, authorization, operational recovery and legal printing requirements remain unresolved. Approved exact-weight storage and manual-input rules are unchanged. Workshop workflow proposals remain unconfirmed; this decision settles no charges, settlement timing, checkout authority or financial rule. No application code, schema, migration, persistence, UI or printing changes are implemented. Historical PR #22/#23/#24 documentation reviews were accepted at `1a8840f`/`b8ae28f`/`fe5b83c`; PR #25's retention-rule documentation review was accepted at `9c7f3bb`. PR #26's initial-scope/branch-ownership documentation review was accepted at `c9549c1`. This later format documentation review is accepted at `f070576c`; operational allocation, handover and recovery controls remain unimplemented.
+These cases have not been run. Remaining [business-schema prerequisites](database.md#migration-and-sync-policy), privacy/retention, authorization, operational recovery and legal printing requirements remain unresolved. Approved exact-weight storage and manual-input rules are unchanged. Workshop workflow proposals remain unconfirmed; this decision settles no charges, settlement timing, checkout authority or financial rule. Only the disconnected pure formatter and its focused tests are implemented; no application workflow, allocator, schema, migration, persistence, UI or printing is connected. Historical PR #22/#23/#24 documentation reviews were accepted at `1a8840f`/`b8ae28f`/`fe5b83c`; PR #25's retention-rule documentation review was accepted at `9c7f3bb`. PR #26's initial-scope/branch-ownership documentation review was accepted at `c9549c1`. PR #27's format documentation review was accepted at `f070576c`; those accepted decisions and evidence remain historical. Pure formatter technical acceptance is pending; operational allocation, handover and recovery controls remain unimplemented.
 
 ## Documentation review acceptance
 
