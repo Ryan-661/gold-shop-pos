@@ -4,7 +4,11 @@ Technical implementation review: **accepted at `2e8df25`**. Personal Burmese wor
 
 ## Owner-enrollment launcher follow-up — 2026-10-18
 
-Follow-up review **pending**, from clean synchronized `master` at `6794b7b5838bafc354e129fc371b722d49a4a911` on `review/owner-enrollment-launcher`. PR #31 is merged; older draft/pending statements below describe their historical review stage. PR #30 remains separate, draft and unmerged. No normal owner profile was enrolled, reset, deleted or repaired during these tests. No credentials, raw payloads or credential hashes were logged. All entered test secrets are synthetic; never use them operationally.
+Follow-up technical review **accepted at `1175000`**, from clean synchronized `master` at `6794b7b5838bafc354e129fc371b722d49a4a911` on `review/owner-enrollment-launcher`. PR #31 is merged; older draft/pending statements below describe their historical review stage. PR #30 remains separate, draft and unmerged. No normal owner profile was enrolled, reset, deleted or repaired during these tests. No credentials, raw payloads or credential hashes were logged. All entered test secrets are synthetic; never use them operationally.
+
+Independent review matched the exact pushed tree at `1175000`. Linux x64 / Node 24.19.0 checks passed 24 focused tests, all 1,772 tests across 51 files with two workers, an actual Node subprocess ready-handshake/private-channel transfer, typecheck, lint, application/Electron builds, scoped formatting and whitespace. The eleven Windows native cases remain supplied evidence; no independent Windows or personal keyboard/IME pass is claimed. The Windows CRLF failure and earlier validation evidence remain separately recorded.
+
+The owner explicitly authorized merging PR #32 into master. This documentation-only technical-acceptance closeout repeats scoped formatting and whitespace checks, without rerunning application tests. Personal keyboard/IME and deployment checks remain pending; policy-blocked temporary directories are untouched, PR #30 remains separate, financial posting stays disabled and no next milestone starts here.
 
 ### Reproduction and supported correction
 
