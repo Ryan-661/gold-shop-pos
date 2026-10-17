@@ -1,6 +1,6 @@
 # Gold Rate Publication and Daily Validity
 
-Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **implementation acceptance pending review**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent.
+Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **technical implementation review accepted at `2e8df25`**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent.
 
 Status: focused requirements with a disconnected pure daily-condition helper implemented from `3e9364fb144ad5f06860735ec1cc9da4045f8886`; **helper implementation review accepted at `99cf489`**. The original requirements review was accepted at `eabefd5`. At that historical helper review, operational Rate Management/Rate Board and publication were unimplemented. Approval remains unavailable. Financial writes remain disabled.
 

@@ -1,6 +1,6 @@
 # Gold Shop POS
 
-Current feature under review: [persistent offline Gold Rate Management v1](docs/gold-rate-v1.md), connected to desktop Jewelry Price Preview. Financial posting remains disabled. Historical disconnected-foundation descriptions below retain their original evidence; the rate-only integration now has the narrow exceptions documented in that capability.
+Current technically accepted feature: [persistent offline Gold Rate Management v1](docs/gold-rate-v1.md), connected to desktop Jewelry Price Preview. Financial posting remains disabled. Historical disconnected-foundation descriptions below retain their original evidence; the rate-only integration now has the narrow exceptions documented in that capability.
 
 Foundation preview for a bilingual Myanmar gold shop POS and pawn system. **It is not a working POS and cannot process real transactions.** Read `AGENTS.md`, `TASKS.md`, and the relevant `docs/` files before changing code.
 

@@ -1,6 +1,6 @@
 # Offline Gold Rate Management v1
 
-Status: implemented for development review; **acceptance pending**. This is one bounded capability, not readiness for real-shop deployment. Financial posting remains disabled. [Shop rules](shop-rules.md#local-owner-and-rate-entry--confirmed-v1) are authoritative; earlier helper/planning acceptance remains historical.
+Status: **technical implementation review accepted at `2e8df25`**. Personal Burmese wording/IME and deployment checks remain pending. This is one bounded capability, not readiness for real-shop deployment. Financial posting remains disabled. [Shop rules](shop-rules.md#local-owner-and-rate-entry--confirmed-v1) are authoritative; earlier helper/planning acceptance remains historical.
 
 ## Owner-confirmed access
 
@@ -47,4 +47,4 @@ A sandboxed CJS preload exposes only typed `read`, `history`, `write` and change
 - The accepted consistent-backup/restore infrastructure remains available to trusted code, but no application backup/restore UI, authorized restore workflow, rotation/protection/key recovery, credential/marker coverage or deployment restore drill is provided here. Copying an open database is unsafe. Restoring an older snapshot may discard newer rate/retry/clock evidence. Real-shop deployment requires reviewed safeguards and tested operational recovery.
 - REFERENCE management, withdrawal, earlier-quote approval scope/expiry/revocation, broad permissions, multi-device/branch writes, scheduling/backdating, transaction posting and historical repricing are unavailable. Financial totals/rounding and other OPEN/PROVISIONAL rules are unchanged. Customer-gold buying has no connected transaction workflow; only its independently managed SHOP_BUY rate is included.
 
-See [validation evidence](validation/gold-rate-v1.md) for actual executed checks, failures corrected, historical evidence and remaining owner/Windows checks. Implementation acceptance remains pending review.
+See [validation evidence](validation/gold-rate-v1.md) for actual executed checks, failures corrected, historical evidence and remaining owner/Windows checks. The owner authorized technical acceptance and merging PR #31; personal wording/IME and operational deployment checks remain pending.

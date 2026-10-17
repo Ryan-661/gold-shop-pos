@@ -1,6 +1,6 @@
 # Architecture and release plan
 
-Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **implementation acceptance pending review**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent. The normal main entry now opens the isolated rate catalog and a sandboxed typed preload. `build:electron` typechecks then bundles shared source for Node 24; the ordinary browser build remains independent. The delivery order and all non-rate financial gates remain unchanged.
+Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **technical implementation review accepted at `2e8df25`**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent. The normal main entry now opens the isolated rate catalog and a sandboxed typed preload. `build:electron` typechecks then bundles shared source for Node 24; the ordinary browser build remains independent. The delivery order and all non-rate financial gates remain unchanged.
 
 ## Product boundaries
 

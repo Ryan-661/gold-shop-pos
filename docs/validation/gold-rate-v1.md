@@ -1,6 +1,6 @@
 # Gold Rate Management v1 validation
 
-Implementation review and new Burmese wording acceptance: **pending**. Financial posting remains disabled. Scope and deployment limits: [capability](../gold-rate-v1.md). These are development checks against synthetic data, not real-shop operational approval.
+Technical implementation review: **accepted at `2e8df25`**. Personal Burmese wording/IME and deployment checks remain pending. Financial posting remains disabled. Scope and deployment limits: [capability](../gold-rate-v1.md). These are development checks against synthetic data, not real-shop operational approval.
 
 ## Baseline and isolation
 
@@ -80,3 +80,9 @@ The formatting audit uses Prettier's `getFileInfo`/`check` against tracked files
 Owner review: new Burmese rate-management wording, actual passphrase enrollment keyboard/prompt behavior on the intended owner-controlled account, and everyday UI use. Native smoke simulates input rather than certifying a particular IME, keyboard, accessibility device or human taskbar interaction. Physical cable/Wi-Fi disconnection remains separate; automated renderer-offline evidence is fresh.
 
 Before real-shop deployment: approved protected installation/profile access, clock provenance/rollback and uncertain-outcome recovery, operational consistent backup/restore including credentials/marker/retry evidence and a successful drill. There is no reset/transfer, generic staff login, earlier-rate approval, withdrawal, REFERENCE management or business posting. Pending UI retry identities/drafts are not persisted across reload/close; durable committed history remains. Restoring an older full profile can lose newer state despite the limited marker/high-water guards. No claim of operational recovery safety, multiwriter safety or real-shop financial readiness is made.
+
+## Independent technical review and acceptance
+
+Independent review matched the exact pushed tree at `2e8df25` and verified both enrollment-state and uncertain-retry corrections. Linux x64 / Node 24.19.0 checks passed 16 focused tests, both original independent failure reproductions, typecheck, lint, application/Electron builds, LF-checkout formatting and whitespace checks. The full suite first had one real-scrypt test exceed its unchanged five-second timeout while builds ran concurrently; an isolated `npm test -- --maxWorkers=2` rerun passed all 1,754 tests across 50 files without changing assertions or timeouts. Native Windows smoke results above remain supplied evidence; the reported 154-file Windows CRLF failure is not converted into a pass by the Linux LF checkout.
+
+The owner explicitly authorized merging PR #31 into master. Technical acceptance covers this development capability, with personal Burmese wording/IME, protected deployment, clock trust and operational recovery checks still pending. This documentation-only closeout repeats scoped formatting and whitespace checks; application tests are not rerun. PR #30 remains separate; financial posting stays disabled and no next milestone is started.
