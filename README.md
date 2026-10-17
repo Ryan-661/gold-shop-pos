@@ -80,6 +80,10 @@ npm run rates:setup -- --dev # Development profile only
 
 Enter a private passphrase twice at the hidden prompt; never send it in chat or command arguments. Enrollment is one-time, with no reset/transfer or remembered privileged login in v1. Open Gold Rate in the desktop app to review and explicitly publish/reconfirm each 15/16-Pae buying/selling rate. Each action requires the passphrase. The desktop Preview uses the selected current daily-confirmed SHOP_SELL rate; expired/missing rates block calculation. The browser workflow still permits clearly temporary unsaved rates. See [setup, schema/security boundaries and recovery limitations](docs/gold-rate-v1.md). This is development implementation, not approval for live-shop deployment.
 
+Setup checks the 15-Unicode-code-point minimum and 1,024-UTF-8-byte maximum before launching Electron, then checks again in trusted code. The supervised launcher uses a private Node child-process channel because inherited Windows Electron stdin was empty in reproduction; it adds no renderer API. Expected failures now have specific safe codes/messages: close the app for `setup_busy`; an existing owner (`setup_already_enrolled`) cannot be replaced. For storage inconsistency or an uncertain transport outcome, stop and investigate without deleting/resetting the profile. Hidden prompts restore terminal mode on completion, cancellation and failure. See the [launcher regression evidence](docs/validation/gold-rate-v1.md#owner-enrollment-launcher-follow-up--2026-10-18).
+
+After `npm run build:electron`, `node smoke/owner-setup/native.mjs` exercises the actual setup entry with synthetic credentials in operation-owned temporary profiles, including Windows transport, existing-enrollment preservation and safe rejection. It never enrolls a normal profile.
+
 `npm run rates:smoke` builds and tests the integrated production-assets capability in two isolated Windows Electron processes with renderer networking disabled. Test credentials are synthetic and no normal profile is used.
 
 ## Isolated SQLite foundation
