@@ -172,6 +172,69 @@ function grantsSnapshot(value: unknown): readonly PermissionGrant[] {
   return Object.freeze(result);
 }
 
+/** Pure final checks for trusted transaction-scoped records; not authentication. */
+export function validateTrustedSessionRecords(
+  input: SessionReferenceRequest,
+  evidence: {
+    readonly session: unknown;
+    readonly staff: unknown;
+    readonly device: unknown;
+    readonly membership: unknown;
+  },
+  atUtc: UtcTimestamp,
+): AuthenticatedContext {
+  const request = requestSnapshot(input);
+  const session = validateSession(evidence.session, request, time(atUtc));
+  validateStaff(evidence.staff, session);
+  validateDevice(evidence.device, session);
+  validateMembership(evidence.membership, session);
+  return Object.freeze({
+    staffId: session.staffId,
+    sessionId: session.sessionId,
+    deviceId: session.deviceId,
+    branchId: session.branchId,
+  });
+}
+
+function validateSession(
+  value: unknown,
+  request: SessionReferenceRequest,
+  at: number,
+): TrustedSession {
+  const session = sessionSnapshot(value);
+  if (
+    session.reference !== request.sessionReference ||
+    session.branchId !== request.branchId ||
+    session.deviceId !== request.deviceId ||
+    time(session.issuedAtUtc) > at ||
+    time(session.expiresAtUtc) <= at
+  )
+    deny();
+  return session;
+}
+function validateStaff(value: unknown, session: TrustedSession): void {
+  const staff = record(value);
+  if (id(staff.staffId) !== session.staffId || staff.active !== true) deny();
+}
+function validateDevice(value: unknown, session: TrustedSession): void {
+  const device = record(value);
+  if (
+    id(device.deviceId) !== session.deviceId ||
+    id(device.branchId) !== session.branchId ||
+    device.active !== true
+  )
+    deny();
+}
+function validateMembership(value: unknown, session: TrustedSession): void {
+  const membership = record(value);
+  if (
+    id(membership.staffId) !== session.staffId ||
+    id(membership.branchId) !== session.branchId ||
+    membership.active !== true
+  )
+    deny();
+}
+
 /**
  * Disconnected checker; not AuthenticationPort or SecurityPort. No issuance,
  * password verification, manager approval, persistence, IPC or business writes.
@@ -222,36 +285,19 @@ export class TrustedAuthorizationService {
       const request = requestSnapshot(input);
       if (permissionRequired && !isPermissionKey(action)) deny();
       const started = time(this.#clock());
-      const session = sessionSnapshot(
+      const session = validateSession(
         await this.#sources.findSession(request.sessionReference),
+        request,
+        started,
       );
-      if (
-        session.reference !== request.sessionReference ||
-        session.branchId !== request.branchId ||
-        session.deviceId !== request.deviceId ||
-        time(session.issuedAtUtc) > started ||
-        time(session.expiresAtUtc) <= started
-      )
-        deny();
       const staff = record(await this.#sources.findStaff(session.staffId));
-      if (id(staff.staffId) !== session.staffId || staff.active !== true)
-        deny();
+      validateStaff(staff, session);
       const device = record(await this.#sources.findDevice(session.deviceId));
-      if (
-        id(device.deviceId) !== session.deviceId ||
-        id(device.branchId) !== session.branchId ||
-        device.active !== true
-      )
-        deny();
+      validateDevice(device, session);
       const membership = record(
         await this.#sources.findMembership(session.staffId, session.branchId),
       );
-      if (
-        id(membership.staffId) !== session.staffId ||
-        id(membership.branchId) !== session.branchId ||
-        membership.active !== true
-      )
-        deny();
+      validateMembership(membership, session);
       if (permissionRequired) {
         const grants = grantsSnapshot(
           await this.#sources.loadGrants(session.staffId, session.branchId),

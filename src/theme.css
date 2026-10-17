@@ -569,3 +569,77 @@ body {
     font-size: 0.72rem;
   }
 }
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1.25rem;
+}
+.rate-card {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--ion-color-light-shade, #ccc);
+  border-radius: 0.75rem;
+  background: var(--ion-card-background, white);
+}
+.rate-card h2,
+.rate-current,
+.rate-history {
+  overflow-wrap: anywhere;
+}
+.rate-card h2 {
+  font-size: 1.2rem;
+  line-height: 1.8;
+}
+.rate-card input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.6rem;
+  font: inherit;
+}
+.rate-card label {
+  line-height: 1.9;
+}
+.rate-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.rate-confirm input {
+  min-width: 24px;
+  min-height: 24px;
+  margin-top: 0.35rem;
+}
+.rate-card button {
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  margin: 0.25rem 0;
+  font: inherit;
+  line-height: 1.9;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+}
+.rate-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.rate-valid {
+  color: #146634;
+}
+.rate-metadata,
+.rate-history {
+  font-size: 0.875rem;
+}
+.rate-history {
+  padding-left: 1.2rem;
+}
+.rate-history li {
+  margin: 0.75rem 0;
+}
+.rate-page :focus-visible {
+  outline: 3px solid #4058d9;
+  outline-offset: 3px;
+}

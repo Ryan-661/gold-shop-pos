@@ -1,6 +1,8 @@
 # Gold Rate Publication and Daily Validity
 
-Status: focused requirements with a disconnected pure daily-condition helper implemented from `3e9364fb144ad5f06860735ec1cc9da4045f8886`; **helper implementation review accepted at `99cf489`**. The original requirements review was accepted at `eabefd5`. Operational Rate Management/Rate Board, publication and approval remain unimplemented. Financial writes remain disabled.
+Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **technical implementation review accepted at `2e8df25`**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent.
+
+Status: focused requirements with a disconnected pure daily-condition helper implemented from `3e9364fb144ad5f06860735ec1cc9da4045f8886`; **helper implementation review accepted at `99cf489`**. The original requirements review was accepted at `eabefd5`. At that historical helper review, operational Rate Management/Rate Board and publication were unimplemented. Approval remains unavailable. Financial writes remain disabled.
 
 Current documentation milestone: publication/current-revision contract prepared from clean, synchronized `master` at `57370b433ce7840e1920af8b33b77379491c9b83` on `review/rate-activation-contract`; **contract documentation review accepted at `de410196`**. Immediate SHOP_BUY/SHOP_SELL activation is owner-confirmed policy. The atomic action, current-reference, ordering and retry design below is an ENGINEERING PROPOSAL only.
 
@@ -20,7 +22,7 @@ Rate-command consistency contract: [the focused technical proposal](rate-command
 
 ## Owner-confirmed rules
 
-1. **Only the owner may publish official shop rates.** This publication restriction applies to official rates regardless of purpose. It does not decide who may enter or edit drafts, approve the whole permission matrix, or implement owner authentication.
+1. **Only the owner may publish official shop rates.** This restriction applies regardless of purpose. Later v1 owner decisions allow anyone at the workstation to view rates/Preview and enter unsaved proposals; only the locally authenticated owner may publish/reconfirm. See [the current capability](gold-rate-v1.md); the wider permission matrix remains OPEN.
 2. **SHOP_BUY and SHOP_SELL require owner confirmation each business day.** Their rate day is the calendar date in Myanmar, using **Asia/Yangon with a midnight boundary**. The laptop's configured timezone must not determine that date.
 3. **Confirmation happens whenever the owner opens.** Opening time can vary, including 7 AM or 8 AM; there is no fixed opening-time cutoff or automatic confirmation at either hour.
 4. **Unchanged amounts may be reconfirmed without retyping.** The owner must still explicitly confirm them for the new business date. Automatic carry-forward is not confirmation.

@@ -1,5 +1,7 @@
 # Gold Shop POS
 
+Current technically accepted feature: [persistent offline Gold Rate Management v1](docs/gold-rate-v1.md), connected to desktop Jewelry Price Preview. Financial posting remains disabled. Historical disconnected-foundation descriptions below retain their original evidence; the rate-only integration now has the narrow exceptions documented in that capability.
+
 Foundation preview for a bilingual Myanmar gold shop POS and pawn system. **It is not a working POS and cannot process real transactions.** Read `AGENTS.md`, `TASKS.md`, and the relevant `docs/` files before changing code.
 
 ## Files
@@ -38,7 +40,7 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run format:check`,
 
 ## Windows desktop preview
 
-The minimal Electron host runs the same UI and domain code. It adds no database, checkout, authentication or financial writes. Use Node.js 24 on Windows and install dependencies with `npm ci`. While online, download the pinned Electron runtime once:
+The Electron host runs the same UI/domain code, with the local rate-only owner/SQLite integration. It adds no checkout or financial posting. Use Node.js 24 on Windows and install dependencies with `npm ci`. While online, download the pinned Electron runtime once:
 
 ```text
 npx --no-install install-electron
@@ -66,6 +68,19 @@ After dependencies/runtime and assets are prepared, production launch works offl
 Preview-host verification combines accepted technical reviews, the accepted automated production smoke with renderer networking disabled, and agent-run native Windows visual checks while connected: normal opening, Burmese help-text spacing and focused resizing, minimize/taskbar restore, Sales Ctrl+R, the exact pricing example, language switching and clean close/relaunch with the selected language retained. The owner explicitly deferred physically disconnecting the laptop; Wi-Fi-off/Ethernet-unplugged verification remains a separate unpassed follow-up. No personal owner visual inspection is claimed. These are preview host checks, not permission, printer, backup or transaction acceptance. See `TASKS.md` for evidence and `docs/architecture.md` for the host security boundary.
 
 The extended desktop smokes also exercise shared Settings/Preview switches, exact physical grams and halfway-up display, unchanged prices with grams ON/OFF, preference retention through actual Ctrl+R and a second Electron process after the first exits, and focused bilingual Settings layouts. Screenshots additionally include Settings and open exact-value details. Test profiles are created and removed by the smoke launcher after both processes exit; ordinary launch profiles are untouched.
+
+## Local owner and official rates
+
+Close the app, then run supervised enrollment in an interactive owner-controlled terminal:
+
+```powershell
+npm run rates:setup -- --dev # Development profile only
+# Or: npm run rates:setup   # Separate production-assets profile
+```
+
+Enter a private passphrase twice at the hidden prompt; never send it in chat or command arguments. Enrollment is one-time, with no reset/transfer or remembered privileged login in v1. Open Gold Rate in the desktop app to review and explicitly publish/reconfirm each 15/16-Pae buying/selling rate. Each action requires the passphrase. The desktop Preview uses the selected current daily-confirmed SHOP_SELL rate; expired/missing rates block calculation. The browser workflow still permits clearly temporary unsaved rates. See [setup, schema/security boundaries and recovery limitations](docs/gold-rate-v1.md). This is development implementation, not approval for live-shop deployment.
+
+`npm run rates:smoke` builds and tests the integrated production-assets capability in two isolated Windows Electron processes with renderer networking disabled. Test credentials are synthetic and no normal profile is used.
 
 ## Isolated SQLite foundation
 

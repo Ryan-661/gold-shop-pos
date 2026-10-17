@@ -19,10 +19,15 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-/** No preload, IPC handlers or privileged renderer API exist in this milestone. */
+export interface DesktopIntegration {
+  readonly preload: string;
+  readonly attach: (window: BrowserWindow) => void;
+}
+/** Integrations remain main-process owned; no generic renderer privilege. */
 export async function launchDesktop(
   development = false,
   show = true,
+  integration?: DesktopIntegration,
 ): Promise<BrowserWindow> {
   if (development && app.isPackaged)
     throw new Error("Packaged apps cannot use the dev server");
@@ -65,7 +70,11 @@ export async function launchDesktop(
     minWidth: 375,
     minHeight: 600,
     show: false,
-    webPreferences: { ...RENDERER_PREFERENCES, session: rendererSession },
+    webPreferences: {
+      ...RENDERER_PREFERENCES,
+      session: rendererSession,
+      ...(integration ? { preload: integration.preload } : {}),
+    },
   });
   window.removeMenu();
   const contents = window.webContents;
@@ -95,6 +104,7 @@ export async function launchDesktop(
       event.preventDefault();
   });
   contents.on("will-attach-webview", (event) => event.preventDefault());
+  integration?.attach(window);
   await window.loadURL(development ? DEV_URL : APP_URL);
   if (show) window.show();
   return window;

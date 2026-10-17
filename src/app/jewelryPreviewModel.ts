@@ -17,7 +17,10 @@ import {
 } from "../core/gold/jewelrySalePricing";
 import { createConfirmedPurityCatalog } from "../core/gold/purityCatalog";
 import { capturePurityGradeSnapshot } from "../core/gold/purity";
-import { capturePurposeRateSnapshot } from "../core/gold/purposeRate";
+import {
+  capturePurposeRateSnapshot,
+  type PurposeGoldRate,
+} from "../core/gold/purposeRate";
 import { createPurityPurposeRateMatrix } from "../core/gold/rateMatrix";
 import { traditionalToTotalYway } from "../core/gold/weightConversion";
 import {
@@ -140,6 +143,7 @@ function nonnegativeDecimal(value: string): boolean {
 export function calculateJewelryPreview(
   fields: JewelryPreviewFields,
   recordedAtUtc = new Date().toISOString(),
+  officialRate?: PurposeGoldRate<"SHOP_SELL">,
 ): JewelryPreviewResult {
   // Capture own primitive strings only, including after an unsafe runtime cast.
   const text = (key: JewelryPreviewField): string | undefined => {
@@ -162,11 +166,14 @@ export function calculateJewelryPreview(
   );
   if (!grade) errors.purityGradeId = "purityUnavailable";
 
-  if (rateText === "") errors.shopSellRateMmkPerKyattha = "rateRequired";
-  else if (rateText === undefined || !positiveRate(rateText))
+  if (!officialRate && rateText === "")
+    errors.shopSellRateMmkPerKyattha = "rateRequired";
+  else if (!officialRate && (rateText === undefined || !positiveRate(rateText)))
     errors.shopSellRateMmkPerKyattha = "ratePositiveDecimal";
 
-  const weightStandard = captureWeightStandard(MY_GOLD_WEIGHT_STANDARD);
+  const weightStandard = captureWeightStandard(
+    officialRate?.weightStandard ?? MY_GOLD_WEIGHT_STANDARD,
+  );
   let physicalYway: ExactRational | undefined;
   let source:
     | Extract<JewelryPreviewResult, { ok: true }>["inputEvidence"]["source"]
@@ -267,9 +274,17 @@ export function calculateJewelryPreview(
     return { ok: false, errors };
 
   try {
-    const itemPurity = capturePurityGradeSnapshot(grade, recordedAtUtc);
+    if (
+      officialRate &&
+      (officialRate.rateType !== "SHOP_SELL" ||
+        officialRate.purity.id !== grade.id ||
+        officialRate.purity.definitionVersion !== grade.definitionVersion)
+    )
+      throw new Error("incompatible_preview_rate");
+    const itemPurity =
+      officialRate?.purity ?? capturePurityGradeSnapshot(grade, recordedAtUtc);
     const temporaryRate = capturePurposeRateSnapshot(
-      {
+      officialRate ?? {
         id: `temporary-preview-${grade.id}`,
         version: "preview-only",
         rateType: "SHOP_SELL",
@@ -286,7 +301,7 @@ export function calculateJewelryPreview(
       recordedAtUtc,
     );
     const calculation = calculateJewelryGoldBasedPrice({
-      branchId: "preview-only",
+      branchId: temporaryRate.branchId,
       itemPurity,
       itemWeights: {
         itemId: "temporary-jewelry-preview-item",

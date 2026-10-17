@@ -116,6 +116,17 @@ function ownerCopy(value: unknown): TrustedShopRateOwnerBinding {
   });
 }
 
+/** Validates a supplied trusted binding; callers must establish its provenance. */
+export function validateShopRateOwnerBinding(
+  value: unknown,
+  context: AuthenticatedContext,
+): TrustedShopRateOwnerBinding {
+  const owner = ownerCopy(value);
+  if (owner.staffId !== context.staffId || owner.branchId !== context.branchId)
+    deny();
+  return owner;
+}
+
 /**
  * Disconnected narrow owner-binding check, not a publication/approval service.
  * Final authorization, retry lookup, reference/date checks and writes still need
@@ -156,12 +167,10 @@ export class ShopRateOwnerAuthorizationService {
         initial.deviceId !== request.deviceId
       )
         deny();
-      const owner = ownerCopy(await this.#findOwnerBinding(request.branchId));
-      if (
-        owner.staffId !== initial.staffId ||
-        owner.branchId !== request.branchId
-      )
-        deny();
+      validateShopRateOwnerBinding(
+        await this.#findOwnerBinding(request.branchId),
+        initial,
+      );
       // Fresh session/staff/device/membership checks after the asynchronous owner read.
       const final = contextCopy(await this.#resolveSession(sessionRequest));
       if (
