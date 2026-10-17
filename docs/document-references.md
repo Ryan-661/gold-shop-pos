@@ -2,7 +2,7 @@
 
 [Shop rules](shop-rules.md#document-references--confirmed-direction) are authoritative. This records owner decisions and a disconnected pure formatter, not a numbering allocator, migration or printing implementation. Financial writes remain disabled.
 
-The focused [allocation and retry contract](document-reference-allocation.md) is an **ENGINEERING PROPOSAL, review pending; NOT IMPLEMENTED**. It covers future atomic finalization/number/retry evidence, printing after commit and incomplete-history safeguards; it changes no confirmed shop rule or business-schema prerequisite.
+The focused [allocation and retry contract](document-reference-allocation.md) is an **ENGINEERING PROPOSAL, documentation review accepted at `3d032a0`; NOT IMPLEMENTED**. It covers future atomic finalization/number/retry evidence, printing after commit and incomplete-history safeguards; it changes no confirmed shop rule or business-schema prerequisite.
 
 ## CONFIRMED subset
 
