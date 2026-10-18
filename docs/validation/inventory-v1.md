@@ -69,7 +69,7 @@ Native screenshot/geometry evidence: four page states (registration with invalid
 
 ## Traditional weight component focus correction
 
-Local follow-up on isolated `review/inventory-weight-field-focus`, based on merged master `c94d0d294342a27e4e9f1f2d58511dc61c98c1a4`. The existing accepted PR #34 evidence above remains historical. This correction's implementation review is pending.
+Local follow-up on isolated `review/inventory-weight-field-focus`, based on merged master `c94d0d294342a27e4e9f1f2d58511dc61c98c1a4`. The existing accepted PR #34 evidence above remains historical. This correction's technical implementation review is accepted at `0702094`; physical keyboard/IME/native-speaker and deployment acceptance remain pending.
 
 The baseline discarded the failing traditional component and marked all three inputs invalid, so `11.05` Yway incorrectly focused the valid Kyattha control. Validation now retains an optional typed component hint, and IPC returns only allowlisted measurement/component combinations. The form marks and describes only the offending component, includes its existing localized label in the alert, and uses the existing focus/scroll effect. Whole-weight failures (including zero gross) and measurement relationships retain group-level behavior. No entered text, valid exact result, request/storage envelope, authorization or retry semantics changed. Changes still require review again; uncertain attempts retain their editing locks.
 
@@ -90,6 +90,8 @@ The final full formatting check reports **178** unchanged CRLF-only baseline fil
 The native smoke now submits an invalid traditional `11.05` Yway and requires application-driven focus on that Yway input, visible below the header, with its error association and both valid components unmarked. It checks zero saved items after rejection, then continues the existing actual UI/IPC owner-save, exact evidence, retry, migration/rate and restart checks with renderer networking disabled. It uses only operation-owned temporary synthetic profiles, removed after child exit. Screenshots from the existing layout checks are retained locally at `C:/Users/R/AppData/Local/Temp/pos-inventory-layouts-DeqIU1`; this run does not constitute new owner wording or physical keyboard/IME acceptance.
 
 Runtime: outer **Node 24.20.0 / npm 11.19.0**; native **Electron 44.7.0 / Node 24.21.0 / SQLite 3.53.4**, Windows x64. Other native host/rate/database smokes and audit were not repeated: no host, rate, migration, dependency or lockfile changes. Their previous results remain historical. The original checkout/running POS and its enrolled profile were not used or modified by this correction. Financial posting remains disabled, all business classifications and deployment limitations remain unchanged, and PR #30 is untouched.
+
+Independent follow-up review matched the exact pushed tree at `0702094` and passed 56 focused domain/UI/IPC tests plus 90 existing weight-conversion, jewelry-weight, jewelry-pricing and preview-input tests. Ten-file scoped formatting and whitespace passed. The reported 1,844-test full suite, typecheck/lint/builds and Windows native smoke were not independently repeated. No blocking findings remain. The owner explicitly authorized merging PR #35. This documentation-only acceptance closeout repeats formatting and whitespace checks only; no application tests or native smokes are rerun. PR #30 is untouched; financial posting remains disabled and no next milestone started.
 
 ## Remaining review and deployment checks
 
