@@ -3,7 +3,8 @@ import path from "node:path";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { SqliteConnection } from "../storage/sqlite.js";
 import { verifyMigrationHistory } from "../storage/migrations.js";
-import { RATE_MIGRATIONS } from "./migrations.js";
+import { APP_MIGRATIONS } from "../appMigrations.js";
+import { InventoryStore } from "../inventory/store.js";
 import { GoldRateStore, RateError } from "./store.js";
 
 export function rateProfilePath(development: boolean): string {
@@ -24,7 +25,7 @@ export function openRateRuntime(profile: string) {
         throw new Error("missing_enrolled_database");
       existing = new SqliteConnection(databasePath, { readOnly: true });
       if (
-        verifyMigrationHistory(existing, RATE_MIGRATIONS) === 0 ||
+        verifyMigrationHistory(existing, APP_MIGRATIONS) === 0 ||
         !existing.get("SELECT owner_id FROM rate_identity WHERE singleton=1")
       )
         throw new Error("missing_enrolled_owner");
@@ -37,10 +38,11 @@ export function openRateRuntime(profile: string) {
   mkdirSync(profile, { recursive: true, mode: 0o700 });
   const connection = new SqliteConnection(databasePath);
   try {
-    const store = new GoldRateStore(connection);
+    const store = new GoldRateStore(connection, undefined, APP_MIGRATIONS);
     if (store.read().enrolled !== existsSync(enrollmentPath))
       throw new RateError("rate_storage_unavailable");
-    return { store, connection, enrollmentPath };
+    const inventory = new InventoryStore(connection, store.owner);
+    return { store, inventory, connection, enrollmentPath };
   } catch (error) {
     connection.close();
     throw error;

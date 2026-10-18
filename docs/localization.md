@@ -33,6 +33,10 @@ Converted Kyattha/Pae/Yway values, calculated totals and historical snapshots re
 | `nav.rate`      | Gold Rate     | ရွှေဈေး        |
 | `nav.reports`   | Reports       | အစီရင်ခံစာများ |
 
+## Inventory registration wording — review pending
+
+Inventory list/search, source selection, registration, optional measurement controls, original/exact conversion details, missing-data/page-total warnings, owner/retry messages and immutable history use complete English/Burmese translation keys. Original entered Myanmar/Western/mixed digits remain unchanged in evidence; exact normalized values use the existing Western grouped formatter. Making/profit equivalents remain labelled separately from physical measurements. Native synthetic layout evidence covers both languages at 375, 768 and 1280 px with focus and validation; owner/native-speaker semantics, personal keyboard/IME and assistive-technology acceptance remain pending. See [Inventory v1](inventory-v1.md) and [fresh evidence](validation/inventory-v1.md).
+
 ## Receipts and tickets
 
 Allow English, Burmese, or bilingual templates per shop policy. A printout needs shop/branch, unique number, date/time, customer details where appropriate, item/weight/purity, historical rate and price breakdown, payment details and authorized staff. Pawn tickets additionally need the exact contract terms, due date, collateral description, storage/reference number, and legally required wording after owner/legal review. Reprints must use the original immutable snapshot and show a reprint marker. Test real printer paper width and Burmese glyph output.

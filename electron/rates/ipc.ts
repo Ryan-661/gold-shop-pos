@@ -1,5 +1,6 @@
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
-import { isAllowedNavigation } from "../security.js";
+import { isLocalMainFrameSender as isRateSender } from "../ipcSender.js";
+export { isLocalMainFrameSender as isRateSender } from "../ipcSender.js";
 import { copyData, record } from "../../src/core/gold/shopRateEvidence.js";
 import { keys } from "../../src/core/gold/shopRatePlanEvidence.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -10,19 +11,6 @@ import type {
 } from "../../src/services/goldRateManagement.js";
 import { GoldRateStore, RateError } from "./store.js";
 
-export function isRateSender(
-  event: IpcMainInvokeEvent,
-  window: BrowserWindow,
-  development: boolean,
-): boolean {
-  return (
-    !window.isDestroyed() &&
-    event.sender === window.webContents &&
-    event.senderFrame !== null &&
-    event.senderFrame === window.webContents.mainFrame &&
-    isAllowedNavigation(event.senderFrame.url, development)
-  );
-}
 export async function rateApiResult<T>(
   operation: () => T | Promise<T>,
 ): Promise<RateApiResult<T>> {

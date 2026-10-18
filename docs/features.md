@@ -4,7 +4,7 @@ The checkboxes and release phases in `../TASKS.md` control implementation order.
 
 `shop-rules.md` is the primary source for confirmed real-shop rules. The confirmed components below do not authorize live checkout or settle the OPEN charges, rounding and approval questions in `open-questions.md`.
 
-Current UI status: Sales opens an interactive bilingual Jewelry Price Preview using temporary unsaved rates and item inputs. It displays only the exact confirmed gold-based component, not a checkout total or transaction. Dashboard and Pawn are non-operational overviews; Inventory, Customers and Suppliers have read-only list and detail layouts with no connected data. No count, balance, payment, pawn or sale shown in the preview represents a live shop record.
+Current UI status: Sales opens an interactive bilingual Jewelry Price Preview, using daily-confirmed official SHOP_SELL rates on desktop and temporary unsaved rates in the browser. It displays only the exact confirmed gold-based component, not a checkout total or transaction. [Inventory v1](inventory-v1.md), review pending, provides owner-authorized registration, a searchable persistent list/detail and immutable history, with independently optional exact physical measurements and visible unknowns. It does not supply inventory weights to Preview, pay suppliers/workshops or enable other stock transitions. Dashboard and Pawn remain non-operational overviews; Customers and Suppliers have read-only layouts with no connected data. Financial posting remains disabled.
 
 ## Operational modules
 

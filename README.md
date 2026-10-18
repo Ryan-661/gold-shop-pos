@@ -4,6 +4,8 @@ Current technically accepted feature: [persistent offline Gold Rate Management v
 
 Foundation preview for a bilingual Myanmar gold shop POS and pawn system. **It is not a working POS and cannot process real transactions.** Read `AGENTS.md`, `TASKS.md`, and the relevant `docs/` files before changing code.
 
+[Inventory v1](docs/inventory-v1.md) now provides bilingual stock registration, owner-authorized atomic save, search/list/detail and immutable registration history in the desktop app; **implementation acceptance is pending review**. Gross, stone and net readings are independently optional and stored with original text plus exact captured conversions. It shares the existing owner/profile and preserves saved rates through an appended migration. No purchase/payment/sale, stock correction/deletion or financial posting is enabled. Use Inventory with the existing desktop commands; browser-only inventory has no persistence bridge. The real enrolled profile was not used for validation. Run `npm run inventory:smoke` for an isolated synthetic native UI/IPC/upgrade/restart test; see [the validation report](docs/validation/inventory-v1.md) and deployment/recovery limitations before using real data.
+
 ## Files
 
 | File                     | Purpose                                                         |

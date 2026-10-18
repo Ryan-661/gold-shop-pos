@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { GoldRateApi } from "../src/services/goldRateManagement.js";
+import type { InventoryApi } from "../src/services/inventory.js";
 
 const api: GoldRateApi = {
   read: () => ipcRenderer.invoke("pos-rates:read"),
@@ -15,3 +16,10 @@ const api: GoldRateApi = {
   },
 };
 contextBridge.exposeInMainWorld("goldRates", Object.freeze(api));
+const inventory: InventoryApi = {
+  list: (request) => ipcRenderer.invoke("pos-inventory:list", request),
+  detail: (id) => ipcRenderer.invoke("pos-inventory:detail", id),
+  register: (request, passphrase) =>
+    ipcRenderer.invoke("pos-inventory:register", { request, passphrase }),
+};
+contextBridge.exposeInMainWorld("inventory", Object.freeze(inventory));
