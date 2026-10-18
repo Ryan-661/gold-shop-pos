@@ -36,6 +36,12 @@ Display Settings at `/settings` and a quick switch on Sales share **Show physica
 
 Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run format:check`, `npm run build`, and `npm audit`.
 
+## Contributor line endings
+
+[`.gitattributes`](.gitattributes) requires LF for files Git detects as text, including Windows checkouts; binary files remain binary. Keep UTF-8/Burmese content intact. No global Git setting change is required. Use `npm run format` and then `npm run format:check`; review the resulting diff before committing.
+
+For an existing Windows checkout, preserve local work first and verify a clean working tree before updating. Pulling the policy does not necessarily rewrite existing CRLF files, and `git add --renormalize` updates the index rather than proving working files are LF. Prefer a fresh sibling clone for a clean LF checkout. If normalizing in place, change only files proven to match the committed content after replacing CRLF pairs with LF; use a byte-preserving conversion that retains encoding/BOMs, final-newline presence and all other bytes. Check `git ls-files --eol`, formatting and working/staged diffs afterward. Do not discard local edits or use a forced checkout to obtain LF files.
+
 ## Windows desktop preview
 
 The minimal Electron host runs the same UI and domain code. It adds no database, checkout, authentication or financial writes. Use Node.js 24 on Windows and install dependencies with `npm ci`. While online, download the pinned Electron runtime once:
