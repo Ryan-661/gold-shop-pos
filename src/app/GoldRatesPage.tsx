@@ -97,7 +97,11 @@ function RateCard({
       </h2>
       <p className="rate-current">
         {entry.current
-          ? `${formatExactPreviewValue(entry.current.quote.mmkPerKyattha)} ${t("jewelryPreview.units.mmkPerKyattha")}`
+          ? t("rates.currentAmount", {
+              amount: formatExactPreviewValue(
+                entry.current.quote.mmkPerKyattha,
+              ),
+            })
           : t("rates.missing")}
       </p>
       <p className={entry.valid ? "rate-valid" : "preview-field-error"}>
