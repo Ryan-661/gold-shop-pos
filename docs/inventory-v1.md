@@ -1,6 +1,6 @@
-# Inventory v1 — registration capability, review pending
+# Inventory v1 — registration capability, technical review accepted
 
-This bounded desktop capability registers shop-owned stock, authenticates the existing owner for each save, and exposes a bilingual searchable list, detail and immutable registration history. It persists across restart. Implementation acceptance and new Burmese wording review remain pending. Financial posting remains disabled.
+This bounded desktop capability registers shop-owned stock, authenticates the existing owner for each save, and exposes a bilingual searchable list, detail and immutable registration history. It persists across restart. Technical implementation review accepted at `f4e9db7` after independent code review and focused checks. Owner/native-speaker wording, physical keyboard/IME and real-shop deployment acceptance remain pending. Financial posting remains disabled.
 
 ## Confirmed shop rules
 

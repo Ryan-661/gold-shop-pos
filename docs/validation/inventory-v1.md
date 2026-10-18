@@ -1,8 +1,8 @@
-# Inventory v1 validation — review pending
+# Inventory v1 validation — technical review accepted
 
 Fresh evidence from the isolated `review/inventory-v1` worktree on Windows x64, based on clean synchronized master `2c7321d5a16ca1f57f39e4afe6bb56f235cbbb86`. The original checkout remained clean. No test enrolled, opened, migrated or reset the real owner profile. PR #30 remains separate, draft and unchanged at `d9d18c90b18491417edd770f080f504b6ca5bba1`.
 
-Implementation and new Burmese wording acceptance remain pending. Financial posting remains disabled. [Capability, owner decisions and limitations](../inventory-v1.md).
+Technical implementation review accepted at `f4e9db7`; owner/native-speaker wording, physical keyboard/IME and deployment acceptance remain pending. Financial posting remains disabled. [Capability, owner decisions and limitations](../inventory-v1.md).
 
 ## Initial implementation checks at `5779375`
 
@@ -123,3 +123,7 @@ src/locales/my.json
 src/services/inventory.ts
 src/theme.css
 ```
+
+## Independent technical acceptance
+
+The owner explicitly authorized merging PR #34. Independent Linux / Node 24.19.0 review matched the exact pushed trees: `5779375` passed all 1,823 tests, typecheck, lint, application and Electron builds, LF-checkout formatting and whitespace; `f4e9db7` passed the 20 focused UI/localization tests, six-file scoped formatting and whitespace. The follow-up full suite was not repeated. Windows native results remain supplied evidence, and the successful development rerun at `5779375` remains reported evidence. No blocking code findings remain. This technical acceptance does not certify native-speaker wording, physical keyboard/IME, trusted clocks, operational recovery or live deployment. This documentation-only closeout runs scoped formatting and whitespace only; application tests and native smokes are not rerun. PR #30 is untouched, financial posting remains disabled, and no next milestone started.
