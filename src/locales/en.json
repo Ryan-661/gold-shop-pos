@@ -150,6 +150,7 @@
     "16-pae": "16 Pae",
     "SHOP_BUY": "Shop buying rate",
     "SHOP_SELL": "Shop selling rate",
+    "currentAmount": "{{amount}} MMK per Kyattha",
     "missing": "No published rate",
     "valid": "Confirmed for today",
     "notCurrent": "Not usable today — owner confirmation required",

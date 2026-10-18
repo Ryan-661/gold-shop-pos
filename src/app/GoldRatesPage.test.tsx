@@ -17,6 +17,7 @@ import { i18n } from "../locales/i18n";
 import type { GoldRateApi } from "../services/goldRateManagement";
 import { calculateJewelryPreview } from "./jewelryPreviewModel";
 import { exactDecimal, exactRational } from "../core/common";
+import { fixtureGrade } from "../core/gold/purityRate.test-support";
 
 let board = fixtureRateBoard();
 let listener: () => void;
@@ -55,6 +56,52 @@ function renderPage(page: React.ReactNode) {
   );
 }
 describe("official rate UI", () => {
+  it.each([
+    ["en", "", " MMK per Kyattha"],
+    ["my", "တစ်ကျပ်သားလျှင် ", " ကျပ်"],
+  ] as const)(
+    "uses complete %s rate sentences for both purities and purposes without changing exact digits",
+    async (language, prefix, suffix) => {
+      const examples = [
+        ["15-pae", "SHOP_BUY", "8000000", "8,000,000"],
+        ["15-pae", "SHOP_SELL", "8500000.125", "8,500,000.125"],
+        ["16-pae", "SHOP_BUY", "9007199254740993", "9,007,199,254,740,993"],
+        ["16-pae", "SHOP_SELL", "1054687.5", "1,054,687.5"],
+      ] as const;
+      board = {
+        ...board,
+        rates: examples.map(([purityGradeId, purpose, amount]) => {
+          const entry = fixtureRateBoard(amount, `${purityGradeId}-${purpose}`)
+            .rates[0]!;
+          const quote = {
+            ...entry.current!.quote,
+            purity: fixtureGrade(purityGradeId),
+            rateType: purpose,
+          };
+          return {
+            ...entry,
+            purityGradeId,
+            purpose,
+            current: { ...entry.current!, quote },
+            publication: { ...entry.publication!, quote },
+            confirmation: { ...entry.confirmation!, quote },
+          };
+        }),
+      };
+      await i18n.changeLanguage(language);
+      const { container } = renderPage(<GoldRatesPage />);
+      await waitFor(() =>
+        expect(container.querySelectorAll(".rate-card")).toHaveLength(4),
+      );
+      for (const [purity, purpose, , formatted] of examples) {
+        expect(
+          container.querySelector(
+            `[data-rate-slot="${purity}-${purpose}"] .rate-current`,
+          )?.textContent,
+        ).toBe(`${prefix}${formatted}${suffix}`);
+      }
+    },
+  );
   describe.each(["publish_shop_rate", "reconfirm_shop_rate"] as const)(
     "%s retry uncertainty",
     (operation) => {
