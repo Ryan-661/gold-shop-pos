@@ -1,6 +1,7 @@
 import type {
   InventoryDraft,
   InventoryRegistration,
+  InventoryTraditionalComponent,
 } from "../core/gold/inventoryRegistration";
 import type { inventoryPageTotals } from "../core/gold/inventoryRegistration";
 
@@ -41,6 +42,7 @@ export type InventoryResult<T> =
       readonly ok: false;
       readonly error: InventoryErrorCode;
       readonly field?: string;
+      readonly component?: InventoryTraditionalComponent;
     };
 export interface InventoryListRequest {
   readonly search: string;

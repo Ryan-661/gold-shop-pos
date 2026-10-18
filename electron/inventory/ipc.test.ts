@@ -80,4 +80,28 @@ describe("inventory narrow IPC", () => {
         }),
       ).toEqual(expected);
   });
+  it("passes only allowlisted traditional components for measurement errors", async () => {
+    for (const component of ["kyattha", "pae", "yway"] as const) {
+      expect(
+        await inventoryApiResult(() => {
+          throw new InventoryInputError("netGold", component);
+        }),
+      ).toEqual({
+        ok: false,
+        error: "invalid_inventory_input",
+        field: "netGold",
+        component,
+      });
+    }
+    for (const [field, component] of [
+      ["title", "yway"],
+      ["netGold", "synthetic-secret"],
+    ] as const) {
+      expect(
+        await inventoryApiResult(() => {
+          throw new InventoryInputError(field, component as never);
+        }),
+      ).toEqual({ ok: false, error: "invalid_inventory_input", field });
+    }
+  });
 });

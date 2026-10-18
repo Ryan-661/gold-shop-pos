@@ -244,6 +244,21 @@ async function run() {
         );
         await layouts("registration-error");
         await language("en");
+        await enter("inventory-gross-unit", "traditional");
+        await enter("inventory-gross-yway", "11.05");
+        await click("inventory-reviewed");
+        await enter("inventory-passphrase", password);
+        await click("inventory-finalize");
+        // No layout-helper focus: the application must select the bad component.
+        await waitFor(
+          "(()=>{const e=document.activeElement;if(e?.id!=='inventory-gross-yway'||e.matches(':disabled'))return false;const r=e.getBoundingClientRect(),h=document.querySelector('main ion-header')?.getBoundingClientRect().bottom??0;return r.top>=h&&r.bottom<=innerHeight&&e.getAttribute('aria-invalid')==='true'&&e.getAttribute('aria-describedby').includes('inventory-field-error')&&['kyattha','pae'].every(k=>document.getElementById('inventory-gross-'+k).getAttribute('aria-invalid')==='false');})()",
+        );
+        assert.equal(
+          runtime.connection.get("SELECT count(*) AS n FROM inventory_items")!
+            .n,
+          0n,
+        );
+        await enter("inventory-gross-unit", "gram");
         await enter("inventory-gross-grams", "၅.၀၀၀");
         await click("inventory-reviewed");
         await enter("inventory-passphrase", "incorrect-synthetic-passphrase");

@@ -40,6 +40,13 @@ export const inventoryLimits = Object.freeze({
 export type IntakeSource = "EXISTING_STOCK" | "NEW_INTAKE";
 export type InventoryMeasurementName = "gross" | "stone" | "netGold";
 export const inventoryMeasurementNames = ["gross", "stone", "netGold"] as const;
+export const inventoryTraditionalComponents = [
+  "kyattha",
+  "pae",
+  "yway",
+] as const;
+export type InventoryTraditionalComponent =
+  (typeof inventoryTraditionalComponents)[number];
 export type ManualInventoryMeasurement =
   | { readonly unit: "gram"; readonly enteredText: string }
   | {
@@ -91,13 +98,18 @@ export interface InventoryRegistration {
 }
 export class InventoryInputError extends Error {
   readonly field: string;
-  constructor(field = "record") {
+  readonly component: InventoryTraditionalComponent | undefined;
+  constructor(field = "record", component?: InventoryTraditionalComponent) {
     super("invalid_inventory_input");
     this.field = field;
+    this.component = component;
   }
 }
-function invalid(field: string): never {
-  throw new InventoryInputError(field);
+function invalid(
+  field: string,
+  component?: InventoryTraditionalComponent,
+): never {
+  throw new InventoryInputError(field, component);
 }
 
 /** Bounded own-data copy before asynchronous work or conversion. No accessors. */
@@ -177,8 +189,16 @@ function optionalText(
 ): string | null {
   return value === null ? null : inventoryText(value, field, maximum);
 }
-function numeric(value: unknown, field: string): string {
-  return inventoryText(value, field, inventoryLimits.numericText);
+function numeric(
+  value: unknown,
+  field: string,
+  component?: InventoryTraditionalComponent,
+): string {
+  try {
+    return inventoryText(value, field, inventoryLimits.numericText);
+  } catch {
+    return invalid(field, component);
+  }
 }
 function manual(
   value: unknown,
@@ -200,9 +220,9 @@ function manual(
   return {
     unit: "traditional",
     components: {
-      kyattha: numeric(components.kyattha, field),
-      pae: numeric(components.pae, field),
-      yway: numeric(components.yway, field),
+      kyattha: numeric(components.kyattha, field, "kyattha"),
+      pae: numeric(components.pae, field, "pae"),
+      yway: numeric(components.yway, field, "yway"),
     },
   };
 }
@@ -258,6 +278,7 @@ export function captureInventoryDraft(value: unknown): InventoryDraft {
 function measured(
   source: ManualInventoryMeasurement,
   standard: WeightStandardSnapshot,
+  field: InventoryMeasurementName,
 ): InventoryMeasurement {
   let original;
   if (source.unit === "gram") {
@@ -273,18 +294,38 @@ function measured(
     );
   } else {
     const c = source.components;
-    const whole = traditionalToTotalYway(
-      {
-        kyattha: normalizePreviewDigits(c.kyattha).trim(),
-        pae: normalizePreviewDigits(c.pae).trim(),
-        yway: "0",
-      },
-      standard,
+    function component<T>(
+      key: InventoryTraditionalComponent,
+      read: () => T,
+    ): T {
+      try {
+        return read();
+      } catch {
+        return invalid(field, key);
+      }
+    }
+    // Reuse the whole-component engine in input order without changing its API
+    // or losing which source reading failed. All composition remains exact.
+    const kyattha = component("kyattha", () =>
+      traditionalToTotalYway(
+        {
+          kyattha: normalizePreviewDigits(c.kyattha).trim(),
+          pae: "0",
+          yway: "0",
+        },
+        standard,
+      ),
     );
-    const total = addExact(
-      whole,
+    const pae = component("pae", () =>
+      traditionalToTotalYway(
+        { kyattha: "0", pae: normalizePreviewDigits(c.pae).trim(), yway: "0" },
+        standard,
+      ),
+    );
+    const yway = component("yway", () =>
       manualWeightDecimal(c.yway, previewWeightInputPolicy.physicalYwayStep),
     );
+    const total = addExact(addExact(kyattha, pae), yway);
     const tenths = (BigInt(total.numerator) * 10n) / BigInt(total.denominator);
     // A normalized scalar for the existing engine; original components stay separate.
     original = parseMeasuredWeight(
@@ -311,8 +352,14 @@ export function normalizeInventoryDraft(
     try {
       const source = draft.measurements[field];
       weights[field] =
-        source === null ? null : measured(source, weightStandard);
-    } catch {
+        source === null ? null : measured(source, weightStandard, field);
+    } catch (error) {
+      if (
+        error instanceof InventoryInputError &&
+        error.field === field &&
+        error.component !== undefined
+      )
+        throw error;
       invalid(field);
     }
   }
