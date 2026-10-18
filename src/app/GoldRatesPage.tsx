@@ -26,7 +26,10 @@ function RateCard({
   const [amount, setAmount] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [reviewed, setReviewed] = useState("");
-  const [pending, setPending] = useState<RateWriteRequest>();
+  const [pending, setPending] = useState<{
+    readonly request: RateWriteRequest;
+    readonly uncertain: boolean;
+  }>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [history, setHistory] = useState<readonly RateHistoryEntry[]>();
@@ -37,7 +40,7 @@ function RateCard({
   const editsDisabled = busy || !!pending;
   async function submit(operation: RateWriteRequest["operation"]) {
     if (busy || (!pending && !confirmed)) return;
-    const request = pending ?? {
+    const request = pending?.request ?? {
       ...slot,
       operation,
       retryId: crypto.randomUUID(),
@@ -46,7 +49,7 @@ function RateCard({
       confirmDate: board.rateDate,
       ...(operation === "publish_shop_rate" ? { amountText: amount } : {}),
     };
-    setPending(request);
+    setPending({ request, uncertain: pending?.uncertain ?? false });
     setBusy(true);
     setMessage("");
     const secret = passphrase;
@@ -61,10 +64,14 @@ function RateCard({
         await refresh();
       } else {
         setMessage(result.error);
-        if (result.error !== "rate_storage_unavailable") setPending(undefined);
+        // A denied retry describes this attempt, not the original operation.
+        if (pending?.uncertain || result.error === "rate_storage_unavailable")
+          setPending({ request, uncertain: true });
+        else setPending(undefined);
         await refresh();
       }
     } catch {
+      setPending({ request, uncertain: true });
       setMessage("rate_storage_unavailable");
     } finally {
       setBusy(false);
@@ -143,18 +150,18 @@ function RateCard({
           />
           <span>
             {t("rates.confirmIntent", {
-              date: pending?.confirmDate ?? board.rateDate,
+              date: pending?.request.confirmDate ?? board.rateDate,
             })}
           </span>
         </label>
         <p className="preview-field-hint">{t("rates.reviewHint")}</p>
         {pending ? (
           <>
-            <p role="status">{t("rates.uncertain")}</p>
+            {pending.uncertain && <p role="status">{t("rates.uncertain")}</p>}
             <button
               type="button"
               disabled={busy || !passphrase}
-              onClick={() => void submit(pending.operation)}
+              onClick={() => void submit(pending.request.operation)}
             >
               {t("rates.retry")}
             </button>

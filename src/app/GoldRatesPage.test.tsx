@@ -55,6 +55,144 @@ function renderPage(page: React.ReactNode) {
   );
 }
 describe("official rate UI", () => {
+  describe.each(["publish_shop_rate", "reconfirm_shop_rate"] as const)(
+    "%s retry uncertainty",
+    (operation) => {
+      it.each(["transport", "storage"] as const)(
+        "keeps the original %s-uncertain request locked through wrong-password, throttle and authorization denials",
+        async (uncertainty) => {
+          const { container } = renderPage(<GoldRatesPage />);
+          await screen.findByRole("checkbox");
+          const amount = container.querySelector(
+            '[id="15-pae-SHOP_SELL-amount"]',
+          )!;
+          const password = container.querySelector("input[type=password]")!;
+          fireEvent.change(amount, { target: { value: "8500000" } });
+          fireEvent.change(password, {
+            target: { value: "synthetic-first-attempt-passphrase" },
+          });
+          fireEvent.click(screen.getByRole("checkbox"));
+          if (uncertainty === "transport")
+            write.mockRejectedValueOnce(new Error("synthetic lost response"));
+          else
+            write.mockResolvedValueOnce({
+              ok: false,
+              error: "rate_storage_unavailable",
+            });
+          fireEvent.click(
+            screen.getByText(
+              operation === "publish_shop_rate"
+                ? "Publish and confirm"
+                : "Reconfirm unchanged rate",
+            ),
+          );
+          await waitFor(() =>
+            expect(password).toHaveProperty("disabled", false),
+          );
+          const original = structuredClone(write.mock.calls[0]![0]);
+          expect(screen.getByText(/Completion is uncertain/)).toBeTruthy();
+          board = {
+            ...fixtureRateBoard("9000000", "newer"),
+            rateDate: "2026-10-16",
+          };
+          await act(async () => listener());
+          for (const secret of [
+            "synthetic-incorrect-passphrase",
+            "synthetic-throttled-passphrase",
+            "synthetic-authorization-denied-passphrase",
+          ]) {
+            write.mockResolvedValueOnce({
+              ok: false,
+              error: "authorization_denied",
+            });
+            fireEvent.change(password, { target: { value: secret } });
+            fireEvent.click(screen.getByText("Retry original request"));
+            await waitFor(() =>
+              expect(password).toHaveProperty("disabled", false),
+            );
+            expect(write.mock.lastCall![0]).toEqual(original);
+            expect(screen.getByText(/Completion is uncertain/)).toBeTruthy();
+            expect(amount).toHaveProperty("disabled", true);
+            expect(screen.getByRole("checkbox")).toHaveProperty(
+              "disabled",
+              true,
+            );
+            expect(password).toHaveProperty("value", "");
+            expect(screen.queryByText("Publish and confirm")).toBeNull();
+          }
+          write.mockResolvedValueOnce({
+            ok: true,
+            value: {
+              scope: "committed_rate_write",
+              replayed: true,
+              retryId: original.retryId,
+              publicationId:
+                operation === "publish_shop_rate"
+                  ? `publication:${original.retryId}`
+                  : original.expectedCurrent!.publicationId,
+              confirmedAtUtc: "2026-10-15T00:30:00Z",
+              rateDate: original.confirmDate,
+            },
+          });
+          fireEvent.change(password, {
+            target: { value: "synthetic-correct-passphrase" },
+          });
+          fireEvent.click(screen.getByText("Retry original request"));
+          await screen.findByText(/Original committed outcome/);
+          expect(write.mock.calls).toHaveLength(5);
+          for (const [request] of write.mock.calls)
+            expect(request).toEqual(original);
+          expect(amount).toHaveProperty("disabled", false);
+          expect(screen.queryByText(/Completion is uncertain/)).toBeNull();
+        },
+      );
+      it("unlocks an initial definitively denied attempt and permits a new reviewed request", async () => {
+        const { container } = renderPage(<GoldRatesPage />);
+        await screen.findByRole("checkbox");
+        const amount = container.querySelector(
+          '[id="15-pae-SHOP_SELL-amount"]',
+        )!;
+        const password = container.querySelector("input[type=password]")!;
+        fireEvent.change(amount, { target: { value: "8500000" } });
+        fireEvent.change(password, {
+          target: { value: "synthetic-incorrect-passphrase" },
+        });
+        fireEvent.click(screen.getByRole("checkbox"));
+        write.mockResolvedValueOnce({
+          ok: false,
+          error: "authorization_denied",
+        });
+        const label =
+          operation === "publish_shop_rate"
+            ? "Publish and confirm"
+            : "Reconfirm unchanged rate";
+        fireEvent.click(screen.getByText(label));
+        await screen.findByText(/Owner verification failed/);
+        expect(amount).toHaveProperty("disabled", false);
+        expect(screen.getByRole("checkbox")).toHaveProperty("disabled", false);
+        expect(screen.queryByText("Retry original request")).toBeNull();
+        expect(screen.queryByText(/Completion is uncertain/)).toBeNull();
+        const first = write.mock.calls[0]![0];
+        write.mockResolvedValueOnce({
+          ok: true,
+          value: {
+            scope: "committed_rate_write",
+            replayed: false,
+            retryId: "synthetic-new-operation",
+            publicationId: "synthetic-publication",
+            confirmedAtUtc: board.atUtc,
+            rateDate: board.rateDate,
+          },
+        });
+        fireEvent.change(password, {
+          target: { value: "synthetic-correct-passphrase" },
+        });
+        fireEvent.click(screen.getByText(label));
+        await screen.findByText(/Saved and confirmed/);
+        expect(write.mock.calls[1]![0].retryId).not.toBe(first.retryId);
+      });
+    },
+  );
   it("prices a captured official fraction directly and converts grams with that historical standard", () => {
     const entry = fixtureRateBoard().rates[0]!;
     const quote = {

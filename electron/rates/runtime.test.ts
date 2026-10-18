@@ -1,4 +1,11 @@
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +21,56 @@ afterEach(() => {
   rmSync(directory, { recursive: true });
 });
 describe("supervised local rate enrollment", () => {
+  describe.each(["empty database", "missing owner"] as const)(
+    "existing marker with %s",
+    (fixture) => {
+      it.each(["open", "enroll"] as const)(
+        "rejects %s without changing any existing profile files",
+        async (operation) => {
+          const database = path.join(directory, "rates-v1.sqlite");
+          if (fixture === "empty database")
+            writeFileSync(database, Buffer.alloc(0));
+          else {
+            const runtime = openRateRuntime(directory);
+            runtime.connection.close();
+          }
+          writeFileSync(
+            path.join(directory, "owner-enrolled-v1"),
+            "synthetic existing marker\n",
+          );
+          writeFileSync(
+            path.join(directory, "existing-notes.bin"),
+            Buffer.from([0, 1, 255, 10]),
+          );
+          const snapshot = () =>
+            readdirSync(directory)
+              .sort()
+              .map((name) => ({
+                name,
+                bytes: readFileSync(path.join(directory, name)),
+              }));
+          const before = snapshot();
+          if (operation === "open")
+            expect
+              .soft(() => {
+                const runtime = openRateRuntime(directory);
+                runtime.connection.close();
+              })
+              .toThrow("rate_storage_unavailable");
+          else
+            await expect
+              .soft(
+                enrollRateOwner(
+                  directory,
+                  "synthetic-rejected-enrollment-passphrase",
+                ),
+              )
+              .rejects.toThrow("rate_storage_unavailable");
+          expect(snapshot()).toEqual(before);
+        },
+      );
+    },
+  );
   it("persists one real verifier/binding and marker, rejects reenrollment and missing marker without reset", async () => {
     await enrollRateOwner(directory, "synthetic-enrollment-test-passphrase");
     const runtime = openRateRuntime(directory);

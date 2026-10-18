@@ -2,6 +2,8 @@ import { app } from "electron";
 import path from "node:path";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { SqliteConnection } from "../storage/sqlite.js";
+import { verifyMigrationHistory } from "../storage/migrations.js";
+import { RATE_MIGRATIONS } from "./migrations.js";
 import { GoldRateStore, RateError } from "./store.js";
 
 export function rateProfilePath(development: boolean): string {
@@ -11,15 +13,32 @@ export function rateProfilePath(development: boolean): string {
   );
 }
 export function openRateRuntime(profile: string) {
-  mkdirSync(profile, { recursive: true, mode: 0o700 });
   const databasePath = path.join(profile, "rates-v1.sqlite");
   const enrollmentPath = path.join(profile, "owner-enrolled-v1");
-  if (existsSync(enrollmentPath) && !existsSync(databasePath))
-    throw new RateError("rate_storage_unavailable");
+  if (existsSync(enrollmentPath)) {
+    // A marker claims completed enrollment. Inspect existing evidence read-only
+    // before the store can bootstrap migrations or provisioning can save a key.
+    let existing: SqliteConnection | undefined;
+    try {
+      if (!existsSync(databasePath))
+        throw new Error("missing_enrolled_database");
+      existing = new SqliteConnection(databasePath, { readOnly: true });
+      if (
+        verifyMigrationHistory(existing, RATE_MIGRATIONS) === 0 ||
+        !existing.get("SELECT owner_id FROM rate_identity WHERE singleton=1")
+      )
+        throw new Error("missing_enrolled_owner");
+    } catch {
+      throw new RateError("rate_storage_unavailable");
+    } finally {
+      existing?.close();
+    }
+  }
+  mkdirSync(profile, { recursive: true, mode: 0o700 });
   const connection = new SqliteConnection(databasePath);
   try {
     const store = new GoldRateStore(connection);
-    if (store.read().enrolled && !existsSync(enrollmentPath))
+    if (store.read().enrolled !== existsSync(enrollmentPath))
       throw new RateError("rate_storage_unavailable");
     return { store, connection, enrollmentPath };
   } catch (error) {
