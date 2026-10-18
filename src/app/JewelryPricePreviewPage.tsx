@@ -1,4 +1,7 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { rateEntryKey, useRateBoard } from "./useRateBoard";
+import type { PurposeGoldRate } from "../core/gold/purposeRate";
 import {
   IonCard,
   IonCardContent,
@@ -71,6 +74,10 @@ function initialDraft(): PreviewDraft {
 export function JewelryPricePreviewPage() {
   const { t, i18n } = useTranslation();
   const { showPhysicalGrams } = useDisplayPreferences();
+  const { api, board, error: rateError, refresh } = useRateBoard();
+  const [rateNotice, setRateNotice] = useState(false);
+  const [previewRateKey, setPreviewRateKey] = useState("");
+  const calculationAttempt = useRef(0);
   const purityGrades = useMemo(
     () => previewPurityGrades(new Date().toISOString()),
     [],
@@ -82,9 +89,25 @@ export function JewelryPricePreviewPage() {
   const [generalError, setGeneralError] = useState<JewelryPreviewError>();
   const [preview, setPreview] =
     useState<Extract<JewelryPreviewResult, { ok: true }>>();
-  const calculation = preview?.calculation;
+  const officialEntry = board?.rates.find(
+    (entry) =>
+      entry.purityGradeId === draft.purityGradeId &&
+      entry.purpose === "SHOP_SELL",
+  );
+  const currentRateKey = rateEntryKey(officialEntry);
+  const calculation =
+    api && (rateError || previewRateKey !== currentRateKey)
+      ? undefined
+      : preview?.calculation;
+  useEffect(() => {
+    if (rateError) setPreview(undefined);
+  }, [rateError]);
 
-  const selectedRate = draft.ratesByPurity[draft.purityGradeId] ?? "";
+  const selectedRate = api
+    ? officialEntry?.current
+      ? formatExactPreviewValue(officialEntry.current.quote.mmkPerKyattha)
+      : ""
+    : (draft.ratesByPurity[draft.purityGradeId] ?? "");
   const grams =
     calculation && showPhysicalGrams
       ? physicalGramsDisplay(calculation.itemWeights.physicalNetGoldWeight)
@@ -99,6 +122,8 @@ export function JewelryPricePreviewPage() {
     : "";
 
   function clearPreview() {
+    ++calculationAttempt.current;
+    setRateNotice(false);
     setPreview(undefined);
     setErrors({});
     setGeneralError(undefined);
@@ -125,8 +150,9 @@ export function JewelryPricePreviewPage() {
     clearPreview();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const attempt = ++calculationAttempt.current;
     const fields: JewelryPreviewFields = {
       purityGradeId: draft.purityGradeId,
       shopSellRateMmkPerKyattha: selectedRate,
@@ -138,7 +164,26 @@ export function JewelryPricePreviewPage() {
       workshopMakingYway: draft.workshopMakingYway,
       shopProfitYway: draft.shopProfitYway,
     };
-    const result = calculateJewelryPreview(fields);
+    let official: PurposeGoldRate<"SHOP_SELL"> | undefined;
+    let at: string | undefined;
+    if (api) {
+      const fresh = await refresh();
+      if (attempt !== calculationAttempt.current) return;
+      const entry = fresh?.rates.find(
+        (r) =>
+          r.purityGradeId === fields.purityGradeId && r.purpose === "SHOP_SELL",
+      );
+      if (!entry?.valid || !entry.current) {
+        setPreview(undefined);
+        setRateNotice(true);
+        return;
+      }
+      official = { ...entry.current.quote, rateType: "SHOP_SELL" };
+      at = fresh?.atUtc;
+      setPreviewRateKey(rateEntryKey(entry));
+      setRateNotice(false);
+    }
+    const result = calculateJewelryPreview(fields, at, official);
     if (result.ok) {
       setPreview(result);
       setErrors({});
@@ -164,12 +209,33 @@ export function JewelryPricePreviewPage() {
       <div className="page-container jewelry-preview-page">
         <p className="eyebrow">{t("jewelryPreview.previewOnly")}</p>
         <h1>{t("jewelryPreview.title")}</h1>
-        <p className="jewelry-preview-intro">{t("jewelryPreview.intro")}</p>
+        <p className="jewelry-preview-intro">
+          {t(api ? "rates.previewIntro" : "jewelryPreview.intro")}
+        </p>
+        {api && (
+          <>
+            <Link to="/rates">{t("rates.manage")}</Link>
+            {(rateError ||
+              rateNotice ||
+              !officialEntry?.valid ||
+              (!!preview && !calculation)) && (
+              <p role="status" className="preview-field-error">
+                {t(
+                  rateError
+                    ? `rates.messages.${rateError}`
+                    : "rates.previewUnavailable",
+                )}
+              </p>
+            )}
+          </>
+        )}
         <PhysicalGramsSwitch />
         <div className="jewelry-preview-layout">
           <IonCard className="jewelry-preview-card">
             <IonCardHeader>
-              <IonCardTitle>{t("jewelryPreview.inputsTitle")}</IonCardTitle>
+              <IonCardTitle>
+                {t(api ? "rates.previewInputs" : "jewelryPreview.inputsTitle")}
+              </IonCardTitle>
             </IonCardHeader>
             <IonCardContent>
               <form onSubmit={submit} noValidate autoComplete="off">
@@ -201,13 +267,18 @@ export function JewelryPricePreviewPage() {
 
                 <div className="preview-field">
                   <label htmlFor="shopSellRateMmkPerKyattha">
-                    {t("jewelryPreview.shopSellRate")}
+                    {t(
+                      api
+                        ? "rates.selectedSellingRate"
+                        : "jewelryPreview.shopSellRate",
+                    )}
                   </label>
                   <input
                     id="shopSellRateMmkPerKyattha"
                     type="text"
                     inputMode="decimal"
                     value={selectedRate}
+                    readOnly={!!api}
                     onChange={(event) => changeRate(event.currentTarget.value)}
                     aria-invalid={Boolean(errors.shopSellRateMmkPerKyattha)}
                     aria-describedby={
@@ -217,9 +288,11 @@ export function JewelryPricePreviewPage() {
                     }
                   />
                   <p id="preview-rate-hint" className="preview-field-hint">
-                    {t("jewelryPreview.rateHint", {
-                      purity: selectedGradeName,
-                    })}
+                    {api
+                      ? t("rates.previewRateHint")
+                      : t("jewelryPreview.rateHint", {
+                          purity: selectedGradeName,
+                        })}
                   </p>
                   {fieldError("shopSellRateMmkPerKyattha")}
                 </div>
@@ -361,7 +434,11 @@ export function JewelryPricePreviewPage() {
                       : t("jewelryPreview.errors.fixFields")}
                   </p>
                 )}
-                <button type="submit" className="jewelry-preview-submit">
+                <button
+                  type="submit"
+                  className="jewelry-preview-submit"
+                  disabled={!!api && (!!rateError || !officialEntry?.valid)}
+                >
                   {t("jewelryPreview.calculate")}
                 </button>
               </form>
@@ -412,7 +489,13 @@ export function JewelryPricePreviewPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt>{t("jewelryPreview.rateUsed")}</dt>
+                      <dt>
+                        {t(
+                          api
+                            ? "rates.officialRateUsed"
+                            : "jewelryPreview.rateUsed",
+                        )}
+                      </dt>
                       <dd>
                         {formatExactPreviewValue(
                           calculation.shopSellRate.mmkPerKyattha,

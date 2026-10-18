@@ -56,6 +56,11 @@ const DisplaySettingsPage = lazy(() =>
     default: module.DisplaySettingsPage,
   })),
 );
+const GoldRatesPage = lazy(() =>
+  import("./GoldRatesPage").then((module) => ({
+    default: module.GoldRatesPage,
+  })),
+);
 
 function RouteLoading() {
   const { t } = useTranslation();
@@ -129,6 +134,8 @@ function AppLayout() {
                     <JewelryPricePreviewPage />
                   ) : route.labelKey === "settings" ? (
                     <DisplaySettingsPage />
+                  ) : route.labelKey === "rates" ? (
+                    <GoldRatesPage />
                   ) : route.labelKey === "pawn" ? (
                     <PawnOverviewPage />
                   ) : route.labelKey === "inventory" ||

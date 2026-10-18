@@ -6,12 +6,12 @@
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "desktop:dev": "tsc -p tsconfig.electron.json && node scripts/desktop-dev.mjs",
-    "desktop:build": "npm run build && tsc -p tsconfig.electron.json",
+    "desktop:dev": "npm run build:electron && node scripts/desktop-dev.mjs",
+    "desktop:build": "npm run build && npm run build:electron",
     "desktop:start": "node scripts/desktop-run.mjs",
     "desktop:smoke": "npm run desktop:build && node scripts/desktop-run.mjs --smoke",
-    "desktop:smoke:dev": "tsc -p tsconfig.electron.json && node scripts/desktop-dev.mjs --smoke",
-    "sqlite:smoke": "tsc -p tsconfig.electron.json && node scripts/sqlite-smoke.mjs",
+    "desktop:smoke:dev": "npm run build:electron && node scripts/desktop-dev.mjs --smoke",
+    "sqlite:smoke": "npm run build:electron && node scripts/sqlite-smoke.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.shared-service-smoke.json --pretty false",
@@ -19,8 +19,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "sqlite:recovery:smoke": "tsc -p tsconfig.electron.json && node scripts/sqlite-recovery-smoke.mjs",
-    "shared-service:smoke": "tsc -p tsconfig.shared-service-smoke.json && node scripts/shared-service-smoke.mjs"
+    "sqlite:recovery:smoke": "npm run build:electron && node scripts/sqlite-recovery-smoke.mjs",
+    "shared-service:smoke": "tsc -p tsconfig.shared-service-smoke.json && node scripts/shared-service-smoke.mjs",
+    "build:electron": "tsc -p tsconfig.electron.json && node scripts/build-desktop.mjs",
+    "rates:setup": "npm run build:electron && node scripts/rate-owner-setup.mjs",
+    "rates:smoke": "npm run desktop:build && node scripts/rates-smoke.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-myanmar": "^5.2.8",
