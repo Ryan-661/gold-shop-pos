@@ -1,36 +1,92 @@
 import { app } from "electron";
 import { enrollRateOwner, rateProfilePath } from "./rates/runtime.js";
+import {
+  OwnerSetupFailure,
+  ownerSetupMessages,
+  validateEnrollmentPassphrase,
+  type OwnerSetupCode,
+} from "./rates/ownerSetupProtocol.js";
 
-// This entry accepts a secret from its supervised launcher pipe, never argv/IPC.
+// Private Node child-process channel, not renderer IPC. Windows GUI Electron
+// does not reliably receive inherited stdin. Secrets never travel in argv/files.
 app.setPath("userData", rateProfilePath(process.argv.includes("--dev")));
-async function setup() {
-  if (!app.requestSingleInstanceLock()) {
-    app.exit(1);
-    return;
-  }
-  await app.whenReady();
-  let exitCode = 1;
-  try {
-    let input = "";
-    process.stdin.setEncoding("utf8");
-    for await (const chunk of process.stdin) {
-      if (typeof chunk !== "string") throw new Error("invalid_setup_input");
-      input += chunk;
-      if (Buffer.byteLength(input) > 8192)
-        throw new Error("invalid_setup_input");
-    }
-    const passphrase: unknown = JSON.parse(input);
-    if (typeof passphrase !== "string") throw new Error("invalid_setup_input");
-    await enrollRateOwner(app.getPath("userData"), passphrase);
-    console.log(
-      "Local owner enrolled. No remembered privileged login or reset is available.",
+async function report(code: OwnerSetupCode) {
+  if (process.connected && process.send) {
+    await new Promise<void>((resolve) =>
+      process.send!({ code }, () => resolve()),
     );
-    exitCode = 0;
-  } catch {
-    console.error(
-      "Owner setup failed. Use 15 or more characters and an unenrolled profile. Existing owners cannot be replaced.",
-    );
-  }
-  app.exit(exitCode);
+  } else console.error(`${code}: ${ownerSetupMessages[code]}`);
 }
-void setup().catch(() => app.exit(1));
+async function setup() {
+  let stage: "startup" | "input" | "enrollment" = "startup";
+  let inputCleanup = () => {};
+  try {
+    if (!app.requestSingleInstanceLock()) {
+      await report("setup_busy");
+      app.exit(1);
+      return;
+    }
+    // Listen before readiness, but send no credentials until the ready handshake.
+    const received = new Promise<unknown>((resolve, reject) => {
+      const message = (value: unknown) => {
+        inputCleanup();
+        resolve(value);
+      };
+      const disconnected = () => {
+        inputCleanup();
+        reject(new OwnerSetupFailure("setup_input_missing"));
+      };
+      const timer = setTimeout(() => {
+        inputCleanup();
+        reject(new OwnerSetupFailure("setup_transport_failed"));
+      }, 30_000);
+      inputCleanup = () => {
+        clearTimeout(timer);
+        process.off("message", message);
+        process.off("disconnect", disconnected);
+      };
+      process.once("message", message);
+      process.once("disconnect", disconnected);
+      if (!process.connected) disconnected();
+    });
+    // Handle rejection immediately even while startup is still pending.
+    const captured = received.then(
+      (value) => ({ value }),
+      (error: unknown) => ({ error }),
+    );
+    await app.whenReady();
+    stage = "input";
+    await report("setup_ready");
+    const input = await captured;
+    if ("error" in input) throw input.error;
+    const passphrase = validateEnrollmentPassphrase(input.value);
+    stage = "enrollment";
+    await enrollRateOwner(app.getPath("userData"), passphrase);
+    await report("setup_success");
+    if (process.connected) process.disconnect();
+    app.exit(0);
+  } catch (error) {
+    const code =
+      error instanceof OwnerSetupFailure
+        ? error.code
+        : error instanceof Error && error.message === "owner_already_enrolled"
+          ? "setup_already_enrolled"
+          : error instanceof Error &&
+              error.message === "rate_storage_unavailable"
+            ? "setup_storage_unavailable"
+            : stage === "startup"
+              ? "setup_startup_failed"
+              : "setup_enrollment_failed";
+    await report(code);
+    if (process.connected) process.disconnect();
+    app.exit(1);
+  } finally {
+    inputCleanup();
+  }
+}
+void setup().catch(() => {
+  console.error(
+    `setup_transport_failed: ${ownerSetupMessages.setup_transport_failed}`,
+  );
+  app.exit(1);
+});
