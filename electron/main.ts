@@ -4,16 +4,18 @@ import { fileURLToPath } from "node:url";
 import { attachRateIpc } from "./rates/ipc.js";
 import { openRateRuntime, rateProfilePath } from "./rates/runtime.js";
 import { attachInventoryIpc } from "./inventory/ipc.js";
+import { attachSaleIpc } from "./sales/ipc.js";
 
 const development = process.argv.includes("--dev");
-app.setPath("userData", rateProfilePath(development));
+const salesLab = !app.isPackaged && process.argv.includes("--sales-lab");
+app.setPath("userData", rateProfilePath(development, salesLab));
 async function start() {
   if (!app.requestSingleInstanceLock()) {
     app.quit();
     return;
   }
   await app.whenReady();
-  const runtime = openRateRuntime(app.getPath("userData"));
+  const runtime = openRateRuntime(app.getPath("userData"), salesLab);
   let detach: (() => void) | undefined;
   app.once("will-quit", () => {
     detach?.();
@@ -29,9 +31,11 @@ async function start() {
         development,
       );
       detach = () => {
+        detachSales();
         detachInventory();
         detachRates();
       };
+      const detachSales = attachSaleIpc(window, runtime.sales, development);
     },
   });
 }

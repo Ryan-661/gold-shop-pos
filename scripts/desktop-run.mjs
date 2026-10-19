@@ -7,6 +7,7 @@ import path from "node:path";
 
 const smoke = process.argv.includes("--smoke");
 const args = smoke ? ["dist-electron/smoke.js"] : ["."];
+if (!smoke && process.argv.includes("--sales-lab")) args.push("--sales-lab");
 if (smoke && process.argv.includes("--dev")) args.push("--dev");
 let child;
 function launch(launchArgs) {

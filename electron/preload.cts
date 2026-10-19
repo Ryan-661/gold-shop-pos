@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { GoldRateApi } from "../src/services/goldRateManagement.js";
 import type { InventoryApi } from "../src/services/inventory.js";
+import type { JewelrySaleApi } from "../src/services/jewelrySale.js";
 
 const api: GoldRateApi = {
   read: () => ipcRenderer.invoke("pos-rates:read"),
@@ -23,3 +24,17 @@ const inventory: InventoryApi = {
     ipcRenderer.invoke("pos-inventory:register", { request, passphrase }),
 };
 contextBridge.exposeInMainWorld("inventory", Object.freeze(inventory));
+const sales: JewelrySaleApi = {
+  enabled: () => ipcRenderer.invoke("pos-sale:enabled"),
+  review: (input) => ipcRenderer.invoke("pos-sale:review", input),
+  protect: (command) => ipcRenderer.invoke("pos-sale:protect", command),
+  finalize: (envelope, passphrase) =>
+    ipcRenderer.invoke("pos-sale:finalize", { envelope, passphrase }),
+  history: (request, passphrase) =>
+    ipcRenderer.invoke("pos-sale:history", { request, passphrase }),
+  detail: (id, passphrase) =>
+    ipcRenderer.invoke("pos-sale:detail", { id, passphrase }),
+  print: (request, passphrase) =>
+    ipcRenderer.invoke("pos-sale:print", { request, passphrase }),
+};
+contextBridge.exposeInMainWorld("jewelrySales", Object.freeze(sales));

@@ -9,7 +9,13 @@ import {
 
 // Private Node child-process channel, not renderer IPC. Windows GUI Electron
 // does not reliably receive inherited stdin. Secrets never travel in argv/files.
-app.setPath("userData", rateProfilePath(process.argv.includes("--dev")));
+app.setPath(
+  "userData",
+  rateProfilePath(
+    process.argv.includes("--dev"),
+    process.argv.includes("--sales-lab"),
+  ),
+);
 async function report(code: OwnerSetupCode) {
   if (process.connected && process.send) {
     await new Promise<void>((resolve) =>

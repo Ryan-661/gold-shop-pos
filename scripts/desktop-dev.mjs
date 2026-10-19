@@ -31,7 +31,13 @@ try {
   // The test runner owns two sequential Electron processes for a real relaunch.
   desktop = spawn(
     smoke ? process.execPath : electron,
-    smoke ? ["scripts/desktop-run.mjs", "--smoke", "--dev"] : [".", "--dev"],
+    smoke
+      ? ["scripts/desktop-run.mjs", "--smoke", "--dev"]
+      : [
+          ".",
+          "--dev",
+          ...(process.argv.includes("--sales-lab") ? ["--sales-lab"] : []),
+        ],
     {
       stdio: "inherit",
       // This child is the interactive GUI; SW_HIDE suppresses its first window show.

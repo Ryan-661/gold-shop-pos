@@ -56,6 +56,11 @@ export interface InventoryPage {
 export interface InventoryDetail {
   readonly item: InventoryRegistration;
   readonly history: readonly InventoryRegistrationEvent[];
+  readonly sale?: Readonly<{
+    readonly saleId: string;
+    readonly reference: string;
+    readonly atUtc: string;
+  }> | null;
 }
 export interface InventoryApi {
   list(request: InventoryListRequest): Promise<InventoryResult<InventoryPage>>;

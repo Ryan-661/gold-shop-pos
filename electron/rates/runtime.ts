@@ -6,14 +6,23 @@ import { verifyMigrationHistory } from "../storage/migrations.js";
 import { APP_MIGRATIONS } from "../appMigrations.js";
 import { InventoryStore } from "../inventory/store.js";
 import { GoldRateStore, RateError } from "./store.js";
+import { JewelrySaleStore } from "../sales/store.js";
+import { windowsSaleProtection } from "../sales/protection.js";
 
-export function rateProfilePath(development: boolean): string {
+export function rateProfilePath(
+  development: boolean,
+  salesLab = false,
+): string {
   return path.join(
     app.getPath("appData"),
-    development ? "gold-shop-pos-dev-v1" : "gold-shop-pos-v1",
+    salesLab
+      ? "gold-shop-pos-sales-lab-v1"
+      : development
+        ? "gold-shop-pos-dev-v1"
+        : "gold-shop-pos-v1",
   );
 }
-export function openRateRuntime(profile: string) {
+export function openRateRuntime(profile: string, salesLab = false) {
   const databasePath = path.join(profile, "rates-v1.sqlite");
   const enrollmentPath = path.join(profile, "owner-enrolled-v1");
   if (existsSync(enrollmentPath)) {
@@ -42,7 +51,14 @@ export function openRateRuntime(profile: string) {
     if (store.read().enrolled !== existsSync(enrollmentPath))
       throw new RateError("rate_storage_unavailable");
     const inventory = new InventoryStore(connection, store.owner);
-    return { store, inventory, connection, enrollmentPath };
+    const sales = new JewelrySaleStore(
+      connection,
+      store.owner,
+      store,
+      windowsSaleProtection,
+      salesLab,
+    );
+    return { store, inventory, sales, connection, enrollmentPath };
   } catch (error) {
     connection.close();
     throw error;

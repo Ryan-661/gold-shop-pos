@@ -29,6 +29,7 @@ try {
   const code = await launchOwnerEnrollment(first, electron, [
     "dist-electron/rate-owner-setup.js",
     ...(process.argv.includes("--dev") ? ["--dev"] : []),
+    ...(process.argv.includes("--sales-lab") ? ["--sales-lab"] : []),
   ]);
   console.log(`${code}: ${ownerSetupMessages[code]}`);
   process.exitCode = code === "setup_success" ? 0 : 1;
