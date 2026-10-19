@@ -24,7 +24,9 @@ function argument(name: string) {
 }
 const profile = path.resolve(argument("--sale-test-profile")),
   shots = path.resolve(argument("--sale-test-shots")),
-  reopened = process.argv.includes("--reopened");
+  reopened = process.argv.includes("--reopened"),
+  pendingRestart = process.argv.includes("--pending-restart"),
+  restored = reopened || pendingRestart;
 if (
   !argument("--sale-test-profile") ||
   !argument("--sale-test-shots") ||
@@ -45,7 +47,7 @@ async function run() {
   try {
     await app.whenReady();
     const password = "synthetic-native-sale-owner-passphrase";
-    if (!reopened) {
+    if (!restored) {
       stage = "upgrade-fixture";
       const db = new SqliteConnection(path.join(profile, "rates-v1.sqlite"));
       try {
@@ -128,7 +130,7 @@ async function run() {
     }
     const runtime = openRateRuntime(profile, true);
     try {
-      if (!reopened) {
+      if (!restored) {
         const evidence = {
           migrations: runtime.connection.all(
             "SELECT * FROM _pos_migrations WHERE version<=2",
@@ -152,8 +154,11 @@ async function run() {
         .fromPartition("persist:pos-preview")
         .enableNetworkEmulation({ offline: true });
       const normal = runtime.sales.finalize.bind(runtime.sales);
-      let lost = !reopened;
+      let lost = pendingRestart;
       runtime.sales.finalize = async (envelope, credential) => {
+        // Simulate shutdown after durable renderer pending storage, before any first commit.
+        if (!restored && credential === password)
+          throw new SaleError("sale_storage_unavailable");
         const result = await normal(envelope, credential);
         if (lost && !result.replayed) {
           lost = false;
@@ -285,7 +290,7 @@ async function run() {
       const before = runtime.connection.get(
         "SELECT count(*) AS n FROM jewelry_sales",
       )!.n;
-      if (!reopened) {
+      if (!restored) {
         const item = runtime.inventory.list({
           search: "Synthetic combined",
           after: null,
@@ -316,6 +321,29 @@ async function run() {
         stage = "checkout-layouts";
         await layouts("checkout");
         await language("en");
+        stage = "fractional-payment-rejection";
+        await enter("sale-cash", "499999.5");
+        await enter("sale-mmqr", "300000.25");
+        await enter("sale-bank", "137500.25");
+        await click("sale-reviewed");
+        await enter("sale-passphrase", password);
+        await click("sale-finalize");
+        await wait(
+          "!!document.querySelector('[role=alert]')&&!document.getElementById('sale-passphrase').disabled",
+        );
+        assert.equal(
+          runtime.connection.get("SELECT count(*) AS n FROM jewelry_sales")!.n,
+          0n,
+        );
+        assert.equal(
+          await evaluate(
+            "localStorage.getItem('pos-jewelry-sale-pending-v1')===null",
+          ),
+          true,
+        );
+        await enter("sale-cash", "500000");
+        await enter("sale-mmqr", "300000");
+        await enter("sale-bank", "137500");
         await click("sale-reviewed");
         await enter("sale-passphrase", "incorrect-synthetic-passphrase");
         await click("sale-finalize");
@@ -328,6 +356,75 @@ async function run() {
         );
         await delay(1100);
         await click("sale-reviewed");
+        await enter("sale-passphrase", password);
+        await click("sale-finalize");
+        await wait(
+          "!!document.querySelector('[role=alert]')&&document.getElementById('sale-name').matches(':disabled')",
+        );
+        assert.equal(
+          runtime.connection.get("SELECT count(*) AS n FROM jewelry_sales")!.n,
+          0n,
+        );
+        assert.equal(
+          runtime.connection.get(
+            "SELECT next_counter FROM jewelry_sale_sequence",
+          )!.next_counter,
+          "1",
+        );
+      } else if (pendingRestart) {
+        stage = "pending-recovery";
+        assert.equal(before, 0n);
+        assert.equal(
+          await evaluate("document.getElementById('sale-name').value"),
+          "",
+        );
+        await enter("sale-passphrase", "incorrect-synthetic-passphrase");
+        await click("sale-recover");
+        await wait(
+          "!!document.querySelector('[role=alert]')&&!document.getElementById('sale-passphrase').disabled",
+        );
+        assert.equal(
+          await evaluate("document.getElementById('sale-finalize').disabled"),
+          true,
+        );
+        await delay(1100);
+        await enter("sale-passphrase", password);
+        await click("sale-recover");
+        await wait("!!document.getElementById('sale-recovery-reviewed')");
+        assert.equal(
+          await evaluate("document.getElementById('sale-name').value"),
+          "စမ်းသပ် ဝယ်သူ",
+        );
+        assert.equal(
+          await evaluate("document.getElementById('sale-address').value"),
+          "စမ်းသပ် ရွာ",
+        );
+        assert.equal(
+          await evaluate(
+            "document.querySelector('[data-sale-value=payable]').textContent",
+          ),
+          "937,500",
+        );
+        assert.equal(
+          await evaluate(
+            "document.querySelector('[data-sale-change]').textContent.includes('100,000')",
+          ),
+          true,
+        );
+        assert.equal(
+          runtime.connection.get("SELECT count(*) AS n FROM jewelry_sales")!.n,
+          0n,
+        );
+        assert.equal(
+          runtime.connection.get(
+            "SELECT next_counter FROM jewelry_sale_sequence",
+          )!.next_counter,
+          "1",
+        );
+        await layouts("recovered-checkout");
+        await language("en");
+        await click("sale-recovery-reviewed");
+        await delay(1100);
         await enter("sale-passphrase", password);
         await click("sale-finalize");
         await wait(
@@ -379,7 +476,7 @@ async function run() {
           true,
         );
         await enter("sale-passphrase", "incorrect-synthetic-passphrase");
-        await click("sale-finalize");
+        await click("sale-recover");
         await wait(
           "!!document.querySelector('[role=alert]')&&!document.getElementById('sale-passphrase').disabled",
         );
@@ -391,7 +488,7 @@ async function run() {
         );
         await delay(1100);
         await enter("sale-passphrase", password);
-        await click("sale-finalize");
+        await click("sale-recover");
         await wait("!!document.querySelector('[data-sale-saved]')");
         assert.equal(
           runtime.connection.get("SELECT count(*) AS n FROM jewelry_sales")!.n,
@@ -475,7 +572,7 @@ async function run() {
       detach();
       window.destroy();
       console.log(
-        `Jewelry sale smoke passed (${reopened ? "reopened" : "initial"}): ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, sqlite: runtime.connection.get("SELECT sqlite_version() AS version")!.version, platform: process.platform, arch: process.arch })}; actual isolated UI/preload/IPC/SQLite, DPAPI, denied owner, exact checkout, atomic stock/numbering, lost response/restart replay, private history and saved A5 PDF/cancel result.`,
+        `Jewelry sale smoke passed (${reopened ? "reopened" : pendingRestart ? "pending-restart" : "initial"}): ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, sqlite: runtime.connection.get("SELECT sqlite_version() AS version")!.version, platform: process.platform, arch: process.arch })}; actual isolated UI/preload/IPC/SQLite, DPAPI, authenticated precommit and committed recovery, exact checkout, atomic stock/numbering, private history and saved A5 PDF/cancel result.`,
       );
       code = 0;
     } finally {

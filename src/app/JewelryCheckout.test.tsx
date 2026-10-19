@@ -41,6 +41,7 @@ const saved: SavedJewelrySale = {
   checkout: review.checkout,
 };
 const finalize = vi.fn<JewelrySaleApi["finalize"]>(),
+  recover = vi.fn<JewelrySaleApi["recover"]>(),
   protect = vi.fn<JewelrySaleApi["protect"]>(),
   print = vi.fn<JewelrySaleApi["print"]>(),
   history = vi.fn<JewelrySaleApi["history"]>();
@@ -83,6 +84,10 @@ beforeEach(async () => {
     value: { scope: "committed_jewelry_sale", replayed: false, sale: saved },
   });
   protect.mockResolvedValue({ ok: true, value: envelope });
+  recover.mockResolvedValue({
+    ok: true,
+    value: { status: "not_committed", command },
+  });
   print.mockResolvedValue({ ok: true, value: { printed: false } });
   history.mockResolvedValue({
     ok: true,
@@ -94,6 +99,7 @@ beforeEach(async () => {
       enabled: async () => true,
       review: async () => ({ ok: true, value: review }),
       protect,
+      recover,
       finalize,
       print,
       history,
@@ -124,6 +130,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("development checkout and protected recovery", () => {
+  it("requires authenticated recovery before a restarted pending checkout can finalize", async () => {
+    saveSalePending(envelope);
+    mount();
+    await waitFor(() =>
+      expect(document.getElementById("sale-passphrase")).toBeTruthy(),
+    );
+    expect(document.getElementById("sale-recover")).toBeTruthy();
+    change("sale-passphrase", "synthetic-private-passphrase");
+    click("sale-finalize");
+    expect(finalize).not.toHaveBeenCalled();
+    expect(protect).not.toHaveBeenCalled();
+  });
   it.each(["en", "my"])(
     "requires complete reviewed payment, saves a protected command and renders a safe %s receipt",
     async (language) => {
@@ -186,7 +204,7 @@ describe("development checkout and protected recovery", () => {
       ),
     ).toBe(true);
     view.unmount();
-    finalize.mockResolvedValueOnce({
+    recover.mockResolvedValueOnce({
       ok: false,
       error: "authorization_denied",
     });
@@ -194,6 +212,99 @@ describe("development checkout and protected recovery", () => {
     await waitFor(() =>
       expect(document.getElementById("sale-passphrase")).toBeTruthy(),
     );
+    change("sale-passphrase", "incorrect-synthetic-passphrase");
+    click("sale-recover");
+    await screen.findByText(i18n.t("checkout.authorization_denied"));
+    expect(readSalePending().envelope).toBe(envelope);
+    expect(
+      (document.getElementById("sale-name") as HTMLInputElement).matches(
+        ":disabled",
+      ),
+    ).toBe(true);
+    expect(recover.mock.calls[0]![0]).toBe(envelope);
+    expect(protect).toHaveBeenCalledOnce();
+  });
+  it("displays the authenticated original pending command before explicit review/finalization without reprotection", async () => {
+    recover.mockResolvedValue({
+      ok: true,
+      value: {
+        status: "not_committed",
+        command: {
+          ...command,
+          payment: { ...command.payment, tender: "1000000" },
+        },
+      },
+    });
+    saveSalePending(envelope);
+    mount();
+    await waitFor(() =>
+      expect(document.getElementById("sale-recover")).toBeTruthy(),
+    );
+    expect(
+      (document.getElementById("sale-name") as HTMLInputElement).value,
+    ).toBe("");
+    change("sale-passphrase", "synthetic-private-passphrase");
+    click("sale-recover");
+    await waitFor(() =>
+      expect(document.getElementById("sale-recovery-reviewed")).toBeTruthy(),
+    );
+    expect(
+      (document.getElementById("sale-name") as HTMLInputElement).value,
+    ).toBe(command.customer.name);
+    expect(
+      (document.getElementById("sale-address") as HTMLInputElement).value,
+    ).toBe(command.customer.address);
+    expect(
+      (document.getElementById("sale-cash") as HTMLInputElement).value,
+    ).toBe(command.payment.cash);
+    expect(
+      document.querySelector('[data-sale-value="payable"]')?.textContent,
+    ).toBe("937,500");
+    expect(screen.getByText(/62,500/)).toBeTruthy();
+    expect(finalize).not.toHaveBeenCalled();
+    change("sale-passphrase", "synthetic-private-passphrase");
+    expect(
+      (document.getElementById("sale-finalize") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    click("sale-recovery-reviewed");
+    click("sale-finalize");
+    await screen.findByText(i18n.t("checkout.saved"));
+    expect(finalize).toHaveBeenCalledExactlyOnceWith(
+      envelope,
+      "synthetic-private-passphrase",
+    );
+    expect(protect).not.toHaveBeenCalled();
+  });
+  it("recovers a committed outcome without calling finalization again", async () => {
+    saveSalePending(envelope);
+    recover.mockResolvedValue({
+      ok: true,
+      value: { status: "committed", sale: saved },
+    });
+    mount();
+    await waitFor(() =>
+      expect(document.getElementById("sale-recover")).toBeTruthy(),
+    );
+    change("sale-passphrase", "synthetic-private-passphrase");
+    click("sale-recover");
+    await screen.findByText(i18n.t("checkout.saved"));
+    expect(finalize).not.toHaveBeenCalled();
+    expect(protect).not.toHaveBeenCalled();
+    expect(readSalePending().envelope).toBeNull();
+  });
+  it("retains the recovered original payload and lock through a denied finalization", async () => {
+    saveSalePending(envelope);
+    finalize.mockResolvedValue({ ok: false, error: "authorization_denied" });
+    mount();
+    await waitFor(() =>
+      expect(document.getElementById("sale-recover")).toBeTruthy(),
+    );
+    change("sale-passphrase", "synthetic-private-passphrase");
+    click("sale-recover");
+    await waitFor(() =>
+      expect(document.getElementById("sale-recovery-reviewed")).toBeTruthy(),
+    );
+    click("sale-recovery-reviewed");
     change("sale-passphrase", "incorrect-synthetic-passphrase");
     click("sale-finalize");
     await screen.findByText(i18n.t("checkout.authorization_denied"));
@@ -203,8 +314,39 @@ describe("development checkout and protected recovery", () => {
         ":disabled",
       ),
     ).toBe(true);
-    expect(finalize.mock.calls[1]![0]).toBe(envelope);
-    expect(protect).toHaveBeenCalledOnce();
+    expect(document.getElementById("sale-recovery-reviewed")).toBeNull();
+    expect(
+      (document.getElementById("sale-finalize") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(protect).not.toHaveBeenCalled();
+    expect(finalize).toHaveBeenCalledExactlyOnceWith(
+      envelope,
+      "incorrect-synthetic-passphrase",
+    );
+  });
+  it("keeps incomplete-history recovery locked with encrypted evidence intact across remount", async () => {
+    saveSalePending(envelope);
+    recover.mockResolvedValue({ ok: false, error: "sale_storage_unavailable" });
+    const view = mount();
+    await waitFor(() =>
+      expect(document.getElementById("sale-recover")).toBeTruthy(),
+    );
+    change("sale-passphrase", "synthetic-private-passphrase");
+    click("sale-recover");
+    await screen.findByText(i18n.t("checkout.sale_storage_unavailable"));
+    expect(readSalePending().envelope).toBe(envelope);
+    expect(
+      (document.getElementById("sale-name") as HTMLInputElement).value,
+    ).toBe("");
+    view.unmount();
+    mount();
+    await waitFor(() =>
+      expect(document.getElementById("sale-recover")).toBeTruthy(),
+    );
+    expect(
+      (document.getElementById("sale-finalize") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(finalize).not.toHaveBeenCalled();
   });
   it("unlocks an initially definite authorization denial and requires another review", async () => {
     finalize.mockResolvedValue({ ok: false, error: "authorization_denied" });

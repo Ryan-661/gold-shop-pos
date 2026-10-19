@@ -28,6 +28,8 @@ const sales: JewelrySaleApi = {
   enabled: () => ipcRenderer.invoke("pos-sale:enabled"),
   review: (input) => ipcRenderer.invoke("pos-sale:review", input),
   protect: (command) => ipcRenderer.invoke("pos-sale:protect", command),
+  recover: (envelope, passphrase) =>
+    ipcRenderer.invoke("pos-sale:recover", { envelope, passphrase }),
   finalize: (envelope, passphrase) =>
     ipcRenderer.invoke("pos-sale:finalize", { envelope, passphrase }),
   history: (request, passphrase) =>

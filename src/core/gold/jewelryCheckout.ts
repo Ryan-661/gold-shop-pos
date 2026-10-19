@@ -435,7 +435,8 @@ export function captureSaleCommand(value: unknown): SaleCommand {
       "provider",
       "electronicReceived",
     ]);
-    for (const key of ["cash", "tender", "mmqr", "bank"]) decimal(payment[key]);
+    for (const key of ["cash", "tender", "mmqr", "bank"])
+      wholeSaleMmk(payment[key]);
     if (payment.provider !== null) saleText(payment.provider, 100);
     if (typeof payment.electronicReceived !== "boolean") return saleFail();
     const command: SaleCommand = freezeInventory({
@@ -457,10 +458,10 @@ export function validateSalePayment(
   payment: SalePayment,
   payable: ExactRational,
 ) {
-  const cash = decimal(payment.cash),
-    tender = decimal(payment.tender),
-    mmqr = decimal(payment.mmqr),
-    bank = decimal(payment.bank);
+  const cash = wholeSaleMmk(payment.cash),
+    tender = wholeSaleMmk(payment.tender),
+    mmqr = wholeSaleMmk(payment.mmqr),
+    bank = wholeSaleMmk(payment.bank);
   if (
     compareExact(addExact(addExact(cash, mmqr), bank), payable) !== 0 ||
     compareExact(tender, cash) < 0 ||

@@ -7,7 +7,7 @@ import console from "node:console";
 import electron from "electron";
 const profile = await mkdtemp(path.join(tmpdir(), "pos-sale-smoke-")),
   shots = await mkdtemp(path.join(tmpdir(), "pos-sale-layouts-"));
-async function launch(reopened) {
+async function launch(phase) {
   return new Promise((resolve) => {
     let passed = false,
       output = "",
@@ -20,7 +20,11 @@ async function launch(reopened) {
         profile,
         "--sale-test-shots",
         shots,
-        ...(reopened ? ["--reopened"] : []),
+        ...(phase === "reopened"
+          ? ["--reopened"]
+          : phase === "pending"
+            ? ["--pending-restart"]
+            : []),
       ],
       {
         stdio: ["ignore", "pipe", "inherit"],
@@ -41,7 +45,12 @@ async function launch(reopened) {
   });
 }
 try {
-  process.exitCode = (await launch(false)) && (await launch(true)) ? 0 : 1;
+  process.exitCode =
+    (await launch("initial")) &&
+    (await launch("pending")) &&
+    (await launch("reopened"))
+      ? 0
+      : 1;
 } finally {
   if (
     path.dirname(path.resolve(profile)) !== path.resolve(tmpdir()) ||

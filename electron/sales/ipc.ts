@@ -60,6 +60,13 @@ export function attachSaleIpc(
       return store.finalize(d.envelope, d.passphrase as string);
     }),
   );
+  ipcMain.handle("pos-sale:recover", (event, input: unknown) =>
+    saleApiResult(() => {
+      guard(event);
+      const d = saleFields(input, ["envelope", "passphrase"]);
+      return store.recover(d.envelope, d.passphrase as string);
+    }),
+  );
   ipcMain.handle("pos-sale:history", (event, input: unknown) =>
     saleApiResult(() => {
       guard(event);
@@ -101,6 +108,7 @@ export function attachSaleIpc(
       "review",
       "protect",
       "finalize",
+      "recover",
       "history",
       "detail",
       "print",

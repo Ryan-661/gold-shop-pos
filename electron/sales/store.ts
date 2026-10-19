@@ -29,6 +29,7 @@ import type {
   SavedJewelrySale,
   SaleOutcome,
   SaleHistoryPage,
+  SaleRecovery,
 } from "../../src/services/jewelrySale.js";
 import type { RatePurityId } from "../../src/services/goldRateManagement.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -281,6 +282,71 @@ export class JewelrySaleStore {
       return saleFail("sale_rate_changed");
     }
   }
+  #retry(
+    tx: SqliteExecutor,
+    command: SaleCommand,
+    actor: AuthenticatedContext,
+  ) {
+    const existing = tx.get("SELECT * FROM jewelry_sale_retries WHERE id=?", [
+      command.retryId,
+    ]);
+    if (!existing) return undefined;
+    if (
+      existing.actor_id !== actor.staffId ||
+      existing.payload_hash !== digest(command)
+    )
+      return saleFail("sale_conflict");
+    const row = tx.get("SELECT * FROM jewelry_sales WHERE id=?", [
+      existing.sale_id!,
+    ]);
+    if (!row) return saleFail("sale_storage_unavailable");
+    const sale = this.#detail(
+      tx,
+      row,
+      actor.staffId,
+      actor.branchId,
+      actor.deviceId,
+    );
+    if (!sameContent(sale.command, command)) return saleFail("sale_conflict");
+    return sale;
+  }
+  /** Authenticated observation only: no sale writes, allocation or current-rate substitution. */
+  async recover(envelope: unknown, credential: string): Promise<SaleRecovery> {
+    this.#enabled();
+    const command = this.#command(envelope);
+    return this.#ownerRun<SaleRecovery>(
+      "read_jewelry_sales",
+      credential,
+      (tx, actor) => {
+        this.#sequence(tx);
+        // Missing/contradictory record groups must not be interpreted as nonexecution.
+        for (const row of tx.all("SELECT * FROM jewelry_sales"))
+          this.#detail(tx, row, actor.staffId, actor.branchId, actor.deviceId);
+        for (const table of [
+          "jewelry_sale_retries",
+          "jewelry_sale_audit",
+          "jewelry_sale_movements",
+          "jewelry_sale_payments",
+        ])
+          if (
+            tx.get(`SELECT count(*) AS n FROM ${table}`)?.n !==
+            tx.get("SELECT count(*) AS n FROM jewelry_sales")?.n
+          )
+            return saleFail("sale_storage_unavailable");
+        const sale = this.#retry(tx, command, actor);
+        if (sale) return freezeInventory({ status: "committed", sale });
+        const item = this.#item(tx, command.review.item.id);
+        if (
+          item.branchId !== actor.branchId ||
+          !sameContent(item, command.review.item)
+        )
+          return saleFail("sale_conflict");
+        this.#available(tx, item.id);
+        return freezeInventory({ status: "not_committed", command });
+      },
+      () => false,
+    );
+  }
   async finalize(envelope: unknown, credential: string): Promise<SaleOutcome> {
     this.#enabled();
     // Complete capture/decrypt precedes the asynchronous credential check.
@@ -291,33 +357,12 @@ export class JewelrySaleStore {
       credential,
       (tx, actor, at) => {
         const counter = this.#sequence(tx);
-        const existing = tx.get(
-          "SELECT * FROM jewelry_sale_retries WHERE id=?",
-          [command.retryId],
-        );
-        if (existing) {
-          if (
-            existing.actor_id !== actor.staffId ||
-            existing.payload_hash !== hash
-          )
-            return saleFail("sale_conflict");
-          const row = tx.get("SELECT * FROM jewelry_sales WHERE id=?", [
-            existing.sale_id!,
-          ]);
-          if (!row) return saleFail("sale_storage_unavailable");
-          const sale = this.#detail(
-            tx,
-            row,
-            actor.staffId,
-            actor.branchId,
-            actor.deviceId,
-          );
-          if (!sameContent(sale.command, command))
-            return saleFail("sale_conflict");
+        const saleFromRetry = this.#retry(tx, command, actor);
+        if (saleFromRetry) {
           return freezeInventory({
             scope: "committed_jewelry_sale" as const,
             replayed: true,
-            sale,
+            sale: saleFromRetry,
           });
         }
         const item = this.#current(tx, command, at);

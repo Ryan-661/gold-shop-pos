@@ -23,6 +23,9 @@ export interface SaleOutcome {
   readonly replayed: boolean;
   readonly sale: SavedJewelrySale;
 }
+export type SaleRecovery =
+  | { readonly status: "committed"; readonly sale: SavedJewelrySale }
+  | { readonly status: "not_committed"; readonly command: SaleCommand };
 export type SaleResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: SaleErrorCode };
@@ -38,6 +41,10 @@ export interface JewelrySaleApi {
     readonly pricing: SalePricingInput;
   }): Promise<SaleResult<SaleReview>>;
   protect(command: SaleCommand): Promise<SaleResult<string>>;
+  recover(
+    envelope: string,
+    passphrase: string,
+  ): Promise<SaleResult<SaleRecovery>>;
   finalize(
     envelope: string,
     passphrase: string,

@@ -14,6 +14,26 @@ import {
 import { saleVoucherHtml, saleVoucherRows } from "./saleVoucher";
 
 describe("exact one-piece jewelry checkout", () => {
+  it.each(["cash", "tender", "mmqr", "bank"] as const)(
+    "rejects fractional %s without changing its source",
+    (field) => {
+      const c = fixtureSaleCommand();
+      const payment = { ...c.payment, [field]: "0.5" };
+      const before = structuredClone(payment);
+      expect(() =>
+        validateSalePayment(payment, c.review.checkout.payable),
+      ).toThrow("invalid_sale_input");
+      expect(payment).toEqual(before);
+    },
+  );
+  it("accepts exact nonnegative whole payments with Myanmar digits and preserves original text", () => {
+    const c = fixtureSaleCommand();
+    const payment = { ...c.payment, cash: "၉၃၇၅၀၀", tender: "1000000.000" };
+    expect(
+      validateSalePayment(payment, c.review.checkout.payable).change,
+    ).toEqual(exactDecimal("62500"));
+    expect(payment.cash).toBe("၉၃၇၅၀၀");
+  });
   it("retains an arbitrary whole-MMK negotiated final without rerounding and rejects invalid finals", () => {
     const review = fixtureSaleReview(
       { ...salePricing, negotiated: "996051" },
@@ -32,8 +52,8 @@ describe("exact one-piece jewelry checkout", () => {
     ])
       expect(() => fixtureSaleReview(pricing)).toThrow();
   });
-  it("preserves exact fractional payment allocations without rounding them", () => {
-    expect(
+  it("rejects balanced fractional settled payments without rounding them", () => {
+    expect(() =>
       validateSalePayment(
         {
           cash: "0.5",
@@ -45,11 +65,7 @@ describe("exact one-piece jewelry checkout", () => {
         },
         exactDecimal("1"),
       ),
-    ).toMatchObject({
-      cash: exactDecimal("0.5"),
-      change: exactDecimal("0.5"),
-      mmqr: exactDecimal("0.25"),
-    });
+    ).toThrow("invalid_sale_input");
   });
   it.each([
     ["996093.75", "996100"],

@@ -8,6 +8,7 @@ import {
   validateSalePayment,
   type SalePricingInput,
   type SaleReview,
+  type SaleCommand,
   type SaleErrorCode,
 } from "../core/gold/jewelryCheckout";
 import type { InventoryRegistration } from "../core/gold/inventoryRegistration";
@@ -61,6 +62,8 @@ export function JewelryCheckoutPage() {
     [blocked, setBlocked] = useState(initial.blocked);
   const [uncertain, setUncertain] = useState(!!initial.envelope),
     [saved, setSaved] = useState<SavedJewelrySale>();
+  const [recovered, setRecovered] = useState<SaleCommand>(),
+    [recoveryReviewed, setRecoveryReviewed] = useState(false);
   const locked = busy || !!envelope || blocked || !!saved;
   const key = JSON.stringify({ itemId, pricing, customer, payment, review });
   const paymentSummary = (() => {
@@ -110,6 +113,8 @@ export function JewelryCheckoutPage() {
       window.goldRates?.onChanged(() => {
         setReview(undefined);
         setReviewed("");
+        setRecovered(undefined);
+        setRecoveryReviewed(false);
       }),
     [],
   );
@@ -117,6 +122,54 @@ export function JewelryCheckoutPage() {
     setPricing(next);
     setReview(undefined);
     setReviewed("");
+  }
+  function acceptSaved(sale: SavedJewelrySale) {
+    setSaved(sale);
+    try {
+      clearSalePending();
+      setEnvelope(null);
+    } catch {
+      setBlocked(true);
+      setError("storage");
+    }
+  }
+  async function recover() {
+    if (!api || !envelope || busy || blocked || saved) return;
+    setBusy(true);
+    setError(undefined);
+    setRecovered(undefined);
+    setRecoveryReviewed(false);
+    const passphrase = secret;
+    setSecret("");
+    try {
+      const result = await api.recover(envelope, passphrase);
+      if (!result.ok) setError(result.error);
+      else if (result.value.status === "committed")
+        acceptSaved(result.value.sale);
+      else {
+        const command = result.value.command;
+        setRecovered(command);
+        setItemId(command.review.item.id);
+        setItems((previous) => [
+          command.review.item,
+          ...previous.filter((item) => item.id !== command.review.item.id),
+        ]);
+        setPricing(command.review.pricing);
+        setCustomer({
+          ...command.customer,
+          phone: command.customer.phone ?? "",
+        });
+        setPayment({
+          ...command.payment,
+          provider: command.payment.provider ?? "",
+        });
+        setReview(command.review);
+      }
+    } catch {
+      setError("sale_storage_unavailable");
+    } finally {
+      setBusy(false);
+    }
   }
   async function calculate() {
     if (!api || locked) return;
@@ -140,6 +193,7 @@ export function JewelryCheckoutPage() {
       busy ||
       blocked ||
       saved ||
+      (!!envelope && (!recovered || !recoveryReviewed)) ||
       (!envelope && (!review || reviewed !== key))
     )
       return;
@@ -174,14 +228,7 @@ export function JewelryCheckoutPage() {
       }
       const result = await api.finalize(pending, passphrase);
       if (result.ok) {
-        setSaved(result.value.sale);
-        try {
-          clearSalePending();
-          setEnvelope(null);
-        } catch {
-          setBlocked(true);
-          setError("storage");
-        }
+        acceptSaved(result.value.sale);
       } else {
         setError(result.error);
         if (
@@ -206,10 +253,18 @@ export function JewelryCheckoutPage() {
             setBlocked(true);
             setError("storage");
           }
-        } else setUncertain(true);
+        } else {
+          setUncertain(true);
+          setRecovered(undefined);
+          setRecoveryReviewed(false);
+        }
       }
     } catch {
-      if (pending) setUncertain(true);
+      if (pending) {
+        setUncertain(true);
+        setRecovered(undefined);
+        setRecoveryReviewed(false);
+      }
       setError(pending ? "sale_storage_unavailable" : "invalid_sale_input");
     } finally {
       setBusy(false);
@@ -474,6 +529,33 @@ export function JewelryCheckoutPage() {
               </label>
             </fieldset>
             {envelope && <p role="status">{t("checkout.uncertain")}</p>}
+            {envelope && (
+              <>
+                <p>{t("checkout.recoveryHint")}</p>
+                {recovered && (
+                  <label className="inventory-check">
+                    <input
+                      id="sale-recovery-reviewed"
+                      type="checkbox"
+                      disabled={busy || blocked}
+                      checked={recoveryReviewed}
+                      onChange={(e) =>
+                        setRecoveryReviewed(e.currentTarget.checked)
+                      }
+                    />
+                    {t("checkout.recoveryReviewed")}
+                  </label>
+                )}
+                <button
+                  id="sale-recover"
+                  type="button"
+                  disabled={busy || blocked || !secret}
+                  onClick={() => void recover()}
+                >
+                  {t("checkout.recover")}
+                </button>
+              </>
+            )}
             <label htmlFor="sale-passphrase">{t("rates.passphrase")}</label>
             <input
               id="sale-passphrase"
@@ -490,6 +572,7 @@ export function JewelryCheckoutPage() {
                 busy ||
                 blocked ||
                 !secret ||
+                (!!envelope && (!recovered || !recoveryReviewed)) ||
                 (!envelope && (!review || reviewed !== key))
               }
             >

@@ -139,6 +139,118 @@ describe("isolated owner-authorized jewelry sale transaction", () => {
       throw new Error("unsafe_test_cleanup");
     rmSync(dir, { recursive: true });
   });
+  it.each([
+    {
+      cash: "499999.5",
+      tender: "600000",
+      mmqr: "300000.25",
+      bank: "137500.25",
+    },
+    { cash: "500000", tender: "600000.5", mmqr: "300000", bank: "137500" },
+    { cash: "499999.5", tender: "600000.5", mmqr: "300000.5", bank: "137500" },
+  ])(
+    "rejects fractional payments/tender with no settled effects: %j",
+    async (amounts) => {
+      const c = await command();
+      const invalid = { ...c, payment: { ...c.payment, ...amounts } };
+      // Simulate a previously protected request so the final trusted boundary is exercised.
+      const envelope = Buffer.from(
+        protection.seal(
+          JSON.stringify({ version: "SALE-PENDING-V1", command: invalid }),
+        ),
+      ).toString("base64");
+      await expect(sales.finalize(envelope, passphrase)).rejects.toThrow(
+        "invalid_sale_input",
+      );
+      expect(counts()).toEqual([0n, 0n, 0n, 0n, 0n]);
+      expect(
+        db.get("SELECT next_counter FROM jewelry_sale_sequence")!.next_counter,
+      ).toBe("1");
+      expect(inventory.list({ search: "", after: null }).items).toHaveLength(1);
+    },
+  );
+  it("authenticates pending recovery after shutdown before commit, writes nothing and completes once", async () => {
+    const c = await command(),
+      envelope = sales.protect(c);
+    db.close();
+    open();
+    advance();
+    await expect(
+      sales.recover(envelope, "incorrect-synthetic-passphrase"),
+    ).rejects.toThrow("authorization_denied");
+    expect(counts()).toEqual([0n, 0n, 0n, 0n, 0n]);
+    advance();
+    const recovered = await sales.recover(envelope, passphrase);
+    expect(recovered).toEqual({ status: "not_committed", command: c });
+    expect(Object.isFrozen(recovered)).toBe(true);
+    expect(counts()).toEqual([0n, 0n, 0n, 0n, 0n]);
+    expect(
+      db.get("SELECT next_counter FROM jewelry_sale_sequence")!.next_counter,
+    ).toBe("1");
+    advance();
+    const first = await sales.finalize(envelope, passphrase);
+    advance();
+    expect(await sales.recover(envelope, passphrase)).toEqual({
+      status: "committed",
+      sale: first.sale,
+    });
+    expect(counts()).toEqual([1n, 1n, 1n, 1n, 1n]);
+    advance();
+    expect((await sales.finalize(envelope, passphrase)).replayed).toBe(true);
+    expect(counts()).toEqual([1n, 1n, 1n, 1n, 1n]);
+  });
+  it("recovers an unchanged stale pending command without repricing and refuses its finalization", async () => {
+    const c = await command(),
+      envelope = sales.protect(c);
+    await publish("8500000");
+    advance();
+    const recovered = await sales.recover(envelope, passphrase);
+    expect(recovered).toEqual({ status: "not_committed", command: c });
+    expect(counts()).toEqual([0n, 0n, 0n, 0n, 0n]);
+    advance();
+    await expect(sales.finalize(envelope, passphrase)).rejects.toThrow(
+      "sale_rate_changed",
+    );
+    expect(counts()).toEqual([0n, 0n, 0n, 0n, 0n]);
+  });
+  it("recovers committed historical evidence after rate replacement and midnight without writes", async () => {
+    const c = await command(),
+      envelope = sales.protect(c);
+    const first = await sales.finalize(envelope, passphrase);
+    advance();
+    await publish("8500000");
+    millis += 86400000;
+    db.close();
+    open();
+    expect(await sales.recover(envelope, passphrase)).toEqual({
+      status: "committed",
+      sale: first.sale,
+    });
+    expect(counts()).toEqual([1n, 1n, 1n, 1n, 1n]);
+    expect(
+      db.get("SELECT next_counter FROM jewelry_sale_sequence")!.next_counter,
+    ).toBe("2");
+  });
+  it("does not interpret incomplete prior history as an uncommitted request", async () => {
+    const first = await command();
+    await sales.finalize(sales.protect(first), passphrase);
+    advance();
+    const pending = await command(),
+      envelope = sales.protect(pending);
+    db.transaction((tx) =>
+      tx.executeScript(
+        "DROP TRIGGER jewelry_sale_audit_immutable_delete; DELETE FROM jewelry_sale_audit;",
+      ),
+    );
+    advance();
+    await expect(sales.recover(envelope, passphrase)).rejects.toThrow(
+      "sale_storage_unavailable",
+    );
+    expect(counts()).toEqual([1n, 1n, 1n, 0n, 1n]);
+    expect(
+      db.get("SELECT next_counter FROM jewelry_sale_sequence")!.next_counter,
+    ).toBe("2");
+  });
   it("saves all evidence atomically, removes available stock, preserves intake and reopens", async () => {
     const c = await command(),
       before = inventory.detail(c.review.item.id),

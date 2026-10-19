@@ -21,12 +21,13 @@ describe("sale sender, credential and error boundary", () => {
         vi.spyOn(store, "review"),
         vi.spyOn(store, "protect"),
         vi.spyOn(store, "finalize"),
+        vi.spyOn(store, "recover"),
         vi.spyOn(store, "history"),
         vi.spyOn(store, "detail"),
       ],
       printer = vi.fn(async () => false);
     const detach = attachSaleIpc(window, store, false, printer),
-      handlers = vi.mocked(ipcMain.handle).mock.calls.slice(-7),
+      handlers = vi.mocked(ipcMain.handle).mock.calls.slice(-8),
       hook = vi.fn(() => {
         throw new Error("synthetic-private-customer-credential");
       });
@@ -35,6 +36,7 @@ describe("sale sender, credential and error boundary", () => {
       "pos-sale:review",
       "pos-sale:protect",
       "pos-sale:finalize",
+      "pos-sale:recover",
       "pos-sale:history",
       "pos-sale:detail",
       "pos-sale:print",
