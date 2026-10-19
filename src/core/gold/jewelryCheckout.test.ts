@@ -293,7 +293,9 @@ describe("exact one-piece jewelry checkout", () => {
     };
     for (const lang of ["en", "my"] as const) {
       expect(saleVoucherRows(saved, lang)).toContainEqual([
-        lang === "en" ? "Retail allowance (Yway)" : "လက်လီ အလျော့တွက် (ရွေး)",
+        lang === "en"
+          ? "Combined retail allowance (Yway)"
+          : "စုစုပေါင်း အလျော့တွက် (ရွေး)",
         "4",
       ]);
       const html = saleVoucherHtml(saved, lang, "data:font/woff2;base64,AA==");

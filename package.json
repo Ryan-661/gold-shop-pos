@@ -26,6 +26,7 @@
     "rates:smoke": "npm run desktop:build && node scripts/rates-smoke.mjs",
     "inventory:smoke": "npm run desktop:build && node scripts/inventory-smoke.mjs",
     "sales:smoke": "npm run desktop:build && node scripts/sales-smoke.mjs",
+    "voucher:smoke": "node scripts/voucher-smoke.mjs",
     "sales:lab": "npm run desktop:build && node scripts/desktop-run.mjs --sales-lab"
   },
   "dependencies": {

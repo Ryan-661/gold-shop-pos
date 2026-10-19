@@ -399,6 +399,25 @@ describe("development checkout and protected recovery", () => {
       document.querySelector("[data-sale-voucher]")!.textContent,
     ).toContain("SALE-000001");
   });
+  it.each(["en", "my"] as const)(
+    "shows dedicated %s voucher labels and four sections in the saved view",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      render(
+        <MemoryRouter>
+          <SavedSaleVoucher sale={saved} />
+        </MemoryRouter>,
+      );
+      const voucher = document.querySelector("[data-sale-voucher]")!;
+      expect(voucher.querySelectorAll(".voucher-section")).toHaveLength(4);
+      expect(voucher.textContent).toContain(i18n.t("voucher.title"));
+      expect(voucher.textContent).toContain(i18n.t("voucher.testNotice"));
+      expect(voucher.textContent).not.toContain(i18n.t("checkout.name"));
+      expect(voucher.textContent).not.toContain(i18n.t("checkout.provider"));
+      expect(voucher.textContent).toContain("937,500");
+      expect(voucher.textContent).toContain(i18n.t("voucher.allowanceYway"));
+    },
+  );
   it("does not request sensitive history until fresh credentials are submitted", async () => {
     render(
       <MemoryRouter>
