@@ -133,7 +133,9 @@ describe("inventory source drafts and recovery", () => {
   });
   it.each([
     ["gross", "gram", "5.0001", "inventory-gross-grams"],
-    ["netGold", "traditional", "11.05", "inventory-netGold-kyattha"],
+    ["netGold", "traditional", "11.05", "inventory-netGold-yway"],
+    ["netGold", "traditional", "1.5", "inventory-netGold-kyattha"],
+    ["stone", "traditional", "0.1", "inventory-stone-pae"],
   ] as const)(
     "focuses the first editable invalid %s %s control",
     async (name, unit, value, targetId) => {
@@ -142,7 +144,8 @@ describe("inventory source drafts and recovery", () => {
       change("inventory-title", "Stock");
       click(`inventory-${name}-known`);
       change(`inventory-${name}-unit`, unit);
-      change(`inventory-${name}-${unit === "gram" ? "grams" : "yway"}`, value);
+      if (unit === "traditional") change(`inventory-${name}-yway`, "1");
+      change(targetId, value);
       const target = document.getElementById(targetId)!;
       const scroll = vi.fn();
       Object.defineProperty(target, "scrollIntoView", { value: scroll });
@@ -152,6 +155,16 @@ describe("inventory source drafts and recovery", () => {
       await screen.findByRole("alert");
       expect(document.activeElement).toBe(target);
       expect(target.getAttribute("aria-invalid")).toBe("true");
+      if (unit === "traditional") {
+        for (const component of ["kyattha", "pae", "yway"]) {
+          const input = document.getElementById(
+            `inventory-${name}-${component}`,
+          )!;
+          expect(input.getAttribute("aria-invalid")).toBe(
+            input === target ? "true" : "false",
+          );
+        }
+      }
       expect(target.getAttribute("aria-describedby")).toContain(
         "inventory-field-error",
       );
@@ -186,6 +199,57 @@ describe("inventory source drafts and recovery", () => {
       i18n.t("inventory.fields.measurements"),
     );
     expect(scroll).toHaveBeenCalledOnce();
+    expect(register).not.toHaveBeenCalled();
+  });
+  it.each(["en", "my"])(
+    "uses a backend component hint after unlocking, with %s error labels",
+    async (language) => {
+      register.mockResolvedValue({
+        ok: false,
+        error: "invalid_inventory_input",
+        field: "netGold",
+        component: "yway",
+      });
+      await i18n.changeLanguage(language);
+      mount();
+      change("inventory-source", "EXISTING_STOCK");
+      change("inventory-title", "Stock");
+      click("inventory-netGold-known");
+      change("inventory-netGold-unit", "traditional");
+      change("inventory-netGold-yway", "11.1");
+      click("inventory-reviewed");
+      await submit();
+      await waitFor(() =>
+        expect(document.activeElement?.id).toBe("inventory-netGold-yway"),
+      );
+      expect(
+        document
+          .getElementById("inventory-netGold-kyattha")!
+          .getAttribute("aria-invalid"),
+      ).toBe("false");
+      expect(screen.getByRole("alert").textContent).toContain(
+        i18n.t("jewelryPreview.units.yway"),
+      );
+    },
+  );
+  it("retains group-level focus and invalid markers for a zero traditional gross weight", async () => {
+    mount();
+    change("inventory-source", "EXISTING_STOCK");
+    change("inventory-title", "Stock");
+    click("inventory-gross-known");
+    change("inventory-gross-unit", "traditional");
+    change("inventory-gross-yway", "0");
+    click("inventory-reviewed");
+    change("inventory-passphrase", "synthetic-password");
+    click("inventory-finalize");
+    await screen.findByRole("alert");
+    expect(document.activeElement?.id).toBe("inventory-gross-kyattha");
+    for (const component of ["kyattha", "pae", "yway"])
+      expect(
+        document
+          .getElementById(`inventory-gross-${component}`)!
+          .getAttribute("aria-invalid"),
+      ).toBe("true");
     expect(register).not.toHaveBeenCalled();
   });
   it("refocuses a repeated error but requires review again after editing", async () => {

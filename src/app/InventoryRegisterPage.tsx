@@ -8,6 +8,7 @@ import {
   inventoryMeasurementNames,
   normalizeInventoryDraft,
   type InventoryMeasurementName,
+  type InventoryTraditionalComponent,
 } from "../core/gold/inventoryRegistration";
 import type {
   InventoryErrorCode,
@@ -30,11 +31,13 @@ function MeasurementInput({
   value,
   onChange,
   error,
+  component,
 }: {
   name: InventoryMeasurementName;
   value: InventoryMeasurementForm;
   onChange: (value: InventoryMeasurementForm) => void;
   error: boolean;
+  component: InventoryTraditionalComponent | undefined;
 }) {
   const { t } = useTranslation();
   const prefix = `inventory-${name}`;
@@ -83,8 +86,8 @@ function MeasurementInput({
                 inputMode="decimal"
                 value={value.grams}
                 maxLength={64}
-                aria-invalid={error}
-                aria-describedby={`${prefix}-hint${error ? " inventory-field-error" : ""}`}
+                aria-invalid={error && component === undefined}
+                aria-describedby={`${prefix}-hint${error && component === undefined ? " inventory-field-error" : ""}`}
                 onChange={(event) =>
                   onChange({ ...value, grams: event.currentTarget.value })
                 }
@@ -102,8 +105,10 @@ function MeasurementInput({
                     inputMode="decimal"
                     maxLength={64}
                     value={value[key]}
-                    aria-invalid={error}
-                    aria-describedby={`${prefix}-hint${error ? " inventory-field-error" : ""}`}
+                    aria-invalid={
+                      error && (component === undefined || component === key)
+                    }
+                    aria-describedby={`${prefix}-hint${error && (component === undefined || component === key) ? " inventory-field-error" : ""}`}
                     onChange={(event) =>
                       onChange({ ...value, [key]: event.currentTarget.value })
                     }
@@ -141,6 +146,7 @@ export function InventoryRegisterPage() {
   const [reviewed, setReviewed] = useState("");
   const [error, setError] = useState<InventoryErrorCode | "pendingStorage">();
   const [field, setField] = useState("");
+  const [component, setComponent] = useState<InventoryTraditionalComponent>();
   const [validationAttempt, setValidationAttempt] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const reviewKey = JSON.stringify(form);
@@ -175,6 +181,7 @@ export function InventoryRegisterPage() {
     if (!api || busy || blocked || (!pending && reviewed !== reviewKey)) return;
     setError(undefined);
     setField("");
+    setComponent(undefined);
     let request = pending?.request;
     if (!request) {
       try {
@@ -187,6 +194,9 @@ export function InventoryRegisterPage() {
         setError("invalid_inventory_input");
         setField(
           caught instanceof InventoryInputError ? caught.field : "record",
+        );
+        setComponent(
+          caught instanceof InventoryInputError ? caught.component : undefined,
         );
         setValidationAttempt((attempt) => attempt + 1);
         return;
@@ -217,6 +227,7 @@ export function InventoryRegisterPage() {
       } else {
         setError(result.error);
         setField(result.field ?? "");
+        setComponent(result.component);
         if (result.error === "invalid_inventory_input")
           setValidationAttempt((attempt) => attempt + 1);
         const definite = [
@@ -336,6 +347,7 @@ export function InventoryRegisterPage() {
                     name={name}
                     value={form.measurements[name]}
                     error={field === name || field === "measurements"}
+                    component={field === name ? component : undefined}
                     onChange={(value) =>
                       setForm({
                         ...form,
@@ -404,9 +416,9 @@ export function InventoryRegisterPage() {
                 {t(`inventory.errors.${error}`)}{" "}
                 {field &&
                   t("inventory.checkField", {
-                    field: t(`inventory.fields.${field}`, {
+                    field: `${t(`inventory.fields.${field}`, {
                       defaultValue: t("inventory.record"),
-                    }),
+                    })}${component ? ` (${t(`jewelryPreview.units.${component}`)})` : ""}`,
                   })}
               </p>
             )}

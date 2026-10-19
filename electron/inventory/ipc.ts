@@ -5,6 +5,8 @@ import {
   inventoryData,
   inventoryFields,
   InventoryInputError,
+  inventoryMeasurementNames,
+  inventoryTraditionalComponents,
 } from "../../src/core/gold/inventoryRegistration.js";
 import type {
   InventoryListRequest,
@@ -42,7 +44,17 @@ export async function inventoryApiResult<T>(
       ].includes(error.field)
         ? error.field
         : "record";
-      return { ok: false, error: "invalid_inventory_input", field };
+      const component =
+        inventoryMeasurementNames.some((name) => name === field) &&
+        inventoryTraditionalComponents.some((name) => name === error.component)
+          ? error.component
+          : undefined;
+      return {
+        ok: false,
+        error: "invalid_inventory_input",
+        field,
+        ...(component === undefined ? {} : { component }),
+      };
     }
     return { ok: false, error: "inventory_storage_unavailable" };
   }

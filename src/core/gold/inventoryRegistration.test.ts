@@ -33,6 +33,67 @@ const traditional = (
   components: { kyattha, pae, yway },
 });
 describe("inventory registration exact evidence", () => {
+  it.each([
+    ["gross", "kyattha", "1.5"],
+    ["stone", "pae", "-1"],
+    ["netGold", "yway", "11.05"],
+    ["netGold", "kyattha", ""],
+    ["netGold", "pae", ""],
+    ["netGold", "yway", ""],
+  ] as const)(
+    "identifies the invalid %s %s component without changing its reading",
+    (field, component, value) => {
+      const source = {
+        unit: "traditional" as const,
+        components: { kyattha: "0", pae: "0", yway: "1", [component]: value },
+      };
+      const draft = fixtureInventoryDraft({
+        measurements: {
+          gross: null,
+          stone: null,
+          netGold: null,
+          [field]: source,
+        },
+      });
+      const original = structuredClone(draft);
+      expect(() => normalizeInventoryDraft(draft)).toThrowError(
+        expect.objectContaining({
+          message: "invalid_inventory_input",
+          field,
+          component,
+        }),
+      );
+      expect(draft).toEqual(original);
+    },
+  );
+  it("reports the first invalid traditional component and retains measurement-level relationship errors", () => {
+    const bad = fixtureInventoryDraft({
+      measurements: {
+        gross: null,
+        stone: null,
+        netGold: traditional("11.05", "1.5", "1.5"),
+      },
+    });
+    expect(() => normalizeInventoryDraft(bad)).toThrowError(
+      expect.objectContaining({ field: "netGold", component: "kyattha" }),
+    );
+    for (const [gross, stone, netGold, field] of [
+      ["0", null, null, "gross"],
+      ["5", "2", "4", "measurements"],
+    ] as const) {
+      expect(() =>
+        normalizeInventoryDraft(
+          fixtureInventoryDraft({
+            measurements: {
+              gross: gram(gross),
+              stone: stone === null ? null : gram(stone),
+              netGold: netGold === null ? null : gram(netGold),
+            },
+          }),
+        ),
+      ).toThrowError(expect.objectContaining({ field, component: undefined }));
+    }
+  });
   it.each(["EXISTING_STOCK", "NEW_INTAKE"] as const)(
     "preserves %s without implying purchase, delivery or payment",
     (source) => {
