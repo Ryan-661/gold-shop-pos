@@ -61,6 +61,21 @@ const GoldRatesPage = lazy(() =>
     default: module.GoldRatesPage,
   })),
 );
+const InventoryListPage = lazy(() =>
+  import("./InventoryListPage").then((module) => ({
+    default: module.InventoryListPage,
+  })),
+);
+const InventoryRegisterPage = lazy(() =>
+  import("./InventoryRegisterPage").then((module) => ({
+    default: module.InventoryRegisterPage,
+  })),
+);
+const InventoryDetailPage = lazy(() =>
+  import("./InventoryDetailPage").then((module) => ({
+    default: module.InventoryDetailPage,
+  })),
+);
 
 function RouteLoading() {
   const { t } = useTranslation();
@@ -111,10 +126,8 @@ function AppLayout() {
         <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route
-              path="/inventory/:id"
-              element={<RecordDetailPage kind="inventory" />}
-            />
+            <Route path="/inventory/:id" element={<InventoryDetailPage />} />
+            <Route path="/inventory/new" element={<InventoryRegisterPage />} />
             <Route
               path="/customers/:id"
               element={<RecordDetailPage kind="customers" />}
@@ -138,8 +151,9 @@ function AppLayout() {
                     <GoldRatesPage />
                   ) : route.labelKey === "pawn" ? (
                     <PawnOverviewPage />
-                  ) : route.labelKey === "inventory" ||
-                    route.labelKey === "customers" ||
+                  ) : route.labelKey === "inventory" ? (
+                    <InventoryListPage />
+                  ) : route.labelKey === "customers" ||
                     route.labelKey === "suppliers" ? (
                     <RecordListPage kind={route.labelKey as RecordListKind} />
                   ) : (

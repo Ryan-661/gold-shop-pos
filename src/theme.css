@@ -643,3 +643,133 @@ body {
   outline: 3px solid #4058d9;
   outline-offset: 3px;
 }
+
+.inventory-page {
+  max-width: 76rem;
+  overflow-wrap: anywhere;
+}
+.inventory-form,
+.inventory-draft,
+.inventory-measurement {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.inventory-draft,
+.inventory-measurement {
+  border: 1px solid #ded4be;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+.inventory-form input,
+.inventory-form select,
+.inventory-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  font: inherit;
+}
+.inventory-page :focus-visible {
+  outline: 3px solid #4058d9;
+  outline-offset: 3px;
+}
+.inventory-form .inventory-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  line-height: 1.9;
+}
+.inventory-check input {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: 0 0 auto;
+  margin-top: 0.35rem;
+}
+.inventory-components {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.inventory-components label {
+  display: block;
+  margin-bottom: 0.45rem;
+}
+.inventory-measurements {
+  display: grid;
+  gap: 1rem;
+}
+.inventory-form p {
+  margin: 0.25rem 0 0.75rem;
+  line-height: 1.9;
+}
+.inventory-missing {
+  color: var(--ion-text-color);
+  border-left: 3px solid #a66b00;
+  padding-left: 0.75rem;
+}
+.inventory-primary-link {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+}
+.inventory-search {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+.inventory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.inventory-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.inventory-list li {
+  border: 1px solid #ded4be;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  min-width: 0;
+}
+.inventory-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  line-height: 1.9;
+}
+.inventory-facts dt {
+  font-weight: 600;
+}
+.inventory-facts dd {
+  margin: 0 0 1rem;
+  min-width: 0;
+}
+.inventory-fact-pair {
+  display: contents;
+}
+.inventory-exact,
+.inventory-original {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.inventory-page details {
+  margin: 0.8rem 0;
+}
+.inventory-page summary {
+  cursor: pointer;
+  line-height: 1.9;
+}
+.inventory-page button {
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  font: inherit;
+  white-space: normal;
+}
+@media (min-width: 650px) {
+  .inventory-facts {
+    grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);
+    column-gap: 1.5rem;
+  }
+}

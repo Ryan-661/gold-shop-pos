@@ -23,7 +23,8 @@
     "shared-service:smoke": "tsc -p tsconfig.shared-service-smoke.json && node scripts/shared-service-smoke.mjs",
     "build:electron": "tsc -p tsconfig.electron.json && node scripts/build-desktop.mjs",
     "rates:setup": "npm run build:electron && node scripts/rate-owner-setup.mjs",
-    "rates:smoke": "npm run desktop:build && node scripts/rates-smoke.mjs"
+    "rates:smoke": "npm run desktop:build && node scripts/rates-smoke.mjs",
+    "inventory:smoke": "npm run desktop:build && node scripts/inventory-smoke.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-myanmar": "^5.2.8",

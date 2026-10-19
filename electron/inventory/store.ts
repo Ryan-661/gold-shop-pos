@@ -76,6 +76,13 @@ export function captureInventoryRequest(
     draft: captureInventoryDraft(data.draft),
   });
 }
+function storedRecord(value: unknown, fields: readonly string[]) {
+  try {
+    return inventoryFields(inventoryData(json(value)), fields);
+  } catch {
+    throw new InventoryError("inventory_storage_unavailable");
+  }
+}
 export class InventoryStore {
   readonly #connection: SqliteConnection;
   readonly #owner: LocalOwnerAuthority;
@@ -112,7 +119,7 @@ export class InventoryStore {
       [itemId],
     );
     if (!history) throw new InventoryError("inventory_storage_unavailable");
-    const data = inventoryFields(inventoryData(json(history.evidence)), [
+    const data = storedRecord(history.evidence, [
       "operation",
       "itemId",
       "retryId",
@@ -188,19 +195,21 @@ export class InventoryStore {
           if (saved) {
             if (saved.actor_id !== actor.staffId || saved.payload !== payload)
               throw new InventoryError("inventory_conflict");
-            const detail = this.#detail(tx, id(saved.item_id));
+            let detail: InventoryDetail;
+            try {
+              detail = this.#detail(tx, id(saved.item_id));
+            } catch {
+              throw new InventoryError("inventory_storage_unavailable");
+            }
             const item = detail.item;
-            const outcome = inventoryFields(
-              inventoryData(json(saved.outcome)),
-              [
-                "scope",
-                "itemId",
-                "lookupCode",
-                "retryId",
-                "registeredAtUtc",
-                "replayed",
-              ],
-            );
+            const outcome = storedRecord(saved.outcome, [
+              "scope",
+              "itemId",
+              "lookupCode",
+              "retryId",
+              "registeredAtUtc",
+              "replayed",
+            ]);
             if (
               outcome.scope !== "committed_inventory_registration" ||
               outcome.itemId !== item.id ||

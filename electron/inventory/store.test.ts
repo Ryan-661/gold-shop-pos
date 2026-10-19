@@ -321,4 +321,22 @@ describe("owner-authorized immutable inventory persistence", () => {
     }
     expect(db.get("SELECT count(*) AS n FROM rate_publications")!.n).toBe(0n);
   });
+  it("treats malformed stored retry evidence as uncertainty, never a correctable input failure", async () => {
+    const input = request();
+    await inventory.register(input, passphrase);
+    advance();
+    db.transaction((tx) => {
+      tx.executeScript(
+        "DROP TRIGGER inventory_registration_retries_immutable_update",
+      );
+      tx.run(
+        "UPDATE inventory_registration_retries SET outcome='{}' WHERE id=?",
+        [input.retryId],
+      );
+    });
+    await expect(inventory.register(input, passphrase)).rejects.toThrow(
+      "inventory_storage_unavailable",
+    );
+    expect(counts()).toEqual([1n, 1n, 1n]);
+  });
 });

@@ -18,6 +18,7 @@ await build({
         "sqlite-recovery-smoke": "electron/sqlite-recovery-smoke.ts",
         "rate-owner-setup": "electron/rate-owner-setup.ts",
         "rates-smoke": "electron/rates-smoke.ts",
+        "inventory-smoke": "electron/inventory-smoke.ts",
       },
       external: ["electron"],
       output: {
