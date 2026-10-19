@@ -137,7 +137,7 @@ export class JewelrySaleStore {
         item,
         rate,
         pricing,
-        checkout: calculateSaleCheckout(item, rate, pricing),
+        checkout: calculateSaleCheckout(item, rate, pricing, atUtc),
         atUtc,
       });
     });
@@ -251,7 +251,12 @@ export class JewelrySaleStore {
     if (
       !sameContent(rate.current, command.review.rate.current) ||
       !sameContent(
-        calculateSaleCheckout(item, rate, command.review.pricing),
+        calculateSaleCheckout(
+          item,
+          rate,
+          command.review.pricing,
+          command.review.atUtc,
+        ),
         command.review.checkout,
       )
     )

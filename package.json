@@ -24,7 +24,9 @@
     "build:electron": "tsc -p tsconfig.electron.json && node scripts/build-desktop.mjs",
     "rates:setup": "npm run build:electron && node scripts/rate-owner-setup.mjs",
     "rates:smoke": "npm run desktop:build && node scripts/rates-smoke.mjs",
-    "inventory:smoke": "npm run desktop:build && node scripts/inventory-smoke.mjs"
+    "inventory:smoke": "npm run desktop:build && node scripts/inventory-smoke.mjs",
+    "sales:smoke": "npm run desktop:build && node scripts/sales-smoke.mjs",
+    "sales:lab": "npm run desktop:build && node scripts/desktop-run.mjs --sales-lab"
   },
   "dependencies": {
     "@fontsource/noto-sans-myanmar": "^5.2.8",

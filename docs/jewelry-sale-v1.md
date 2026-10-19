@@ -1,0 +1,42 @@
+# Jewelry Sale v1 — isolated development capability
+
+Status: **implemented for isolated development/tests; technical review pending**. One registered shop-owned piece → exact reviewed checkout → full payment → owner-authorized atomic save → available-stock removal → saved voucher/history → reopen. Live financial posting remains disabled. [Confirmed rules](shop-rules.md#jewelry-sale-v1--confirmed-bounded-rules) are separate from the engineering decisions below. No real enrolled profile or customer data is used for validation.
+
+## Isolated use
+
+Normal `desktop:dev` / `desktop:start` profiles have disabled sale APIs. Unpackaged `--sales-lab` selects the separate fixed `gold-shop-pos-sales-lab-v1` profile; it cannot enable sales in an ordinary profile. Use synthetic data only:
+
+```text
+npm run rates:setup -- --sales-lab
+npm run sales:lab
+```
+
+Enrollment uses the existing supervised local-owner implementation, once per isolated profile, with no reset/transfer or second account inside that profile. Optionally use `npm run desktop:dev -- --sales-lab` after closing other development servers; passphrase/production-write boundaries remain the same. Register synthetic stock and publish/confirm an independent selling rate in this lab. Open Jewelry checkout from Sales Preview or an available Inventory detail. The standalone unsaved Preview remains available.
+
+Choose a piece with known net gold/purity; choose separate known making/profit or a combined allowance with null internal split. Enter customer name/address, optional phone, optional explicit charges/discount/negotiated whole-MMK final, then calculate/review the current quote. Review all Cash/MMQR/Bank allocations, tender/change and electronic-arrival attestation. No number exists until owner-authorized finalization succeeds. Price/input/rate changes require fresh review/payment reconciliation. There is no earlier-rate override.
+
+Saved history is private: enter the passphrase for each history/detail/print request. Customer voucher projection omits internal split/cost/supplier details. A5 printing uses the standard OS dialog (including Save as PDF when installed/supported). Print after saving; cancellation/failure leaves the saved sale, stock, payment and number unchanged. Physical printer behavior and new Burmese wording/keyboard/IME require separate acceptance.
+
+## Exact evidence and pricing
+
+Version `JEWELRY-CHECKOUT-V1` scopes nearest-100 MMK, ties upward, to checkout only. Original manual readings and normalized exact grams/captured standard remain in immutable intake snapshots. Physical grams convert exactly through that captured standard; a conflicting rate standard or purity definition rejects. Physical Yway and allowance stay distinct. Separate mode reuses the existing pricing engine; combined mode computes the same formula without fabricated making/profit. Combined input is a nonnegative exact decimal string (Myanmar/Western digits, existing decimal syntax), bounded to 64 characters as an engineering resource limit, with no invented rounding grid. Separate equivalents retain their approved manual steps.
+
+Preserve exact gold amount, explicit charges, discount, exact subtotal, default rounded amount/difference, final payable and negotiated adjustment independently. No binary floating point or settlement rounding enters Preview/conversions. Payment allocations/tender use nonnegative exact decimal strings with the same technical text bound; this selects no new cash increment or general money precision policy. Applied allocations must sum exactly to the whole-MMK final payable. Unknown supplier/workshop information stays unknown. Full item/quote/publication/confirmation/calculation/payment/customer snapshots remain historical after rate updates.
+
+## Schema and retry engineering decisions
+
+Append migration 3, `isolated-jewelry-sale-v1`, to the existing catalog without changing migrations 1/2. Tables: `jewelry_sale_sequence`, `jewelry_sales`, `jewelry_sale_movements`, `jewelry_sale_payments`, `jewelry_sale_audit`, `jewelry_sale_retries`. Foreign keys, immutable update/delete triggers and unique item/sale/reference/counter/retry associations enforce one-piece completion. The private connection uses the existing synchronous `BEGIN IMMEDIATE` executor. All values are bound parameters. Existing owner/rates/inventory data survive upgrade unchanged.
+
+The initial single-branch profile owns the sales sequence; migration initialization establishes the reviewed empty sequence at 1. Decimal TEXT counters are bounded to 30 digits; format with the accepted bigint formatter. V1 permits at most 100,000 saved lab sales (engineering safety bound, no unlimited-capacity promise). Before new allocation or history/retry resolution, verify counter/history continuity and presence of all saved record groups. Missing sequence state is an error, never reconstructed/restarted. This implementation issues contiguous atomic counters; that is not a business promise of gaplessness or a policy for reservations/failed attempts. Pawn counters/issuance are not implemented or consumed. Future branches, reservations, void/reversal authority and operational restore/handover remain outside scope.
+
+Before the first await, validate/copy the complete command and source/quote/review/payment evidence. Fresh existing owner authentication precedes transaction-scoped retry lookup, item/current quote/day checks and final exact validation. Commit sequence advancement, immutable sale, stock movement/sold association, encrypted payment evidence, audit and durable retry association together. Final owner/date/current-reference checks run before return/commit. No asynchronous SQLite callbacks or printer work occur inside this boundary.
+
+Retry IDs are UUIDs bound to SHA-256 of canonical captured complete command JSON, with the encrypted saved command preserved in the sale snapshot. Identical committed replay reauthenticates and returns its original validated result without current-rate recalculation, stock effects or new numbers. Changed payloads conflict. The renderer durably saves a DPAPI-encrypted command envelope before submission, retains it and its editing lock through uncertain outcomes/restart and denied retries, and clears it only on recovered success or an initial definite denial. Unavailable/corrupt pending storage blocks submission. No passphrase is persisted. There is no pruning/reset/recovery API.
+
+Saved sale/payment blobs are also encrypted using the Windows safeStorage API in pinned Electron 44.7.0. Synchronous DPAPI is deliberately used for small bounded blobs within this synchronous transaction; unavailability fails closed. [Pinned API/security limits](https://github.com/electron/electron/blob/v44.7.0/docs/api/safe-storage.md). UTF-8 command plaintext is bounded to 64 KiB, encrypted sale evidence to 128 KiB, customer name/address/phone to 160/300/80 characters; no generic imports. History reads page at 50, require fresh owner proof and perform search on authenticated decrypted page contents. Pagination continues through later pages; no claim of a full indexed customer-search engine. These scoped serialization, constraints, bounds, manual provenance and privacy protections reconcile the sale schema gate only. They do not settle broad retention, reporting, external-import or future business schemas.
+
+## Operational limits and acceptance
+
+Trusted Windows account/file control remains assumed. Local time is checked for backward movement and Myanmar rate-day validity but has no independently trusted clock/recovery source. A midnight/rate change before final guards aborts; this does not freeze time between the final check and physical commit. Same-user malware can access DPAPI; key portability/recovery is not implemented. Missing history or an older backup cannot establish nonexecution or permit counter reset. Operational backup encryption/key recovery, restore/number/retry completeness, workstation replacement, power loss, physical printer and personal keyboard/IME/native-speaker checks remain blockers to real-shop use.
+
+No buyback/exchange, pawn, deposit/credit, returns/refunds/voids, old-rate exception, workshop settlement, multi-branch/writer, sync, live deployment switch, generic business settings or production permission matrix is added. [Fresh validation report](validation/jewelry-sale-v1.md) distinguishes executed checks from remaining acceptance. Prior PR evidence and other CONFIRMED/OPEN/PROVISIONAL rules are preserved.

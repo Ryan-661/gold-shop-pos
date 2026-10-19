@@ -17,7 +17,7 @@ import {
   manualWeightInputPolicy,
   normalizeWeightDigits,
 } from "./manualWeightInput";
-import { definition, sameContent } from "./shopRateEvidence";
+import { definition, instant, sameContent } from "./shopRateEvidence";
 import { resolveCurrentShopRate } from "./shopRateCurrent";
 import type { RateEntry } from "../../services/goldRateManagement";
 import { convertWeightValue } from "./weightConversion";
@@ -251,8 +251,10 @@ export function calculateSaleCheckout(
   itemInput: InventoryRegistration,
   rateInput: RateEntry,
   pricingInput: SalePricingInput,
+  capturedAtUtc: string,
 ): SaleCheckout {
   try {
+    instant(capturedAtUtc);
     const item = captureInventoryRegistration(
       saleData(itemInput) as InventoryRegistration,
     );
@@ -314,7 +316,7 @@ export function calculateSaleCheckout(
             rateMatrix: createPurityPurposeRateMatrix([
               capturePurposeRateSnapshot(
                 quote as PurposeGoldRate<"SHOP_SELL">,
-                quote.createdAtUtc,
+                capturedAtUtc,
               ),
             ]),
           }).goldBasedPriceMmk;
@@ -381,7 +383,7 @@ export function captureSaleReview(value: unknown): SaleReview {
     d.atUtc as string,
   );
   const pricing = captureSalePricing(d.pricing),
-    checkout = calculateSaleCheckout(item, rate, pricing);
+    checkout = calculateSaleCheckout(item, rate, pricing, d.atUtc as string);
   if (!sameContent(checkout, d.checkout)) return saleFail();
   return freezeInventory({
     item,

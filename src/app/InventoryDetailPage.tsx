@@ -50,6 +50,16 @@ export function InventoryDetailPage() {
             <p data-inventory-registered>{t("inventory.registered")}</p>
             <p>{t("inventory.boundary")}</p>
             <InventoryKnownFields item={detail.item} />
+            {detail.sale ? (
+              <p>
+                {t("checkout.sold")} {detail.sale.reference} —{" "}
+                {detail.sale.atUtc}
+              </p>
+            ) : (
+              <Link to={`/checkout?item=${detail.item.id}`}>
+                {t("checkout.open")}
+              </Link>
+            )}
             <h2>{t("inventory.history")}</h2>
             <ol className="inventory-history">
               {detail.history.map((event) => (

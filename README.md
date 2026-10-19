@@ -8,6 +8,8 @@ Foundation preview for a bilingual Myanmar gold shop POS and pawn system. **It i
 
 ## Files
 
+[Jewelry Sale v1](docs/jewelry-sale-v1.md) adds an isolated synthetic sales lab (review pending), including one-piece checkout, owner-authorized atomic save, saved receipt numbering/history and A5 printing. Ordinary profiles retain disabled financial posting. Use `npm run rates:setup -- --sales-lab` once, then `npm run sales:lab`; never test on the real enrolled profile. [Validation and limitations](docs/validation/jewelry-sale-v1.md). Existing Preview remains an unsaved calculator.
+
 | File                     | Purpose                                                         |
 | ------------------------ | --------------------------------------------------------------- |
 | `AGENTS.md`              | Standing instructions for coding agents                         |

@@ -1,5 +1,7 @@
 # Document references — confirmed rules and disconnected formatter
 
+Current scoped implementation: [Jewelry Sale v1](jewelry-sale-v1.md) adds sales-only atomic allocation/retry evidence in an isolated synthetic lab, pending review. Normal profiles retain disabled financial posting. Pawn issuance and operational recovery remain unavailable. Earlier formatter/contract acceptance below is historical and does not certify this new allocator, finalization or deployment. Current absence claims below apply to the historical baseline, superseded only for this isolated sale capability.
+
 [Shop rules](shop-rules.md#document-references--confirmed-direction) are authoritative. This records owner decisions and a disconnected pure formatter, not a numbering allocator, migration or printing implementation. Financial writes remain disabled.
 
 The focused [allocation and retry contract](document-reference-allocation.md) is an **ENGINEERING PROPOSAL, documentation review accepted at `3d032a0`; NOT IMPLEMENTED**. It covers future atomic finalization/number/retry evidence, printing after commit and incomplete-history safeguards; it changes no confirmed shop rule or business-schema prerequisite.

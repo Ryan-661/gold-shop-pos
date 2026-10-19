@@ -14,6 +14,24 @@ import {
 import { saleVoucherHtml, saleVoucherRows } from "./saleVoucher";
 
 describe("exact one-piece jewelry checkout", () => {
+  it("retains an arbitrary whole-MMK negotiated final without rerounding and rejects invalid finals", () => {
+    const review = fixtureSaleReview(
+      { ...salePricing, negotiated: "996051" },
+      "8500000",
+    );
+    expect(review.checkout).toMatchObject({
+      defaultRounded: exactDecimal("996100"),
+      roundingDifference: exactDecimal("6.25"),
+      negotiatedAdjustment: exactDecimal("-49"),
+      payable: exactDecimal("996051"),
+    });
+    for (const pricing of [
+      { ...salePricing, negotiated: "-1" },
+      { ...salePricing, negotiated: "1.5" },
+      { ...salePricing, discount: "1000000" },
+    ])
+      expect(() => fixtureSaleReview(pricing)).toThrow();
+  });
   it("preserves exact fractional payment allocations without rounding them", () => {
     expect(
       validateSalePayment(
@@ -123,7 +141,7 @@ describe("exact one-piece jewelry checkout", () => {
     };
     // Rebuild the registered evidence instead of forging a conversion.
     const item = createItem(grams, r.item);
-    const result = calculateSaleCheckout(item, r.rate, r.pricing);
+    const result = calculateSaleCheckout(item, r.rate, r.pricing, r.atUtc);
     expect(result.physicalYway).toEqual(exactRational("7183360", "653173"));
     expect(result.goldMmk).toEqual(exactRational("612253250000", "653173"));
   });
@@ -171,7 +189,9 @@ describe("exact one-piece jewelry checkout", () => {
                 },
               }
             : r.rate;
-      expect(() => calculateSaleCheckout(item, rate, r.pricing)).toThrow();
+      expect(() =>
+        calculateSaleCheckout(item, rate, r.pricing, r.atUtc),
+      ).toThrow();
     },
   );
   it("checks cash change and mixed received electronic allocations exactly", () => {

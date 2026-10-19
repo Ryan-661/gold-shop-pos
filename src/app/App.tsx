@@ -77,6 +77,16 @@ const InventoryDetailPage = lazy(() =>
   })),
 );
 
+const JewelryCheckoutPage = lazy(() =>
+  import("./JewelryCheckoutPage").then((module) => ({
+    default: module.JewelryCheckoutPage,
+  })),
+);
+const JewelrySaleHistoryPage = lazy(() =>
+  import("./JewelrySaleHistoryPage").then((module) => ({
+    default: module.JewelrySaleHistoryPage,
+  })),
+);
 function RouteLoading() {
   const { t } = useTranslation();
   return (
@@ -125,6 +135,12 @@ function AppLayout() {
       <main id="main-content" className="main-content">
         <Suspense fallback={<RouteLoading />}>
           <Routes>
+            <Route path="/checkout" element={<JewelryCheckoutPage />} />
+            <Route path="/sale-history" element={<JewelrySaleHistoryPage />} />
+            <Route
+              path="/sale-history/:id"
+              element={<JewelrySaleHistoryPage />}
+            />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/inventory/:id" element={<InventoryDetailPage />} />
             <Route path="/inventory/new" element={<InventoryRegisterPage />} />

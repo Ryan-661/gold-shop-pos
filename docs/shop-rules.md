@@ -21,6 +21,21 @@ These are confirmed rules; [Inventory v1](inventory-v1.md) implements only regis
 
 ---
 
+## Jewelry Sale v1 — CONFIRMED bounded rules
+
+The owner approved the following rules for one registered shop-owned jewelry piece per finalized receipt. Implementation is limited to isolated development/test profiles; this does not authorize live financial posting. [Capability and engineering decisions](jewelry-sale-v1.md).
+
+- Require known net-gold weight, known purity and the applicable explicitly daily-confirmed SHOP_SELL quote for that purity. Gross never substitutes for net. Only the existing enrolled owner finalizes using the existing passphrase boundary. Customer name and address/village are required; phone is optional; no anonymous or partially paid sale.
+- Explicitly select either separate known workshop-making/profit Yway equivalents (existing 0.01/0.1 manual steps), or combined retail **အလျော့တွက်** with the internal split unknown. Keep unknown amounts null and actually known item evidence separate. Never infer missing components, manufacture zeros, or add combined allowance and its components twice. This does not approve workshop agreement/payment timing or markup authority beyond the explicitly reviewed sale.
+- Gold-based MMK = independent item-purity SHOP_SELL MMK/Kyattha × (physical net Yway + combined retail allowance Yway) ÷ the captured Yway/Kyattha. Separate mode uses making + profit as that allowance. Physical inventory excludes all pricing equivalents; conversions remain exact.
+- Optional stone charge and explicitly applicable labor/extra charge, minus discount, produce the exact subtotal. Never automatically charge making twice. Round the subtotal once to nearest 100 MMK, exact halfway ties upward: 996,093.75 → 996,100; 996,050 → 996,100. Alternatively the owner may enter any nonnegative whole-MMK negotiated final amount, without rounding it again. Preserve exact components/subtotal, default rounding difference and negotiated adjustment separately; do not apply discount/negotiation twice. This rounding rule applies only to jewelry checkout, not Preview, buying, pawn or workshop settlement.
+- Full payment may combine Cash, MMQR and Bank Transfer. Cash tender may exceed its cash allocation; preserve tender, allocation and change separately. Electronic allocations must equal the amounts applied to this sale, and require explicit owner attestation that funds arrived. KBZPay/Wave descriptions are not provider integration or independent verification. Total applied allocations must equal payable exactly. No card, electronic overpayment/refund, deposit or credit workflow.
+- At finalization, current owner/device/branch authority, item availability, source evidence, current quote/revision/day, exact totals and full payment must pass in the final transaction. Changed/expired rates require refreshed review and payment reconciliation; no silent rebase or earlier-rate override. Committed retries recover original historical outcomes under fresh authorization, not today's pricing.
+- Save the immutable completed sale/customer/calculation/rate/payment snapshots, sold association/movement, audit, permanent official receipt association/counter advancement and payload-bound retry together. Intake evidence stays unchanged. Sold items leave available stock/totals but remain in history. Drafts have no official number. Existing SALE format/branch sequence rules apply; pawn issuance is excluded.
+- Customer vouchers show combined retail အလျော့တွက်, never the internal split, historical workshop cost or supplier notes. Print the immutable saved snapshot only after commit; cancellation/failure cannot undo the sale, allocate again or repeat stock/payment effects. Sensitive sale history/payment/customer reads and printing require trusted owner authorization.
+
+Buybacks, exchanges, returns/refunds, void/reversal authority, other stock transitions, synchronization, multiple writers/branches, historical import, operational key/clock/backup/restore/power-loss/number recovery and remaining privacy decisions are **OPEN or unavailable**. Unconfirmed workshop workflow proposals remain unconfirmed. Technical schema/resource/retry choices are engineering decisions, not new shop rules. No gapless-number or unlimited-capacity guarantee follows.
+
 # 1. General Design Principle
 
 The POS must be configuration-driven.
@@ -786,7 +801,7 @@ The owner-confirmed grades, fractions and mathematical displays are recorded in 
 
 # 26. Sale Formula
 
-Status: CONFIRMED GOLD-BASED COMPONENT; FINAL CHECKOUT RULES OPEN
+Status: CONFIRMED GOLD-BASED COMPONENT; BOUNDED JEWELRY CHECKOUT RULES CONFIRMED ABOVE; OTHER WORKFLOWS OPEN
 
 Physical/net gold excludes stones and non-gold materials. Workshop making
 and shop profit may add item-specific Yway-equivalent pricing weights;
@@ -805,10 +820,7 @@ Use the independently entered SHOP_SELL rate for the item's purity.
 Workshop/profit equivalents vary by item/design; they are not flat global
 rates. The 11 + 3 + 1 = 15 Yway example below keeps physical stock at 11 Yway.
 
-**OPEN:** stone/other charges, any additional fees, discounts, rounding,
-approval limits, final checkout/payment rules and complete worked totals.
-Detailed measurement and deduction procedures also remain OPEN. Do not
-count a making equivalent a second time as an additional making fee.
+The [bounded Jewelry Sale v1 rules](#jewelry-sale-v1--confirmed-bounded-rules) now confirm its explicit charges, discount, rounding/negotiated amount, owner finalization and full-payment handling. Other workflows, wider approval limits and detailed measurement/deduction procedures remain **OPEN**. Do not count a making equivalent a second time as an additional making fee. Earlier blanket checkout-OPEN wording is superseded only for that bounded scope.
 
 **SUPERSEDED:** the earlier statement that the entire sale formula was OPEN
 and the generic "gold value + making + stone + other charges − discount"

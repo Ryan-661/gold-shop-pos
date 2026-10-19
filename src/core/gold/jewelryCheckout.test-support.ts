@@ -70,7 +70,7 @@ export function fixtureSaleReview(
     item,
     rate,
     pricing,
-    checkout: calculateSaleCheckout(item, rate, pricing),
+    checkout: calculateSaleCheckout(item, rate, pricing, fixtureTime),
     atUtc: fixtureTime,
   };
 }
