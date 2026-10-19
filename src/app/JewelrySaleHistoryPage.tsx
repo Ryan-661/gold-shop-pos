@@ -1,0 +1,186 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { PageFrame } from "./PageFrame";
+import { saleVoucherRows } from "../core/gold/saleVoucher";
+import type {
+  SavedJewelrySale,
+  SaleHistoryPage,
+} from "../services/jewelrySale";
+
+export function SavedSaleVoucher({
+  sale,
+}: {
+  readonly sale: SavedJewelrySale;
+}) {
+  const { t, i18n } = useTranslation(),
+    [secret, setSecret] = useState(""),
+    [status, setStatus] = useState(""),
+    [busy, setBusy] = useState(false);
+  const language = i18n.resolvedLanguage === "my" ? "my" : "en";
+  async function print() {
+    if (!window.jewelrySales || busy) return;
+    setBusy(true);
+    const passphrase = secret;
+    setSecret("");
+    try {
+      const result = await window.jewelrySales.print(
+        { id: sale.id, language },
+        passphrase,
+      );
+      setStatus(
+        result.ok
+          ? result.value.printed
+            ? "printed"
+            : "printFailed"
+          : result.error,
+      );
+    } catch {
+      setStatus("sale_print_failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <article className="sale-voucher" data-sale-voucher>
+        <h2>{sale.reference}</h2>
+        <p>{t("checkout.warning")}</p>
+        <dl className="inventory-facts">
+          {saleVoucherRows(sale, language).map(([label, value], index) => (
+            <div key={index}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </article>
+      <label htmlFor="sale-print-passphrase">{t("rates.passphrase")}</label>
+      <input
+        id="sale-print-passphrase"
+        type="password"
+        value={secret}
+        autoComplete="off"
+        maxLength={1024}
+        disabled={busy}
+        onChange={(e) => setSecret(e.currentTarget.value)}
+      />
+      <button
+        id="sale-print"
+        type="button"
+        disabled={busy || !secret}
+        onClick={() => void print()}
+      >
+        {t("checkout.print")}
+      </button>
+      {status && <p role="status">{t(`checkout.${status}`)}</p>}
+    </>
+  );
+}
+export function JewelrySaleHistoryPage() {
+  const { t } = useTranslation(),
+    { id } = useParams(),
+    api = window.jewelrySales;
+  const [secret, setSecret] = useState(""),
+    [search, setSearch] = useState(""),
+    [page, setPage] = useState<SaleHistoryPage>(),
+    [sale, setSale] = useState<SavedJewelrySale>(),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function load(detailId?: string, after: string | null = null) {
+    if (!api || busy) return;
+    setBusy(true);
+    setError("");
+    setSale(undefined);
+    setPage(undefined);
+    const passphrase = secret;
+    setSecret("");
+    try {
+      if (detailId) {
+        const result = await api.detail(detailId, passphrase);
+        if (result.ok) setSale(result.value);
+        else setError(result.error);
+      } else {
+        const result = await api.history({ search, after }, passphrase);
+        if (result.ok) setPage(result.value);
+        else setError(result.error);
+      }
+    } catch {
+      setError("sale_storage_unavailable");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <PageFrame title={t("checkout.history")}>
+      <div className="page-container inventory-page checkout-page">
+        <h1>{t("checkout.history")}</h1>
+        <Link to="/checkout">{t("checkout.open")}</Link>
+        <p>{t("checkout.locked")}</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void load(id);
+          }}
+        >
+          <label htmlFor="sale-search">{t("checkout.search")}</label>
+          <input
+            id="sale-search"
+            value={search}
+            maxLength={160}
+            onChange={(e) => setSearch(e.currentTarget.value)}
+          />
+          <label htmlFor="sale-history-passphrase">
+            {t("rates.passphrase")}
+          </label>
+          <input
+            id="sale-history-passphrase"
+            type="password"
+            autoComplete="off"
+            maxLength={1024}
+            value={secret}
+            disabled={busy}
+            onChange={(e) => setSecret(e.currentTarget.value)}
+          />
+          <button id="sale-history-load" disabled={busy || !secret}>
+            {t("checkout.load")}
+          </button>
+        </form>
+        {busy && <p role="status">{t("checkout.loading")}</p>}
+        {error && <p role="alert">{t(`checkout.${error}`)}</p>}
+        {page && (
+          <>
+            <ul>
+              {page.items.map((item) => (
+                <li key={item.id}>
+                  <span>
+                    {item.reference} — {item.command.customer.name} —{" "}
+                    {item.command.review.item.draft.title}
+                  </span>{" "}
+                  <button
+                    type="button"
+                    disabled={busy || !secret}
+                    onClick={() => void load(item.id)}
+                  >
+                    {t("checkout.detail")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!page.items.length && <p>{t("checkout.empty")}</p>}
+            {page.nextAfter && (
+              <button
+                type="button"
+                disabled={busy || !secret}
+                onClick={() => void load(undefined, page.nextAfter)}
+              >
+                {t("checkout.next")}
+              </button>
+            )}
+          </>
+        )}
+        {sale && <SavedSaleVoucher sale={sale} />}
+      </div>
+    </PageFrame>
+  );
+}

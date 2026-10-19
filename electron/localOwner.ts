@@ -30,7 +30,12 @@ function text(value: unknown): string {
   return value;
 }
 export type LocalOwnerOperation =
-  "publish_shop_rate" | "reconfirm_shop_rate" | "register_inventory";
+  | "publish_shop_rate"
+  | "reconfirm_shop_rate"
+  | "register_inventory"
+  | "finalize_jewelry_sale"
+  | "read_jewelry_sales"
+  | "print_jewelry_sale";
 type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
 
 /** One enrolled identity, throttle and short per-attempt proof for local owner actions.
@@ -113,13 +118,16 @@ export class LocalOwnerAuthority {
       actor: AuthenticatedContext,
       at: string,
     ) => Synchronous<T>,
-    final?: (value: T, at: string) => boolean,
+    final?: (value: T, at: string, tx: SqliteTransaction) => boolean,
   ): Promise<T> {
     if (
       ![
         "publish_shop_rate",
         "reconfirm_shop_rate",
         "register_inventory",
+        "finalize_jewelry_sale",
+        "read_jewelry_sales",
+        "print_jewelry_sale",
       ].includes(operation)
     )
       throw new AuthorizationDeniedError();
@@ -161,7 +169,7 @@ export class LocalOwnerAuthority {
           throw new AuthorizationDeniedError();
         const finished = this.now(this.identity(tx));
         this.#authorize(tx, before, session, finished);
-        if (!final || final(value, finished))
+        if (!final || final(value, finished, tx))
           tx.run(
             "UPDATE rate_identity SET clock_highwater=? WHERE singleton=1",
             [finished],

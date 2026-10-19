@@ -19,6 +19,7 @@ await build({
         "rate-owner-setup": "electron/rate-owner-setup.ts",
         "rates-smoke": "electron/rates-smoke.ts",
         "inventory-smoke": "electron/inventory-smoke.ts",
+        "sales-smoke": "electron/sales-smoke.ts",
       },
       external: ["electron"],
       output: {

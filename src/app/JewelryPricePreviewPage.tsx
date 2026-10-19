@@ -209,6 +209,13 @@ export function JewelryPricePreviewPage() {
       <div className="page-container jewelry-preview-page">
         <p className="eyebrow">{t("jewelryPreview.previewOnly")}</p>
         <h1>{t("jewelryPreview.title")}</h1>
+        {window.jewelrySales && (
+          <>
+            <Link to="/checkout">{t("checkout.open")}</Link>
+            {" · "}
+            <Link to="/sale-history">{t("checkout.history")}</Link>
+          </>
+        )}
         <p className="jewelry-preview-intro">
           {t(api ? "rates.previewIntro" : "jewelryPreview.intro")}
         </p>

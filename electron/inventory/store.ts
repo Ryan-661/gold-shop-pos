@@ -86,9 +86,13 @@ function storedRecord(value: unknown, fields: readonly string[]) {
 export class InventoryStore {
   readonly #connection: SqliteConnection;
   readonly #owner: LocalOwnerAuthority;
+  readonly #sales: boolean;
   constructor(connection: SqliteConnection, owner: LocalOwnerAuthority) {
     this.#connection = connection;
     this.#owner = owner;
+    this.#sales = !!connection.get(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='jewelry_sales'",
+    );
   }
   #item(row: SqliteRow): InventoryRegistration {
     try {
@@ -143,9 +147,30 @@ export class InventoryStore {
       data.source !== item.draft.source
     )
       throw new InventoryError("inventory_storage_unavailable");
+    const sold = this.#sales
+      ? tx.get(
+          "SELECT id,reference,at_utc FROM jewelry_sales WHERE item_id=?",
+          [itemId],
+        )
+      : undefined;
+    if (
+      sold &&
+      (typeof sold.id !== "string" ||
+        typeof sold.reference !== "string" ||
+        typeof sold.at_utc !== "string")
+    )
+      throw new InventoryError("inventory_storage_unavailable");
+    const sale = sold
+      ? {
+          saleId: sold.id as string,
+          reference: sold.reference as string,
+          atUtc: sold.at_utc as string,
+        }
+      : null;
     return freezeInventory({
       item,
       history: [data as unknown as InventoryRegistrationEvent],
+      ...(this.#sales ? { sale } : {}),
     });
   }
   detail(itemId: string): InventoryDetail {
@@ -163,7 +188,7 @@ export class InventoryStore {
     const after = request.after === null ? "" : id(request.after);
     return this.#connection.transaction((tx) => {
       const rows = tx.all(
-        "SELECT * FROM inventory_items WHERE branch_id=(SELECT branch_id FROM rate_identity WHERE singleton=1) AND id>? AND instr(lower(lookup_code || ' ' || title),lower(?))>0 ORDER BY id LIMIT ?",
+        `SELECT * FROM inventory_items WHERE branch_id=(SELECT branch_id FROM rate_identity WHERE singleton=1) AND id>? AND instr(lower(lookup_code || ' ' || title),lower(?))>0 ${this.#sales ? "AND NOT EXISTS(SELECT 1 FROM jewelry_sales s WHERE s.item_id=inventory_items.id) AND NOT EXISTS(SELECT 1 FROM jewelry_sale_movements m WHERE m.item_id=inventory_items.id)" : ""} ORDER BY id LIMIT ?`,
         [after, request.search as string, inventoryLimits.pageSize + 1],
       );
       const items = rows

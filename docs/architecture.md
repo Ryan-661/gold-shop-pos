@@ -1,5 +1,7 @@
 # Architecture and release plan
 
+[Jewelry Sale v1](jewelry-sale-v1.md) extends the existing exact-domain → narrow preload/IPC → main-process owner → synchronous SQLite boundary only in a separate synthetic Windows lab, pending review. Appended migration 3 stores immutable encrypted sale/payment evidence, stock movements, sales numbers/audit/retries atomically; no generic SQL/filesystem API, async transaction callback or parallel persistence framework is added. Saved-voucher printing is a separate sandboxed post-commit action. Ordinary/packaged profiles retain disabled live financial posting; operational recovery/clock/privacy/printer gates and deferred platforms remain unchanged.
+
 Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **technical implementation review accepted at `2e8df25`**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent. The normal main entry now opens the isolated rate catalog and a sandboxed typed preload. `build:electron` typechecks then bundles shared source for Node 24; the ordinary browser build remains independent. The delivery order and remaining financial gates remain unchanged; the later inventory-only allowance is described below.
 
 ## Product boundaries

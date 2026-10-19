@@ -767,6 +767,56 @@ body {
   font: inherit;
   white-space: normal;
 }
+.checkout-page form,
+.checkout-page fieldset {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.checkout-page fieldset {
+  border: 0;
+  padding: 1rem 0;
+}
+.checkout-page label {
+  display: grid;
+  gap: 0.5rem;
+  line-height: 1.9;
+  min-width: 0;
+}
+.checkout-page label.inventory-check {
+  display: flex;
+  align-items: flex-start;
+}
+.checkout-page input:not([type="checkbox"]),
+.checkout-page select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.65rem;
+  font: inherit;
+  box-sizing: border-box;
+}
+.checkout-page input[type="checkbox"] {
+  flex: 0 0 auto;
+  margin-top: 0.5rem;
+}
+.checkout-page p,
+.checkout-page dd,
+.checkout-page li,
+.checkout-page h2 {
+  overflow-wrap: anywhere;
+}
+.checkout-page .inventory-facts {
+  grid-template-columns: 1fr;
+}
+.checkout-page .inventory-facts > div {
+  min-width: 0;
+}
+.sale-voucher {
+  border: 1px solid #ded4be;
+  padding: 1rem;
+  margin: 1.5rem 0;
+}
 @media (min-width: 650px) {
   .inventory-facts {
     grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);

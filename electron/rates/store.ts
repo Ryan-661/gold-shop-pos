@@ -254,6 +254,30 @@ export class GoldRateStore {
       confirmation: checked.confirmation,
     };
   }
+  /** Transaction-scoped trusted rate lookup for the isolated checkout boundary. */
+  currentFor(db: SqliteExecutor, input: RateSlot, at: string): RateEntry {
+    const slot = captureRateSlot(input),
+      entry = this.#load(db, slot);
+    if (
+      !entry.current ||
+      !entry.publication ||
+      !entry.confirmation ||
+      entry.current.quote.branchId !== this.#identity(db)?.branch_id
+    )
+      throw new RateError("rate_unavailable");
+    resolveCurrentShopRate(
+      {
+        branchId: entry.current.quote.branchId,
+        purity: entry.current.quote.purity,
+        purpose: slot.purpose,
+      },
+      entry.current,
+      entry.publication,
+      entry.confirmation,
+      at,
+    );
+    return immutable({ ...entry, valid: true });
+  }
   read(): RateBoard {
     return this.#connection.transaction((tx) => {
       const identity = this.#identity(tx);
