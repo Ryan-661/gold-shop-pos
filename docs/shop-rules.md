@@ -9,6 +9,16 @@
 
 This is the primary source for confirmed real-shop rules. The owner's latest decisions are reconciled here and summarized in `business-rules.md` and `open-questions.md`. **SUPERSEDED** notes preserve earlier planning context and are not active rules. Confirmation of a rule does not mean a live application workflow has been implemented.
 
+## Inventory registration v1 — CONFIRMED
+
+The owner confirms that only the owner may finalize inventory entries in v1. Support `EXISTING_STOCK` and `NEW_INTAKE`; registering existing stock implies no new purchase, payment or physical delivery. Stock registration and actual supplier/workshop payment remain separate; this decides no workshop agreement/payment timing.
+
+Gross weight, stone weight and net-gold weight are independently optional. Preserve gross and net when both are known; allow gross-only stone-set stock. Unknown stone/net weights stay null/absent: never assume gross equals net or invent a stone deduction. Unknown historical workshop costs and supplier details stay unknown, never zero. An unknown net-gold weight cannot silently use gross for pricing; totals must identify incomplete measurements. Customer collateral stays separate from shop-owned stock.
+
+Preserve original readings, units/components and entered text. Store known physical measurements as exact rational grams with captured conversion evidence; making/profit equivalents remain separate exact Yway. Existing manual source limits do not quantize converted weights, totals or historical evidence. Stable internal IDs/item lookup codes do not consume official sales/pawn sequences.
+
+These are confirmed rules; [Inventory v1](inventory-v1.md) implements only registration/list/detail/history, with acceptance pending review. Its bounded codec, constraints, limits and manual-registration provenance are engineering choices for that schema, narrowly superseding blanket inventory-storage implementation gates below. Remaining import/reporting/privacy, other business schemas, transitions, deductions, payments, workshop proposals and OPEN/PROVISIONAL decisions are unchanged. Financial posting remains disabled.
+
 ---
 
 # 1. General Design Principle

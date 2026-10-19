@@ -8,9 +8,11 @@ This register separates confirmed decisions from provisional proposals and unans
 - **PROVISIONAL:** a documented proposal/default still awaiting final confirmation; keep it configurable and do not promote it to a permanent rule.
 - **OPEN:** an answer or implementation prerequisite has not been confirmed. Do not infer one from a worked example or a mathematical conversion.
 
-The UI still has no live checkout, pawn, payment, approval or database write actions. Remaining rules require exact written decisions and worked examples; legal questions require qualified local review.
+The UI still has no live checkout, pawn, payment or approval actions. Local owner-authorized rate writes and the bounded [Inventory v1 registration path](inventory-v1.md) are the explicit database-write exceptions. Financial posting remains disabled. Remaining rules require exact written decisions and worked examples; legal questions require qualified local review.
 
 ## Resolved decisions
+
+- **RESOLVED — Inventory v1 owner decisions:** owner-only finalization; existing stock versus new intake without implied purchase/payment/delivery; independently optional gross/stone/net, no invented deduction or gross-to-net fallback; unknown historical cost/supplier stays unknown; exact source/conversion evidence and separate exact-Yway equivalents. [Authoritative rules](shop-rules.md#inventory-registration-v1--confirmed). Implementation review remains pending. The versioned inventory registration codec, constraints, bounds and manual provenance are scoped engineering decisions, not newly confirmed shop policy. Broader import/provenance, reporting, privacy and other storage-schema questions below remain OPEN; no unrelated receipt/weight schema is required before this narrow registration record. No correction/deletion/stock transition, workshop timing, payment or financial authority follows.
 
 ### Gold measurements, purity and commercial rates — RESOLVED
 
