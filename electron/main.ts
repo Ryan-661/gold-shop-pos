@@ -3,6 +3,7 @@ import { launchDesktop } from "./host.js";
 import { fileURLToPath } from "node:url";
 import { attachRateIpc } from "./rates/ipc.js";
 import { openRateRuntime, rateProfilePath } from "./rates/runtime.js";
+import { attachInventoryIpc } from "./inventory/ipc.js";
 
 const development = process.argv.includes("--dev");
 app.setPath("userData", rateProfilePath(development));
@@ -21,7 +22,16 @@ async function start() {
   await launchDesktop(development, true, {
     preload: fileURLToPath(new URL("./preload.cjs", import.meta.url)),
     attach: (window) => {
-      detach = attachRateIpc(window, runtime.store, development);
+      const detachRates = attachRateIpc(window, runtime.store, development);
+      const detachInventory = attachInventoryIpc(
+        window,
+        runtime.inventory,
+        development,
+      );
+      detach = () => {
+        detachInventory();
+        detachRates();
+      };
     },
   });
 }

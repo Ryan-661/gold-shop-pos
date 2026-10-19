@@ -1,0 +1,175 @@
+import { randomUUID } from "node:crypto";
+import { instant, later } from "../src/core/gold/shopRateEvidence.js";
+import {
+  AuthorizationDeniedError,
+  validateTrustedSessionRecords,
+  type TrustedSession,
+} from "../src/services/trustedAuthorization.js";
+import type { AuthenticatedContext } from "../src/services/ports.js";
+import type {
+  SqliteConnection,
+  SqliteExecutor,
+  SqliteRow,
+  SqliteTransaction,
+} from "./storage/sqlite.js";
+import {
+  capturePassphrase,
+  verifyOwnerCredential,
+} from "./rates/credentials.js";
+
+export class LocalOwnerFailure extends Error {
+  readonly code: "not_enrolled" | "clock_blocked";
+  constructor(code: "not_enrolled" | "clock_blocked") {
+    super(code);
+    this.code = code;
+  }
+}
+function text(value: unknown): string {
+  if (typeof value !== "string" || !value.trim())
+    throw new AuthorizationDeniedError();
+  return value;
+}
+export type LocalOwnerOperation =
+  "publish_shop_rate" | "reconfirm_shop_rate" | "register_inventory";
+type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
+
+/** One enrolled identity, throttle and short per-attempt proof for local owner actions.
+ * Main-process only; no renderer token, role default or rate permission is reused.
+ */
+export class LocalOwnerAuthority {
+  readonly #connection: SqliteConnection;
+  readonly #clock: () => string;
+  #observed = "";
+  #busy = false;
+  constructor(connection: SqliteConnection, clock: () => string) {
+    this.#connection = connection;
+    this.#clock = clock;
+  }
+  identity(db: SqliteExecutor = this.#connection): SqliteRow | undefined {
+    return db.get("SELECT * FROM rate_identity WHERE singleton=1");
+  }
+  now(identity?: SqliteRow): string {
+    const at = this.#clock();
+    instant(at);
+    for (const previous of [this.#observed, identity?.clock_highwater])
+      if (previous && later(instant(previous), instant(at)))
+        throw new LocalOwnerFailure("clock_blocked");
+    this.#observed = at;
+    return at;
+  }
+  #authorize(
+    tx: SqliteTransaction,
+    before: SqliteRow,
+    session: TrustedSession,
+    at: string,
+  ): AuthenticatedContext {
+    const current = this.identity(tx);
+    if (
+      !current ||
+      current.salt !== before.salt ||
+      current.verifier !== before.verifier ||
+      current.owner_id !== before.owner_id
+    )
+      throw new AuthorizationDeniedError();
+    const context = validateTrustedSessionRecords(
+      {
+        sessionReference: session.reference,
+        branchId: session.branchId,
+        deviceId: session.deviceId,
+      },
+      {
+        session,
+        staff: {
+          staffId: current.owner_id,
+          active: current.staff_active === 1n,
+        },
+        device: {
+          deviceId: current.device_id,
+          branchId: current.branch_id,
+          active: current.device_active === 1n,
+        },
+        membership: {
+          staffId: current.owner_id,
+          branchId: current.branch_id,
+          active: current.membership_active === 1n,
+        },
+      },
+      at,
+    );
+    // Explicit enrolled owner binding, not a shop-rate permission or caller claim.
+    if (
+      current.owner_active !== 1n ||
+      context.staffId !== current.owner_id ||
+      context.branchId !== current.branch_id
+    )
+      throw new AuthorizationDeniedError();
+    return context;
+  }
+  async run<T>(
+    operation: LocalOwnerOperation,
+    credential: string,
+    body: (
+      tx: SqliteTransaction,
+      actor: AuthenticatedContext,
+      at: string,
+    ) => Synchronous<T>,
+    final?: (value: T, at: string) => boolean,
+  ): Promise<T> {
+    if (
+      ![
+        "publish_shop_rate",
+        "reconfirm_shop_rate",
+        "register_inventory",
+      ].includes(operation)
+    )
+      throw new AuthorizationDeniedError();
+    const passphrase = capturePassphrase(credential);
+    if (this.#busy) throw new AuthorizationDeniedError();
+    this.#busy = true;
+    try {
+      const before = this.identity();
+      if (!before) throw new LocalOwnerFailure("not_enrolled");
+      const start = this.now(before);
+      if (later(instant(text(before.blocked_until)), instant(start)))
+        throw new AuthorizationDeniedError();
+      this.#connection.transaction((tx) =>
+        tx.run("UPDATE rate_identity SET blocked_until=? WHERE singleton=1", [
+          new Date(Date.parse(start) + 1000).toISOString(),
+        ]),
+      );
+      if (
+        !(await verifyOwnerCredential(passphrase, before.salt, before.verifier))
+      )
+        throw new AuthorizationDeniedError();
+      const issuedAtUtc = this.now(before);
+      const session: TrustedSession = Object.freeze({
+        reference: randomUUID(),
+        sessionId: randomUUID(),
+        staffId: text(before.owner_id),
+        branchId: text(before.branch_id),
+        deviceId: text(before.device_id),
+        active: true,
+        revoked: false,
+        issuedAtUtc,
+        expiresAtUtc: new Date(Date.parse(issuedAtUtc) + 30000).toISOString(),
+      });
+      return this.#connection.transaction<T>((tx) => {
+        const at = this.now(this.identity(tx));
+        const actor = this.#authorize(tx, before, session, at);
+        const value = body(tx, actor, at);
+        if (value && typeof value === "object" && "then" in value)
+          throw new AuthorizationDeniedError();
+        const finished = this.now(this.identity(tx));
+        this.#authorize(tx, before, session, finished);
+        if (!final || final(value, finished))
+          tx.run(
+            "UPDATE rate_identity SET clock_highwater=? WHERE singleton=1",
+            [finished],
+          );
+        return value;
+      });
+    } finally {
+      this.#busy = false;
+    }
+  }
+}
