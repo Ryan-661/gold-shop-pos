@@ -110,6 +110,154 @@ afterEach(() => {
 });
 
 describe("inventory source drafts and recovery", () => {
+  it("uses an ellipsis for the English inventory loading message", () => {
+    expect(i18n.getFixedT("en")("inventory.loading")).toBe(
+      "Loading inventory…",
+    );
+  });
+  it("focuses and scrolls to the invalid source selector and associates the announced error", async () => {
+    mount();
+    const source = document.getElementById("inventory-source")!;
+    const scroll = vi.fn();
+    Object.defineProperty(source, "scrollIntoView", { value: scroll });
+    click("inventory-reviewed");
+    change("inventory-passphrase", "synthetic-password");
+    click("inventory-finalize");
+    await screen.findByRole("alert");
+    expect(document.activeElement).toBe(source);
+    expect(scroll).toHaveBeenCalledWith({ block: "center", inline: "nearest" });
+    expect(source.getAttribute("aria-describedby")).toBe(
+      "inventory-field-error",
+    );
+    expect(register).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["gross", "gram", "5.0001", "inventory-gross-grams"],
+    ["netGold", "traditional", "11.05", "inventory-netGold-kyattha"],
+  ] as const)(
+    "focuses the first editable invalid %s %s control",
+    async (name, unit, value, targetId) => {
+      mount();
+      change("inventory-source", "EXISTING_STOCK");
+      change("inventory-title", "Stock");
+      click(`inventory-${name}-known`);
+      change(`inventory-${name}-unit`, unit);
+      change(`inventory-${name}-${unit === "gram" ? "grams" : "yway"}`, value);
+      const target = document.getElementById(targetId)!;
+      const scroll = vi.fn();
+      Object.defineProperty(target, "scrollIntoView", { value: scroll });
+      click("inventory-reviewed");
+      change("inventory-passphrase", "synthetic-password");
+      click("inventory-finalize");
+      await screen.findByRole("alert");
+      expect(document.activeElement).toBe(target);
+      expect(target.getAttribute("aria-invalid")).toBe("true");
+      expect(target.getAttribute("aria-describedby")).toContain(
+        "inventory-field-error",
+      );
+      expect(scroll).toHaveBeenCalledWith({
+        block: "center",
+        inline: "nearest",
+      });
+      expect(register).not.toHaveBeenCalled();
+    },
+  );
+  it("focuses a known measurement for a combined weight relationship error", async () => {
+    mount();
+    change("inventory-source", "NEW_INTAKE");
+    change("inventory-title", "Stock");
+    for (const [name, value] of [
+      ["gross", "5"],
+      ["stone", "2"],
+      ["netGold", "4"],
+    ] as const) {
+      click(`inventory-${name}-known`);
+      change(`inventory-${name}-grams`, value);
+    }
+    const gross = document.getElementById("inventory-gross-grams")!;
+    const scroll = vi.fn();
+    Object.defineProperty(gross, "scrollIntoView", { value: scroll });
+    click("inventory-reviewed");
+    change("inventory-passphrase", "synthetic-password");
+    click("inventory-finalize");
+    await screen.findByRole("alert");
+    expect(document.activeElement).toBe(gross);
+    expect(screen.getByRole("alert").textContent).toContain(
+      i18n.t("inventory.fields.measurements"),
+    );
+    expect(scroll).toHaveBeenCalledOnce();
+    expect(register).not.toHaveBeenCalled();
+  });
+  it("refocuses a repeated error but requires review again after editing", async () => {
+    register.mockResolvedValue({ ok: false, error: "authorization_denied" });
+    mount();
+    change("inventory-source", "EXISTING_STOCK");
+    const title = document.getElementById("inventory-title")!;
+    const scroll = vi.fn();
+    Object.defineProperty(title, "scrollIntoView", { value: scroll });
+    click("inventory-reviewed");
+    change("inventory-passphrase", "synthetic-password");
+    click("inventory-finalize");
+    await screen.findByRole("alert");
+    expect(document.activeElement).toBe(title);
+    document.getElementById("inventory-finalize")!.focus();
+    click("inventory-finalize");
+    expect(document.activeElement).toBe(title);
+    expect(scroll).toHaveBeenCalledTimes(2);
+    change("inventory-title", "Corrected stock");
+    expect(
+      (document.getElementById("inventory-reviewed") as HTMLInputElement)
+        .checked,
+    ).toBe(false);
+    expect(
+      (document.getElementById("inventory-finalize") as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    click("inventory-finalize");
+    expect(register).not.toHaveBeenCalled();
+    click("inventory-reviewed");
+    await submit();
+    expect(register.mock.calls[0]![0].draft.title).toBe("Corrected stock");
+  });
+  it("focuses a backend validation error only after an initial definite denial unlocks editing", async () => {
+    register.mockResolvedValue({
+      ok: false,
+      error: "invalid_inventory_input",
+      field: "title",
+    });
+    mount();
+    change("inventory-source", "EXISTING_STOCK");
+    change("inventory-title", "Stock");
+    const title = document.getElementById("inventory-title")!;
+    const scroll = vi.fn();
+    Object.defineProperty(title, "scrollIntoView", { value: scroll });
+    click("inventory-reviewed");
+    await submit();
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(title.matches(":disabled")).toBe(false);
+    expect(scroll).toHaveBeenCalledOnce();
+    expect(readPendingInventory().request).toBeNull();
+  });
+  it("does not focus or scroll locked invalid fields on an uncertain retry", async () => {
+    savePendingInventory(request);
+    register.mockResolvedValue({
+      ok: false,
+      error: "invalid_inventory_input",
+      field: "title",
+    });
+    mount();
+    const title = document.getElementById("inventory-title")!;
+    const scroll = vi.fn();
+    Object.defineProperty(title, "scrollIntoView", { value: scroll });
+    document.getElementById("inventory-passphrase")!.focus();
+    await submit();
+    await screen.findByRole("alert");
+    expect(title.matches(":disabled")).toBe(true);
+    expect(document.activeElement).not.toBe(title);
+    expect(scroll).not.toHaveBeenCalled();
+    expect(readPendingInventory().request).toEqual(request);
+    expect(screen.getByText(i18n.t("inventory.uncertain"))).toBeTruthy();
+  });
   it("preserves separate original unit drafts and unknown versus zero", () => {
     const form = inventoryForm();
     expect(inventoryDraftFromForm(form)).toMatchObject({

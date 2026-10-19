@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -141,8 +141,32 @@ export function InventoryRegisterPage() {
   const [reviewed, setReviewed] = useState("");
   const [error, setError] = useState<InventoryErrorCode | "pendingStorage">();
   const [field, setField] = useState("");
+  const [validationAttempt, setValidationAttempt] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const reviewKey = JSON.stringify(form);
   const locked = busy || !!pending;
+  useEffect(() => {
+    if (
+      !validationAttempt ||
+      error !== "invalid_inventory_input" ||
+      locked ||
+      blocked
+    )
+      return;
+    // Wait for error attributes and any definite-denial unlock to render. Group
+    // relationship errors mark the known measurement controls in form order.
+    const target = Array.from(
+      formRef.current?.querySelectorAll<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >('[aria-invalid="true"]') ?? [],
+    ).find(
+      (control) =>
+        !control.matches(":disabled") &&
+        !("readOnly" in control && control.readOnly),
+    );
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "center", inline: "nearest" });
+  }, [validationAttempt, error, locked, blocked]);
   const update = (
     key: keyof Omit<InventoryForm, "measurements">,
     value: string,
@@ -164,6 +188,7 @@ export function InventoryRegisterPage() {
         setField(
           caught instanceof InventoryInputError ? caught.field : "record",
         );
+        setValidationAttempt((attempt) => attempt + 1);
         return;
       }
       try {
@@ -192,6 +217,8 @@ export function InventoryRegisterPage() {
       } else {
         setError(result.error);
         setField(result.field ?? "");
+        if (result.error === "invalid_inventory_input")
+          setValidationAttempt((attempt) => attempt + 1);
         const definite = [
           "authorization_denied",
           "invalid_inventory_input",
@@ -228,6 +255,7 @@ export function InventoryRegisterPage() {
           <p role="status">{t("inventory.desktopOnly")}</p>
         ) : (
           <form
+            ref={formRef}
             className="inventory-form"
             noValidate
             autoComplete="off"
@@ -250,6 +278,9 @@ export function InventoryRegisterPage() {
                 id="inventory-source"
                 value={form.source}
                 aria-invalid={field === "source"}
+                aria-describedby={
+                  field === "source" ? "inventory-field-error" : undefined
+                }
                 onChange={(event) =>
                   update("source", event.currentTarget.value)
                 }
@@ -271,6 +302,9 @@ export function InventoryRegisterPage() {
                 maxLength={160}
                 value={form.title}
                 aria-invalid={field === "title"}
+                aria-describedby={
+                  field === "title" ? "inventory-field-error" : undefined
+                }
                 onChange={(event) => update("title", event.currentTarget.value)}
               />
               <label htmlFor="inventory-purityId">
@@ -279,6 +313,10 @@ export function InventoryRegisterPage() {
               <select
                 id="inventory-purityId"
                 value={form.purityId}
+                aria-invalid={field === "purityId"}
+                aria-describedby={
+                  field === "purityId" ? "inventory-field-error" : undefined
+                }
                 onChange={(event) =>
                   update("purityId", event.currentTarget.value)
                 }
@@ -341,6 +379,9 @@ export function InventoryRegisterPage() {
                         : "text"
                     }
                     aria-invalid={field === key}
+                    aria-describedby={
+                      field === key ? "inventory-field-error" : undefined
+                    }
                     onChange={(event) => update(key, event.currentTarget.value)}
                   />
                 </div>

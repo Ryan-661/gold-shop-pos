@@ -233,6 +233,10 @@ async function run() {
         await enter("inventory-passphrase", password);
         await click("inventory-finalize");
         await waitFor("!!document.querySelector('[role=alert]')");
+        // Assert application-driven focus/scroll before the layout helper moves focus.
+        await waitFor(
+          "(()=>{const e=document.activeElement;if(e?.id!=='inventory-gross-grams'||e.matches(':disabled'))return false;const r=e.getBoundingClientRect(),h=document.querySelector('main ion-header')?.getBoundingClientRect().bottom??0;return r.top>=h&&r.bottom<=innerHeight&&e.getAttribute('aria-describedby').includes('inventory-field-error');})()",
+        );
         assert.equal(
           runtime.connection.get("SELECT count(*) AS n FROM inventory_items")!
             .n,

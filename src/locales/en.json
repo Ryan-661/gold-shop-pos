@@ -192,7 +192,7 @@
     "desktopOnly": "Inventory is available in the desktop app.",
     "search": "Search item name or lookup code",
     "searchButton": "Search",
-    "loading": "Loading inventory?",
+    "loading": "Loading inventory…",
     "empty": "No matching items.",
     "firstPage": "First page",
     "nextPage": "Next page",
