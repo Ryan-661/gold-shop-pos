@@ -199,6 +199,74 @@ describe("isolated owner-authorized jewelry sale transaction", () => {
     ).rejects.toThrow("sale_conflict");
     expect(counts()).toEqual([1n, 1n, 1n, 1n, 1n]);
   });
+  it("uses an independently published 16-Pae selling quote without deriving from 15 Pae", async () => {
+    const board = rates.read();
+    await rates.write(
+      {
+        operation: "publish_shop_rate",
+        retryId: randomUUID(),
+        purityGradeId: "16-pae",
+        purpose: "SHOP_SELL",
+        amountText: "9000000",
+        expectedCurrent: null,
+        confirm: true,
+        confirmDate: board.rateDate,
+      },
+      passphrase,
+    );
+    advance();
+    const item = await inventory.register(
+      {
+        operation: "register_inventory",
+        retryId: randomUUID(),
+        draft: fixtureInventoryDraft({
+          purityId: "16-pae",
+          measurements: {
+            gross: null,
+            stone: null,
+            netGold: {
+              unit: "traditional",
+              components: { kyattha: "0", pae: "1", yway: "3" },
+            },
+          },
+        }),
+      },
+      passphrase,
+    );
+    advance();
+    const review = sales.review({ itemId: item.itemId, pricing: salePricing });
+    expect(review.checkout.goldMmk).toEqual(exactDecimal("1054687.5"));
+    expect(review.checkout.payable).toEqual(exactDecimal("1054700"));
+    const outcome = await sales.finalize(
+      sales.protect({
+        operation: "finalize_jewelry_sale",
+        retryId: randomUUID(),
+        review,
+        customer: {
+          name: "Synthetic buyer",
+          address: "Synthetic village",
+          phone: null,
+        },
+        payment: {
+          cash: "1054700",
+          tender: "1100000",
+          mmqr: "0",
+          bank: "0",
+          provider: null,
+          electronicReceived: false,
+        },
+      }),
+      passphrase,
+    );
+    expect(outcome.sale.command.review.rate.purityGradeId).toBe("16-pae");
+    expect(
+      rates
+        .read()
+        .rates.find(
+          (r) => r.purityGradeId === "15-pae" && r.purpose === "SHOP_SELL",
+        )!.current!.quote.mmkPerKyattha,
+    ).toEqual(exactDecimal("8000000"));
+  });
   it("treats reordered object keys as the same canonical retry payload", async () => {
     const c = await command(),
       first = await sales.finalize(sales.protect(c), passphrase);
@@ -255,6 +323,53 @@ describe("isolated owner-authorized jewelry sale transaction", () => {
     );
     expect(counts()).toEqual([0n, 0n, 0n, 0n, 0n]);
     expect(inventory.detail(item.id).item).toEqual(item);
+  });
+  it("requires fresh checkout review after next-day reconfirmation of the unchanged publication", async () => {
+    const c = await command(),
+      envelope = sales.protect(c);
+    millis += 86400000;
+    const board = rates.read();
+    await rates.write(
+      {
+        operation: "reconfirm_shop_rate",
+        retryId: randomUUID(),
+        purityGradeId: "15-pae",
+        purpose: "SHOP_SELL",
+        expectedCurrent: c.review.rate.current,
+        confirmDate: board.rateDate,
+        confirm: true,
+      },
+      passphrase,
+    );
+    advance();
+    expect(
+      rates
+        .read()
+        .rates.find(
+          (r) => r.purityGradeId === "15-pae" && r.purpose === "SHOP_SELL",
+        )!.current,
+    ).toEqual(c.review.rate.current);
+    await expect(sales.finalize(envelope, passphrase)).rejects.toThrow(
+      "sale_rate_changed",
+    );
+    expect(counts()).toEqual([0n, 0n, 0n, 0n, 0n]);
+    advance();
+    const review = sales.review({
+      itemId: c.review.item.id,
+      pricing: salePricing,
+    });
+    expect(
+      (await sales.finalize(sales.protect({ ...c, review }), passphrase)).sale
+        .reference,
+    ).toBe("SALE-000001");
+  });
+  it("rejects future-dated review evidence even when its quote and rate day match", async () => {
+    const c = await command(),
+      review = { ...c.review, atUtc: new Date(millis + 60000).toISOString() };
+    await expect(
+      sales.finalize(sales.protect({ ...c, review }), passphrase),
+    ).rejects.toThrow("sale_rate_changed");
+    expect(counts()).toEqual([0n, 0n, 0n, 0n, 0n]);
   });
   it("prevents two competing attempts from selling the same piece", async () => {
     const c = await command(),

@@ -18,7 +18,12 @@ import type {
   SaleCommand,
   SaleReview,
 } from "../../src/core/gold/jewelryCheckout.js";
-import { sameContent, instant } from "../../src/core/gold/shopRateEvidence.js";
+import {
+  sameContent,
+  instant,
+  later,
+} from "../../src/core/gold/shopRateEvidence.js";
+import { myanmarRateDate } from "../../src/core/gold/shopRateDay.js";
 import { formatDocumentReference } from "../../src/core/documentReference.js";
 import type {
   SavedJewelrySale,
@@ -237,6 +242,7 @@ export class JewelrySaleStore {
     return freezeInventory({ ...raw, command } as unknown as SavedJewelrySale);
   }
   #current(tx: SqliteExecutor, command: SaleCommand, at: string) {
+    this.#reviewDay(command, at);
     const item = this.#item(tx, command.review.item.id);
     this.#available(tx, item.id);
     if (!sameContent(item, command.review.item) || !item.purity)
@@ -251,6 +257,13 @@ export class JewelrySaleStore {
     )
       return saleFail("sale_rate_changed");
     return item;
+  }
+  #reviewDay(command: SaleCommand, at: string) {
+    if (
+      later(instant(command.review.atUtc), instant(at)) ||
+      command.review.rate.confirmation!.rateDate !== myanmarRateDate(at)
+    )
+      return saleFail("sale_rate_changed");
   }
   #rate(tx: SqliteExecutor, purityGradeId: RatePurityId, at: string) {
     try {
@@ -367,6 +380,7 @@ export class JewelrySaleStore {
       },
       (outcome, finished, tx) => {
         if (!outcome.replayed) {
+          this.#reviewDay(command, finished);
           // The item's own new sale association is expected; source/rate/day still must match.
           const item = this.#item(tx, command.review.item.id);
           if (!sameContent(item, command.review.item) || !item.purity)
