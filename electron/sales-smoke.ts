@@ -512,7 +512,17 @@ async function run() {
           await language(lang);
           await delay(1100);
           await enter("sale-print-passphrase", password);
-          await click("sale-print");
+          stage = `print-enter-${lang}`;
+          window.focus();
+          await evaluate(
+            "document.getElementById('sale-print-passphrase').focus()",
+          );
+          await wait(
+            "document.hasFocus() && !document.getElementById('sale-print').disabled",
+          );
+          wc.sendInputEvent({ type: "keyDown", keyCode: "Enter" });
+          wc.sendInputEvent({ type: "char", keyCode: "\r" });
+          wc.sendInputEvent({ type: "keyUp", keyCode: "Enter" });
           await wait(
             "!document.getElementById('sale-print-passphrase').disabled&&document.getElementById('sale-print-passphrase').value===''",
           );

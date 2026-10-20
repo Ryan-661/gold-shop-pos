@@ -1,5 +1,19 @@
 {
   "voucher": {
+    "months": {
+      "01": "Jan",
+      "02": "Feb",
+      "03": "Mar",
+      "04": "Apr",
+      "05": "May",
+      "06": "Jun",
+      "07": "Jul",
+      "08": "Aug",
+      "09": "Sep",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec"
+    },
     "title": "Jewelry sale voucher",
     "testNotice": "TEST / LAB — Not valid for real transactions",
     "page": "Page",
@@ -8,7 +22,7 @@
     "amounts": "Charges and totals",
     "payments": "Payment summary",
     "reference": "Receipt number",
-    "at": "Saved at (UTC)",
+    "at": "Saved at (Myanmar time)",
     "item": "Item",
     "purity": "Purity",
     "name": "Customer",
@@ -24,7 +38,7 @@
     "extraCharge": "Additional labor / charge (MMK)",
     "discount": "Discount (MMK)",
     "subtotal": "Exact subtotal (MMK)",
-    "defaultRounded": "Rounded subtotal (MMK)",
+    "defaultRounded": "Default rounded subtotal (nearest {{increment}} MMK)",
     "roundingDifference": "Rounding adjustment (MMK)",
     "negotiatedAdjustment": "Negotiated adjustment (MMK)",
     "payable": "Final payable (MMK)",

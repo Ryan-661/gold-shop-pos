@@ -14,6 +14,28 @@ function translationKeys(value: unknown, prefix = ""): string[] {
 }
 
 describe("localization", () => {
+  it("consistently names the operating shop owner in the identified Rates/Inventory/Sales keys", () => {
+    for (const value of [
+      my.rates.intro,
+      my.rates.setupRequired,
+      my.rates.notCurrent,
+      my.rates.passphrase,
+      my.rates.reviewHint,
+      my.rates.previewIntro,
+      my.rates.messages.authorization_denied,
+      my.rates.messages.rate_not_enrolled,
+      my.inventory.ownerHint,
+      my.inventory.finalize,
+      my.inventory.actor,
+      my.checkout.print,
+      my.checkout.finalize,
+      my.checkout.locked,
+    ]) {
+      expect(value).toContain("ဆိုင်ရှင်");
+      expect(value).not.toContain("ပိုင်ရှင်");
+    }
+    expect(my.rates.passphrase).toBe("ဆိုင်ရှင်စကားဝှက်");
+  });
   it("loads every route title in English and Burmese", async () => {
     for (const language of ["en", "my"] as const) {
       await i18n.changeLanguage(language);
