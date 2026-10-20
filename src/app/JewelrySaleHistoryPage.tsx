@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
-import { saleVoucherRows } from "../core/gold/saleVoucher";
+import { saleVoucherSections } from "../core/gold/saleVoucher";
 import type {
   SavedJewelrySale,
   SaleHistoryPage,
@@ -44,16 +44,27 @@ export function SavedSaleVoucher({
   return (
     <>
       <article className="sale-voucher" data-sale-voucher>
-        <h2>{sale.reference}</h2>
-        <p>{t("checkout.warning")}</p>
-        <dl className="inventory-facts">
-          {saleVoucherRows(sale, language).map(([label, value], index) => (
-            <div key={index}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <h2>
+          {t("voucher.title")} — {sale.reference}
+        </h2>
+        <p>{t("voucher.testNotice")}</p>
+        {saleVoucherSections(sale, language).map((section) => (
+          <section
+            key={section.id}
+            className={`voucher-section voucher-${section.id}`}
+          >
+            <h3>{section.title}</h3>
+            <dl className="inventory-facts">
+              {section.rows.map(([label, value], index) => (
+                <div key={index}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {section.note && <p>{section.note}</p>}
+          </section>
+        ))}
       </article>
       <label htmlFor="sale-print-passphrase">{t("rates.passphrase")}</label>
       <input
