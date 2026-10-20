@@ -57,6 +57,9 @@ export function openRateRuntime(profile: string, salesLab = false) {
       store,
       windowsSaleProtection,
       salesLab,
+      typeof connection.get(
+        "SELECT archive_id FROM recovery_control WHERE singleton=1",
+      )?.archive_id === "string",
     );
     return { store, inventory, sales, connection, enrollmentPath };
   } catch (error) {

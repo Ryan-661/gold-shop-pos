@@ -1,6 +1,6 @@
-# Jewelry Sale v1 validation — review pending
+# Jewelry Sale v1 validation — technical review accepted
 
-Isolated `review/jewelry-sale-v1` from clean synchronized `0dfdabfd3ce2db5d9ca8c9f775f3accbb6cdd21f`. Original tracked checkout remains clean; no test opened, enrolled, migrated or reset the real owner profile. Only synthetic temporary database profiles are used. Scope/engineering/deployment limits: [capability](../jewelry-sale-v1.md). Financial posting remains disabled in ordinary/packaged profiles; PR #30 stays separate. Technical review, new Burmese wording and operational acceptance remain pending.
+Isolated `review/jewelry-sale-v1` from clean synchronized `0dfdabfd3ce2db5d9ca8c9f775f3accbb6cdd21f`. Original tracked checkout remains clean; no test opened, enrolled, migrated or reset the real owner profile. Only synthetic temporary database profiles are used. Scope/engineering/deployment limits: [capability](../jewelry-sale-v1.md). Financial posting remains disabled in ordinary/packaged profiles; PR #30 stays separate. Technical review accepted at `3c85fb2` (with voucher follow-ups accepted at `3c823fa` and `e97acde`); new Burmese wording, physical keyboard/IME, physical printer and operational acceptance remain pending.
 
 ## Initial implementation validation (historical for the follow-up below)
 
@@ -48,11 +48,11 @@ All 192 formatting failures were compared read-only using the Prettier API and `
 
 ## Remaining acceptance and deployment limits
 
-Independent technical review, owner/native-speaker wording, physical keyboard/IME, actual OS print cancellation/failure, Save as PDF availability and physical-printer output remain pending. This is synthetic isolated development, not live-shop readiness. DPAPI protects other Windows users, not same-user malware; key transfer/recovery is unimplemented. Customer-bearing persisted/pending evidence is encrypted, not a harmless display preference. Operational privacy/retention, trusted time/midnight/power-loss safeguards, tested protected backups, old-backup number/retry completeness, workstation replacement and recovery remain blockers. An internally consistent older backup cannot prove absent operations never executed. No reset/reconstruction, live deployment switch, pawn allocation, reversal/void, refund, credit, exchange, sync or next milestone is added. CONFIRMED/OPEN/PROVISIONAL distinctions are preserved.
+Technical review accepted at `3c85fb2`; owner/native-speaker wording, physical keyboard/IME, actual OS print cancellation/failure, Save as PDF availability and physical-printer output remain pending. This is synthetic isolated development, not live-shop readiness. DPAPI protects other Windows users, not same-user malware; key transfer/recovery is unimplemented. Customer-bearing persisted/pending evidence is encrypted, not a harmless display preference. Operational privacy/retention, trusted time/midnight/power-loss safeguards, tested protected backups, old-backup number/retry completeness, workstation replacement and recovery remain blockers. An internally consistent older backup cannot prove absent operations never executed. No reset/reconstruction, live deployment switch, pawn allocation, reversal/void, refund, credit, exchange, sync or next milestone is added. CONFIRMED/OPEN/PROVISIONAL distinctions are preserved.
 
 ## PR #36 review corrections — whole payments and authenticated recovery
 
-Follow-up from `e752c4673b4e1685545901c29fab317227996f71` on the same branch/PR. Review acceptance remains pending. Earlier 1,910-test and native results above are historical for this follow-up; they are not substituted for the fresh checks below. PR #30 is unchanged and live posting remains disabled.
+Follow-up from `e752c4673b4e1685545901c29fab317227996f71` on the same branch/PR. Technical review accepted at `3c85fb2` (merged PR #36). Earlier 1,910-test and native results above are historical for this follow-up; they are not substituted for the fresh checks below. PR #30 is unchanged and live posting remains disabled.
 
 ### Before and after
 
@@ -86,7 +86,7 @@ Native evidence: balanced fractional UI payment rejects without saved effects; a
 
 `npm run format:check` freshly fails on **192 unchanged baseline files**. Read-only comparison with `git show e752c46:<file>` confirms all listed content matches baseline after CRLF normalization. Scoped formatting and working/staged whitespace are reported separately; unrelated files and PR #30 are not normalized. Prior host/rate/inventory/database/recovery smokes and audit were not repeated for this focused correction and remain earlier evidence; dependencies, applied migrations and shared host configuration are unchanged.
 
-## Voucher presentation correction — review pending
+## Voucher presentation correction — technical review accepted
 
 Focused follow-up from merged master `3c85fb2996397f9b957d447522a3c6bd65b56307` on `review/jewelry-voucher-presentation`, in the isolated sale worktree. The original checkout remains at that master commit so its scheduled lab launcher stays valid. No enrolled profile is opened or changed by these checks; the clock-blocked sales lab and its waiting launcher remain intact. Live posting stays disabled. No price/payment, authorization, persistence, numbering, migration or dependency change is included; PR #30 remains separate.
 
@@ -117,9 +117,9 @@ During development, the first wording test incorrectly expected a different exis
 
 The repository formatting run's 192 warnings were checked read-only against `git show 3c85fb2:<file>` and Prettier's formatted output: each differs only by CRLF. Scoped formatting is separately green; no unrelated file or Git setting was normalized. The earlier **1,927-test full suite** and integrated sale/rate/inventory/host results above remain **historical**, not rerun for this presentation-only correction. The fresh focused suite includes the existing exact checkout/payment regression file. Authentication/storage/security implementation, dependencies and financial rules are unchanged, so database/native financial smokes and audit were not repeated.
 
-Technical review and owner/native-speaker approval of the new receipt wording remain pending. Automated PDFs and agent inspection do not establish physical-printer margins, paper handling, OS print-dialog acceptance or hands-on keyboard/IME usability. The scheduled existing-lab TEST ring sale, stock removal and reopen/history acceptance remains separate and pending; this correction does not bypass its clock safeguard or claim that workflow completed. All other CONFIRMED/OPEN/PROVISIONAL rules and deployment limitations remain unchanged; no Pawn work is started.
+Technical review accepted at `3c823fa` (merged PR #37); owner/native-speaker approval of the new receipt wording remains pending. Automated PDFs and agent inspection do not establish physical-printer margins, paper handling, OS print-dialog acceptance or hands-on keyboard/IME usability. The scheduled existing-lab TEST ring sale, stock removal and reopen/history acceptance was completed separately (see below). All other CONFIRMED/OPEN/PROVISIONAL rules and deployment limitations remain unchanged; no Pawn work is started.
 
-## Voucher usability follow-up — review pending
+## Voucher usability follow-up — technical review accepted
 
 From merged master `3c823fa196206c30590978917340758aa772b4d7` on isolated `review/voucher-usability`. PR #37 is merged; the preceding pending-review/lab statements describe evidence at that earlier stage. This follow-up does not reopen or modify the enrolled sales-lab profile, its saved sale, rates or credentials. Original master checkout remains untouched. No financial, authorization, database, migration, numbering, dependency or host-security implementation changes; live posting stays disabled and PR #30 remains separate.
 
@@ -160,4 +160,4 @@ Repository formatting's 191 warnings were compared read-only with `git show 3c82
 
 Before this follow-up, agent-run Windows checks on merged `3c823fa` reported the clock safeguard clearing normally, one synthetic TEST ring sale **SALE-000001**, payable **937,500**, physical **11** / chargeable **15 Yway**, **62,500** cash change, removal from available stock and the same sale/reference/stock status after clean close and relaunch. Microsoft Print to PDF produced English/Burmese A5 samples after selecting A5 in the Windows driver. The subsequent keyboard/rendering review reported readable Burmese without overlap, working Tab/Shift+Tab, Page Up/Down and language controls, but no Enter action in the print password and inconsistent operating-owner wording. These are **reported agent-run observations**, not reruns on this branch or owner/native-speaker acceptance. Their local source notes are `C:/Users/R/AppData/Local/Temp/pos-lab-ui-c7230fe097834338a697bd92e8053383/acceptance-report.md` and `voucher-keyboard-review.md`; the enrolled profile and its data are preserved.
 
-This correction's technical acceptance, native-speaker review of wording/month names, physical Burmese keyboard/IME comfort and physical-printer acceptance remain pending. Fresh synthetic input events/PDF inspection do not establish those checks. Deployment, backup/recovery and other CONFIRMED/OPEN/PROVISIONAL rules are unchanged; live posting stays disabled. No Pawn or further feature work begins here.
+Technical review accepted at `e97acde` (merged PR #38); native-speaker review of wording/month names, physical Burmese keyboard/IME comfort and physical-printer acceptance remain pending. Fresh synthetic input events/PDF inspection do not establish those checks. Deployment, backup/recovery and other CONFIRMED/OPEN/PROVISIONAL rules are unchanged; live posting stays disabled. No Pawn or further feature work begins here.

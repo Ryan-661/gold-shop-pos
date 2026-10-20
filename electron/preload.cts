@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { GoldRateApi } from "../src/services/goldRateManagement.js";
 import type { InventoryApi } from "../src/services/inventory.js";
 import type { JewelrySaleApi } from "../src/services/jewelrySale.js";
+import type { ProtectedRecoveryApi } from "../src/services/protectedRecovery.js";
 
 const api: GoldRateApi = {
   read: () => ipcRenderer.invoke("pos-rates:read"),
@@ -40,3 +41,15 @@ const sales: JewelrySaleApi = {
     ipcRenderer.invoke("pos-sale:print", { request, passphrase }),
 };
 contextBridge.exposeInMainWorld("jewelrySales", Object.freeze(sales));
+const recovery: ProtectedRecoveryApi = {
+  inspect: (passphrase) =>
+    ipcRenderer.invoke("pos-recovery:inspect", { passphrase }),
+  backup: (passphrase, recoveryKey) =>
+    ipcRenderer.invoke("pos-recovery:backup", { passphrase, recoveryKey }),
+  restore: (passphrase, recoveryKey) =>
+    ipcRenderer.invoke("pos-recovery:restore", { passphrase, recoveryKey }),
+  confirm: (confirmation, passphrase) =>
+    ipcRenderer.invoke("pos-recovery:confirm", { confirmation, passphrase }),
+  openRestored: () => ipcRenderer.invoke("pos-recovery:open"),
+};
+contextBridge.exposeInMainWorld("protectedRecovery", Object.freeze(recovery));

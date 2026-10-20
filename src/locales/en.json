@@ -1,6 +1,9 @@
 {
   "voucher": {
     "months": {
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec",
       "01": "Jan",
       "02": "Feb",
       "03": "Mar",
@@ -9,10 +12,7 @@
       "06": "Jun",
       "07": "Jul",
       "08": "Aug",
-      "09": "Sep",
-      "10": "Oct",
-      "11": "Nov",
-      "12": "Dec"
+      "09": "Sep"
     },
     "title": "Jewelry sale voucher",
     "testNotice": "TEST / LAB — Not valid for real transactions",
@@ -394,5 +394,45 @@
       "inventory_clock_blocked": "The local clock moved backwards. Saving is blocked pending clock review.",
       "inventory_storage_unavailable": "The result could not be verified. Preserve and retry the original request."
     }
+  },
+  "recovery": {
+    "title": "Protected backup and restore",
+    "desktopOnly": "Protected backup and restore is available in the Windows app.",
+    "limitations": "Development recovery only. Live financial posting remains disabled. Restore creates a separate profile; never run the old and replacement workstations as simultaneous writers.",
+    "custody": "Keep a dedicated backup passphrase offline in the shop safe. Losing it prevents recovery. Anyone with the archive and key can decrypt it. Do not use the owner login passphrase as the backup key.",
+    "action": "Recovery action",
+    "inspect": "Inspect current profile",
+    "backup": "Back up now",
+    "restore": "Restore into a fresh profile",
+    "confirm": "Confirm reconciled continuity",
+    "key": "Backup passphrase (15+ characters)",
+    "repeat": "Repeat backup passphrase",
+    "branch": "Branch identity",
+    "lastReference": "Last saved receipt",
+    "lastTime": "Last saved receipt time (original UTC)",
+    "counter": "Next sales counter",
+    "items": "Registered items",
+    "sales": "Saved sales",
+    "pending": "Restored pending requests",
+    "none": "None",
+    "writeState": "Write status",
+    "locked": "Locked after restore",
+    "unlocked": "No restore lock; other posting restrictions still apply",
+    "busy": "Working…",
+    "backupDone": "Protected backup completed. Keep the archive and recovery key separately.",
+    "restoreDone": "Restore verified in a separate profile. Open it to inspect history and reconcile continuity; writes remain locked.",
+    "confirmed": "Continuity confirmation saved. Existing financial-posting restrictions still apply.",
+    "inspected": "Profile evidence checked.",
+    "recovery_failed": "Recovery failed or is unavailable. Existing files were preserved. Check credentials, archive and destination; do not reset history.",
+    "authorization_denied": "Owner authentication failed or is temporarily unavailable.",
+    "recovery_continuity_required": "Continuity is not established. New writes and numbering remain locked.",
+    "recovery_cancelled": "Cancelled. No backup or restored profile was published.",
+    "openRestored": "Close this app and open the restored profile",
+    "reconcile": "Use independent latest-issued records, not just this backup. Retire the old writer. If later receipts or retry outcomes may be missing, leave writes locked. Copying the displayed reference alone does not establish continuity.",
+    "knownReference": "Latest independently known receipt reference (blank if none)",
+    "knownTime": "Its original UTC saved timestamp (blank if none)",
+    "knownCounter": "Reconciled next sales counter",
+    "complete": "I have reconciled complete issued-number and retry history; there are no unexplained missing or uncertain outcomes.",
+    "pendingReviewed": "I reviewed all restored pending requests and will retain their original payloads and retry identities."
   }
 }

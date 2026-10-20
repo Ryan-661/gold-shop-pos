@@ -177,6 +177,48 @@ export class InventoryStore {
     id(itemId);
     return this.#connection.transaction((tx) => this.#detail(tx, itemId));
   }
+  /** Complete immutable registration evidence, for trusted backup/restore verification. */
+  verifyRecovery() {
+    return this.#connection.transaction((tx) => {
+      const rows = tx.all("SELECT id FROM inventory_items");
+      for (const row of rows) {
+        const detail = this.#detail(tx, id(row.id)),
+          item = detail.item;
+        const retry = tx.get(
+          "SELECT * FROM inventory_registration_retries WHERE item_id=?",
+          [item.id],
+        );
+        if (!retry) throw new InventoryError("inventory_storage_unavailable");
+        const request = captureInventoryRequest(json(retry.payload));
+        const outcome = json(retry.outcome);
+        if (
+          request.retryId !== retry.id ||
+          request.retryId !== detail.history[0]!.retryId ||
+          retry.actor_id !== item.actorId ||
+          !sameContent(request.draft, item.draft) ||
+          !sameContent(outcome, {
+            scope: "committed_inventory_registration",
+            itemId: item.id,
+            lookupCode: item.lookupCode,
+            retryId: request.retryId,
+            registeredAtUtc: item.registeredAtUtc,
+            replayed: false,
+          })
+        )
+          throw new InventoryError("inventory_storage_unavailable");
+      }
+      for (const table of [
+        "inventory_registration_history",
+        "inventory_registration_retries",
+      ])
+        if (
+          tx.get(`SELECT count(*) AS n FROM ${table}`)?.n !==
+          BigInt(rows.length)
+        )
+          throw new InventoryError("inventory_storage_unavailable");
+      return rows.length;
+    });
+  }
   list(input: InventoryListRequest): InventoryPage {
     const request = inventoryFields(inventoryData(input), ["search", "after"]);
     if (

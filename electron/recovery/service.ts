@@ -1,0 +1,645 @@
+import { randomUUID } from "node:crypto";
+import {
+  mkdtemp,
+  readFile,
+  writeFile,
+  rm,
+  lstat,
+  realpath,
+  rename,
+} from "node:fs/promises";
+import path from "node:path";
+import { tmpdir } from "node:os";
+import { SqliteConnection, type SqliteValue } from "../storage/sqlite.js";
+import {
+  applyMigrations,
+  verifyMigrationHistory,
+} from "../storage/migrations.js";
+import {
+  publishRecoveryArtifact,
+  requireAbsent,
+} from "../storage/recoveryArtifact.js";
+import { APP_MIGRATIONS } from "../appMigrations.js";
+import { GoldRateStore } from "../rates/store.js";
+import { InventoryStore, captureInventoryRequest } from "../inventory/store.js";
+import {
+  JewelrySaleStore,
+  type SaleEvidenceProtection,
+} from "../sales/store.js";
+import {
+  captureSaleCommand,
+  saleFields,
+  serializeSale,
+} from "../../src/core/gold/jewelryCheckout.js";
+import { instant, sameContent } from "../../src/core/gold/shopRateEvidence.js";
+import { verifyOwnerCredential } from "../rates/credentials.js";
+import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
+import {
+  encryptArchive,
+  decryptArchive,
+  archiveLimit,
+  RecoveryError,
+  recoveryPassphrase,
+} from "./archive.js";
+
+// Fixed migration-owned identifiers only. Neither SQL nor paths come from the renderer.
+const tables = [
+  "rate_identity",
+  "rate_publications",
+  "rate_current",
+  "rate_confirmations",
+  "rate_audit",
+  "rate_retries",
+  "inventory_items",
+  "inventory_registration_history",
+  "inventory_registration_retries",
+  "jewelry_sale_sequence",
+  "jewelry_sales",
+  "jewelry_sale_movements",
+  "jewelry_sale_payments",
+  "jewelry_sale_audit",
+  "jewelry_sale_retries",
+  "recovery_control",
+  "recovery_audit",
+] as const;
+const protectedTables = new Set<string>([
+  "jewelry_sales",
+  "jewelry_sale_payments",
+]);
+export const pendingKeys = [
+  "pos-jewelry-sale-pending-v1",
+  "gold-shop-pos:inventory-pending-v1",
+] as const;
+export interface PendingBrowserState {
+  readonly sale: string | null;
+  readonly inventory: string | null;
+}
+export interface RecoverySummary {
+  readonly branchId: string;
+  readonly sales: number;
+  readonly items: number;
+  readonly nextCounter: string;
+  readonly lastReference: string | null;
+  readonly lastAtUtc: string | null;
+  readonly pendingCount: number;
+  readonly locked: boolean;
+}
+type PortableCell =
+  | null
+  | string
+  | { integer: string }
+  | { bytes: string }
+  | { protected: string };
+type PortableTables = Record<string, PortableCell[][]>;
+function archiveFields(
+  value: unknown,
+  names: readonly string[],
+): Record<string, unknown> {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    (Object.getPrototypeOf(value) !== Object.prototype &&
+      Object.getPrototypeOf(value) !== null)
+  )
+    throw new RecoveryError();
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  if (
+    Reflect.ownKeys(descriptors).length !== names.length ||
+    names.some(
+      (name) =>
+        !Object.hasOwn(descriptors, name) ||
+        !Object.hasOwn(descriptors[name]!, "value"),
+    )
+  )
+    throw new RecoveryError();
+  return Object.fromEntries(
+    names.map((name) => [name, descriptors[name]!.value]),
+  );
+}
+// Match the reviewed migration columns explicitly; do not widen the adapter's PRAGMA permissions.
+const tableColumns: Record<(typeof tables)[number], string> = {
+  rate_identity:
+    "singleton,branch_id,device_id,owner_id,salt,verifier,staff_active,device_active,membership_active,owner_active,created_at,clock_highwater,blocked_until",
+  rate_publications: "id,purity_id,purpose,evidence",
+  rate_current: "purity_id,purpose,publication_id,reference",
+  rate_confirmations: "id,publication_id,evidence",
+  rate_audit: "id,operation,actor_id,evidence",
+  rate_retries: "id,publication_id,actor_id,payload,result,outcome",
+  inventory_items:
+    "id,lookup_code,branch_id,source,title,registered_at,evidence",
+  inventory_registration_history:
+    "id,item_id,actor_id,branch_id,device_id,evidence",
+  inventory_registration_retries: "id,item_id,actor_id,payload,outcome",
+  jewelry_sale_sequence: "singleton,next_counter",
+  jewelry_sales: "id,branch_id,item_id,reference,counter,at_utc,evidence",
+  jewelry_sale_movements: "item_id,sale_id,operation",
+  jewelry_sale_payments: "sale_id,evidence",
+  jewelry_sale_audit:
+    "sale_id,retry_id,actor_id,device_id,branch_id,at_utc,payload_hash",
+  jewelry_sale_retries: "id,sale_id,actor_id,payload_hash",
+  recovery_control: "singleton,locked,archive_id,restored_at",
+  recovery_audit: "id,operation,actor_id,evidence",
+};
+const columns = (table: (typeof tables)[number]) =>
+  tableColumns[table].split(",");
+function boundedJson(text: unknown): unknown {
+  if (typeof text !== "string" || Buffer.byteLength(text) > archiveLimit)
+    throw new RecoveryError();
+  return JSON.parse(text);
+}
+function cell(
+  value: SqliteValue,
+  protectedValue: boolean,
+  protection: SaleEvidenceProtection,
+): PortableCell {
+  if (value === null || typeof value === "string") return value;
+  if (typeof value === "bigint") return { integer: value.toString() };
+  if (value instanceof Uint8Array)
+    return protectedValue
+      ? { protected: protection.open(value) }
+      : { bytes: Buffer.from(value).toString("base64") };
+  throw new RecoveryError(); // Current schemas contain no SQLite REAL values.
+}
+function value(
+  input: PortableCell,
+  protectedValue: boolean,
+  protection: SaleEvidenceProtection,
+): SqliteValue {
+  if (input === null || typeof input === "string") {
+    if (protectedValue) throw new RecoveryError();
+    return input;
+  }
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Object.keys(input).length !== 1
+  )
+    throw new RecoveryError();
+  if (
+    protectedValue &&
+    "protected" in input &&
+    typeof input.protected === "string"
+  )
+    return protection.seal(input.protected);
+  if (
+    !protectedValue &&
+    "integer" in input &&
+    typeof input.integer === "string" &&
+    /^-?(0|[1-9][0-9]*)$/.test(input.integer)
+  )
+    return BigInt(input.integer);
+  throw new RecoveryError();
+}
+function stores(db: SqliteConnection, protection: SaleEvidenceProtection) {
+  const at = db.get(
+    "SELECT clock_highwater FROM rate_identity WHERE singleton=1",
+  )?.clock_highwater;
+  instant(at);
+  const clock = () => at as string;
+  const rates = new GoldRateStore(db, clock, APP_MIGRATIONS);
+  const inventory = new InventoryStore(db, rates.owner);
+  const sales = new JewelrySaleStore(db, rates.owner, rates, protection, true);
+  return { rates, inventory, sales };
+}
+/** Complete application evidence verification; does not migrate an input archive. */
+export function verifyRecoveryDatabase(
+  db: SqliteConnection,
+  protection: SaleEvidenceProtection,
+) {
+  if (
+    verifyMigrationHistory(db, APP_MIGRATIONS) !== APP_MIGRATIONS.length ||
+    db.get("PRAGMA integrity_check")?.integrity_check !== "ok" ||
+    db.all("PRAGMA foreign_key_check").length
+  )
+    throw new RecoveryError();
+  const known = new Set(["_pos_migrations", ...tables]);
+  for (const row of db.all(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+  ))
+    if (
+      typeof row.name !== "string" ||
+      !known.has(row.name as (typeof tables)[number])
+    )
+      throw new RecoveryError();
+  const { rates, inventory, sales } = stores(db, protection);
+  rates.verifyRecovery();
+  const items = inventory.verifyRecovery(),
+    saleSummary = sales.verifyRecovery();
+  const identity = rates.owner.identity();
+  if (typeof identity?.branch_id !== "string") throw new RecoveryError();
+  const control = db.get("SELECT * FROM recovery_control WHERE singleton=1");
+  if (!control || (control.locked !== 0n && control.locked !== 1n))
+    throw new RecoveryError();
+  if (
+    control.archive_id !== null &&
+    !db.get(
+      "SELECT id FROM recovery_audit WHERE id=? AND operation='restore'",
+      [control.archive_id!],
+    )
+  )
+    throw new RecoveryError();
+  return {
+    ...saleSummary,
+    items,
+    branchId: identity.branch_id,
+    locked: control.locked === 1n,
+  };
+}
+function capturePending(input: PendingBrowserState, sales: JewelrySaleStore) {
+  const data = saleFields(input, ["sale", "inventory"]);
+  let sale = null,
+    inventory = null;
+  if (data.sale !== null) sale = sales.recoveryCommand(data.sale);
+  if (data.inventory !== null) {
+    if (
+      typeof data.inventory !== "string" ||
+      Buffer.byteLength(data.inventory) > 32768
+    )
+      throw new RecoveryError();
+    inventory = captureInventoryRequest(JSON.parse(data.inventory));
+  }
+  return { sale, inventory };
+}
+export class ProtectedRecoveryService {
+  #busy = false;
+  constructor(
+    readonly db: SqliteConnection,
+    readonly rates: GoldRateStore,
+    readonly protection: SaleEvidenceProtection,
+    readonly profile: string,
+    readonly stage: (
+      code:
+        | "authorize"
+        | "snapshot"
+        | "verify"
+        | "serialize"
+        | "encrypt"
+        | "publish",
+    ) => void = () => {},
+  ) {}
+  async backup(
+    destination: string,
+    ownerPassphrase: string,
+    recoveryKey: string,
+    pending: PendingBrowserState | (() => Promise<PendingBrowserState>),
+  ): Promise<RecoverySummary> {
+    if (this.#busy) throw new RecoveryError();
+    const key = recoveryPassphrase(recoveryKey);
+    if (key === ownerPassphrase) throw new RecoveryError();
+    this.#busy = true;
+    let maintenance = false,
+      directory: string | undefined;
+    try {
+      this.stage("authorize");
+      await this.rates.owner.run(
+        "backup_profile",
+        ownerPassphrase,
+        () => undefined,
+      );
+      this.rates.owner.beginMaintenance();
+      maintenance = true;
+      const sourceSales = new JewelrySaleStore(
+        this.db,
+        this.rates.owner,
+        this.rates,
+        this.protection,
+        true,
+      );
+      const drafts = capturePending(
+        typeof pending === "function" ? await pending() : pending,
+        sourceSales,
+      );
+      directory = await mkdtemp(path.join(tmpdir(), "pos-protected-snapshot-"));
+      const snapshot = path.join(directory, "snapshot.sqlite");
+      this.stage("snapshot");
+      await this.db.backupTo(snapshot, APP_MIGRATIONS);
+      const copy = new SqliteConnection(snapshot);
+      let payload: string, summary: RecoverySummary;
+      try {
+        this.stage("verify");
+        const checked = verifyRecoveryDatabase(copy, this.protection);
+        summary = {
+          ...checked,
+          pendingCount:
+            Number(drafts.sale !== null) + Number(drafts.inventory !== null),
+        };
+        const data: PortableTables = {};
+        this.stage("serialize");
+        for (const table of tables) {
+          const names = columns(table);
+          const rows = copy.all(`SELECT * FROM ${table} ORDER BY rowid`);
+          if (rows.length > 100000) throw new RecoveryError();
+          data[table] = rows.map((row) =>
+            names.map((name) =>
+              cell(
+                row[name]!,
+                protectedTables.has(table) && name === "evidence",
+                this.protection,
+              ),
+            ),
+          );
+        }
+        payload = JSON.stringify({
+          version: "GOLD-PROTECTED-BACKUP-V1",
+          archiveId: randomUUID(),
+          createdAtUtc: new Date().toISOString(),
+          migrations: copy
+            .all("SELECT * FROM _pos_migrations")
+            .map((row) => ({ ...row, version: String(row.version) })),
+          data,
+          pending: drafts,
+          summary,
+        });
+      } finally {
+        copy.close();
+      }
+      this.stage("encrypt");
+      const encrypted = await encryptArchive(payload, key);
+      this.stage("publish");
+      await publishRecoveryArtifact(
+        destination,
+        [path.join(this.profile, "rates-v1.sqlite")],
+        async (temporary) => {
+          await writeFile(temporary, encrypted, { flag: "wx", mode: 0o600 });
+          if (
+            (await decryptArchive(await readFile(temporary), key)) !== payload
+          )
+            throw new RecoveryError();
+          return {};
+        },
+      );
+      return summary;
+    } catch (error) {
+      if (error instanceof AuthorizationDeniedError) throw error;
+      throw new RecoveryError();
+    } finally {
+      try {
+        if (directory) await rm(directory, { recursive: true, force: true });
+      } finally {
+        if (maintenance) this.rates.owner.endMaintenance();
+        this.#busy = false;
+      }
+    }
+  }
+  status(): RecoverySummary {
+    const summary = verifyRecoveryDatabase(this.db, this.protection);
+    return { ...summary, pendingCount: this.pendingCount() };
+  }
+  pendingCount(): number {
+    const pending = this.db.get(
+      "SELECT evidence FROM recovery_audit WHERE operation='restore' ORDER BY rowid DESC LIMIT 1",
+    )?.evidence;
+    if (pending === undefined) return 0;
+    const data = saleFields(boundedJson(pending), [
+      "archiveId",
+      "restoredAtUtc",
+      "summary",
+      "pendingCount",
+    ]);
+    if (
+      typeof data.pendingCount !== "number" ||
+      !Number.isInteger(data.pendingCount) ||
+      data.pendingCount < 0 ||
+      data.pendingCount > 2
+    )
+      throw new RecoveryError();
+    return data.pendingCount;
+  }
+  async confirm(input: unknown, credential: string): Promise<RecoverySummary> {
+    const data = saleFields(input, [
+      "lastReference",
+      "lastAtUtc",
+      "nextCounter",
+      "complete",
+      "pendingReviewed",
+    ]);
+    if (data.complete !== true || data.pendingReviewed !== true)
+      throw new RecoveryError("recovery_continuity_required");
+    const before = this.status();
+    return this.rates.owner.run(
+      "confirm_recovery_continuity",
+      credential,
+      (tx, actor, at) => {
+        if (
+          !before.locked ||
+          data.lastReference !== before.lastReference ||
+          data.lastAtUtc !== before.lastAtUtc ||
+          data.nextCounter !== before.nextCounter ||
+          tx.get(
+            "SELECT next_counter FROM jewelry_sale_sequence WHERE singleton=1",
+          )?.next_counter !== before.nextCounter ||
+          tx.get("SELECT locked FROM recovery_control WHERE singleton=1")
+            ?.locked !== 1n
+        )
+          throw new RecoveryError("recovery_continuity_required");
+        tx.run("INSERT INTO recovery_audit VALUES(?,?,?,?)", [
+          randomUUID(),
+          "confirm_continuity",
+          actor.staffId,
+          JSON.stringify({ ...data, atUtc: at, branchId: actor.branchId }),
+        ]);
+        tx.run("UPDATE recovery_control SET locked=0 WHERE singleton=1");
+        return { ...before, locked: false };
+      },
+    );
+  }
+}
+
+/** Supervised trusted path only. Source archive stays read-only; target must not exist. */
+export async function restoreProtectedArchive(
+  archive: string,
+  destination: string,
+  key: string,
+  ownerPassphrase: string,
+  protection: SaleEvidenceProtection,
+  stage: (code: "import" | "verify" | "lock" | "publish") => void = () => {},
+): Promise<RecoverySummary> {
+  recoveryPassphrase(key);
+  const info = await lstat(archive);
+  if (!info.isFile() || info.nlink !== 1 || info.size > archiveLimit)
+    throw new RecoveryError();
+  const source = await realpath(archive),
+    parent = await realpath(path.dirname(destination));
+  if (
+    !path.isAbsolute(destination) ||
+    !/^[a-zA-Z0-9_-]+$/.test(path.basename(destination))
+  )
+    throw new RecoveryError();
+  const target = path.join(parent, path.basename(destination));
+  await requireAbsent(target);
+  const content = archiveFields(
+    boundedJson(await decryptArchive(await readFile(source), key)),
+    [
+      "version",
+      "archiveId",
+      "createdAtUtc",
+      "migrations",
+      "data",
+      "pending",
+      "summary",
+    ],
+  );
+  if (
+    content.version !== "GOLD-PROTECTED-BACKUP-V1" ||
+    typeof content.archiveId !== "string" ||
+    !/^[0-9a-f-]{36}$/.test(content.archiveId)
+  )
+    throw new RecoveryError();
+  instant(content.createdAtUtc);
+  const data = archiveFields(content.data, tables);
+  const identity = data.rate_identity;
+  if (
+    !Array.isArray(identity) ||
+    identity.length !== 1 ||
+    !Array.isArray(identity[0]) ||
+    identity[0].length !== 13
+  )
+    throw new RecoveryError();
+  // Salt/verifier are the stored owner credential, not a new owner or a reset.
+  if (
+    !(await verifyOwnerCredential(
+      ownerPassphrase,
+      identity[0][4],
+      identity[0][5],
+    ))
+  )
+    throw new AuthorizationDeniedError();
+  for (const index of [6, 7, 8, 9])
+    if (value(identity[0][index] as PortableCell, false, protection) !== 1n)
+      throw new AuthorizationDeniedError();
+  const directory = await mkdtemp(path.join(parent, ".pos-restore-"));
+  let db: SqliteConnection | undefined;
+  try {
+    db = new SqliteConnection(path.join(directory, "rates-v1.sqlite"));
+    applyMigrations(db, APP_MIGRATIONS);
+    const expected = db
+      .all("SELECT * FROM _pos_migrations")
+      .map((row) => ({ ...row, version: String(row.version) }));
+    if (
+      !Array.isArray(content.migrations) ||
+      content.migrations.length !== expected.length ||
+      expected.some(
+        (entry, index) =>
+          !sameContent(entry, (content.migrations as unknown[])[index]),
+      )
+    )
+      throw new RecoveryError();
+    const pending = saleFields(content.pending, ["sale", "inventory"]);
+    const pendingSale =
+      pending.sale === null ? null : captureSaleCommand(pending.sale);
+    const pendingInventory =
+      pending.inventory === null
+        ? null
+        : captureInventoryRequest(pending.inventory);
+    stage("import");
+    const columnNames = Object.fromEntries(
+      tables.map((table) => [table, columns(table)]),
+    );
+    db.transaction((tx) => {
+      for (const table of tables) {
+        const names = columnNames[table]!,
+          rows = data[table];
+        if (!Array.isArray(rows) || rows.length > 100000)
+          throw new RecoveryError();
+        if (table === "jewelry_sale_sequence" || table === "recovery_control") {
+          if (rows.length !== 1) throw new RecoveryError();
+          const row = rows[0];
+          if (!Array.isArray(row) || row.length !== names.length)
+            throw new RecoveryError();
+          const decoded = row.map((v: PortableCell, index: number) =>
+            value(
+              v,
+              protectedTables.has(table) && names[index] === "evidence",
+              protection,
+            ),
+          );
+          if (decoded[0] !== 1n) throw new RecoveryError();
+          tx.run(
+            `UPDATE ${table} SET ${names
+              .slice(1)
+              .map((name) => `${name}=?`)
+              .join(",")} WHERE singleton=1`,
+            decoded.slice(1),
+          );
+        } else
+          for (const row of rows) {
+            if (!Array.isArray(row) || row.length !== names.length)
+              throw new RecoveryError();
+            tx.run(
+              `INSERT INTO ${table} (${names.join(",")}) VALUES(${names.map(() => "?").join(",")})`,
+              row.map((v: PortableCell, index: number) =>
+                value(
+                  v,
+                  protectedTables.has(table) && names[index] === "evidence",
+                  protection,
+                ),
+              ),
+            );
+          }
+      }
+    });
+    stage("verify");
+    const summary = {
+      ...verifyRecoveryDatabase(db, protection),
+      pendingCount:
+        Number(pendingSale !== null) + Number(pendingInventory !== null),
+    };
+    if (!sameContent(summary, content.summary)) throw new RecoveryError();
+    const at = new Date().toISOString();
+    stage("lock");
+    db.transaction((tx) => {
+      tx.run(
+        "UPDATE recovery_control SET locked=1,archive_id=?,restored_at=? WHERE singleton=1",
+        [content.archiveId as string, at],
+      );
+      tx.run("INSERT INTO recovery_audit VALUES(?,'restore',?,?)", [
+        content.archiveId as string,
+        String(tx.get("SELECT owner_id FROM rate_identity")!.owner_id),
+        JSON.stringify({
+          archiveId: content.archiveId,
+          restoredAtUtc: at,
+          summary,
+          pendingCount: summary.pendingCount,
+        }),
+      ]);
+    });
+    verifyRecoveryDatabase(db, protection);
+    db.close();
+    db = undefined;
+    const pendingText = JSON.stringify({
+      sale: pendingSale
+        ? Buffer.from(
+            protection.seal(
+              serializeSale({
+                version: "SALE-PENDING-V1",
+                command: pendingSale,
+              }),
+            ),
+          ).toString("base64")
+        : null,
+      inventory: pendingInventory ? JSON.stringify(pendingInventory) : null,
+    });
+    await writeFile(
+      path.join(directory, "restored-pending-v1"),
+      protection.seal(pendingText),
+      { flag: "wx", mode: 0o600 },
+    );
+    await writeFile(
+      path.join(directory, "owner-enrolled-v1"),
+      "local-owner-enrolled-v1\n",
+      { flag: "wx", mode: 0o600 },
+    );
+    await requireAbsent(target);
+    stage("publish");
+    await rename(directory, target);
+    return { ...summary, locked: true };
+  } catch (error) {
+    if (error instanceof AuthorizationDeniedError) throw error;
+    throw new RecoveryError();
+  } finally {
+    db?.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+}

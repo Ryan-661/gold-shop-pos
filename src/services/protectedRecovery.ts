@@ -1,0 +1,48 @@
+export interface RecoverySummary {
+  readonly branchId: string;
+  readonly sales: number;
+  readonly items: number;
+  readonly nextCounter: string;
+  readonly lastReference: string | null;
+  readonly lastAtUtc: string | null;
+  readonly pendingCount: number;
+  readonly locked: boolean;
+}
+export interface ContinuityConfirmation {
+  readonly lastReference: string | null;
+  readonly lastAtUtc: string | null;
+  readonly nextCounter: string;
+  readonly complete: boolean;
+  readonly pendingReviewed: boolean;
+}
+export type RecoveryResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | {
+      readonly ok: false;
+      readonly error:
+        | "authorization_denied"
+        | "recovery_failed"
+        | "recovery_continuity_required"
+        | "recovery_cancelled";
+    };
+export interface ProtectedRecoveryApi {
+  inspect(passphrase: string): Promise<RecoveryResult<RecoverySummary>>;
+  backup(
+    passphrase: string,
+    recoveryKey: string,
+  ): Promise<RecoveryResult<RecoverySummary>>;
+  restore(
+    passphrase: string,
+    recoveryKey: string,
+  ): Promise<RecoveryResult<RecoverySummary>>;
+  confirm(
+    input: ContinuityConfirmation,
+    passphrase: string,
+  ): Promise<RecoveryResult<RecoverySummary>>;
+  openRestored(): Promise<RecoveryResult<null>>;
+}
+declare global {
+  interface Window {
+    readonly protectedRecovery?: ProtectedRecoveryApi;
+  }
+}
