@@ -2,9 +2,35 @@ import en from "../../locales/en.json";
 import my from "../../locales/my.json";
 import { formatExactPreviewValue } from "../../app/jewelryPreviewModel";
 import { validateSalePayment } from "./jewelryCheckout";
+import { instant } from "./shopRateEvidence";
+import { exactDecimal } from "../common";
 import type { SavedJewelrySale } from "../../services/jewelrySale";
 
 type VoucherRow = readonly [label: string, value: string];
+/** Display only: validate the original UTC instant; never use the device timezone. */
+export function formatSaleVoucherTime(
+  atUtc: string,
+  language: "en" | "my",
+): string {
+  const labels = (language === "my" ? my : en).voucher;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Yangon",
+    calendar: "gregory",
+    numberingSystem: "latn",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant(atUtc).date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((value) => value.type === type)!.value;
+  // Electron's ICU locale subset can differ from Node's. Translate month names explicitly.
+  const month = labels.months[part("month") as keyof typeof labels.months];
+  return `${part("day")} ${month} ${part("year")}, ${part("hour")}:${part("minute")}:${part("second")}`;
+}
 export interface SaleVoucherSection {
   readonly id: "metadata" | "weights" | "amounts" | "payments";
   readonly title: string;
@@ -26,7 +52,7 @@ export function saleVoucherSections(
       title: labels.metadata,
       rows: [
         [labels.reference, sale.reference],
-        [labels.at, sale.atUtc],
+        [labels.at, formatSaleVoucherTime(sale.atUtc, language)],
         [labels.item, c.review.item.draft.title],
         [labels.purity, c.review.item.purity!.names[language]],
         [labels.name, c.customer.name],
@@ -71,7 +97,18 @@ export function saleVoucherSections(
             "payable",
           ] as const
         ).map(
-          (key) => [labels[key], formatExactPreviewValue(result[key])] as const,
+          (key) =>
+            [
+              key === "defaultRounded"
+                ? labels.defaultRounded.replaceAll(
+                    "{{increment}}",
+                    formatExactPreviewValue(
+                      exactDecimal(result.policy.roundMmk),
+                    ),
+                  )
+                : labels[key],
+              formatExactPreviewValue(result[key]),
+            ] as const,
         ),
       ],
     },

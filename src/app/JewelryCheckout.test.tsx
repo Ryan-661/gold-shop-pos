@@ -399,6 +399,63 @@ describe("development checkout and protected recovery", () => {
       document.querySelector("[data-sale-voucher]")!.textContent,
     ).toContain("SALE-000001");
   });
+  it("submits printing through the password form, guards empty/busy submits and requires fresh credentials", async () => {
+    let complete!: (
+      value: Awaited<ReturnType<JewelrySaleApi["print"]>>,
+    ) => void;
+    print.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    );
+    render(
+      <MemoryRouter>
+        <SavedSaleVoucher sale={saved} />
+      </MemoryRouter>,
+    );
+    const input = document.getElementById(
+      "sale-print-passphrase",
+    ) as HTMLInputElement;
+    const button = document.getElementById("sale-print") as HTMLButtonElement;
+    const form = input.closest("form")!;
+    expect(form).toBeTruthy();
+    expect(button.type).toBe("submit");
+    expect(form.getAttribute("aria-label")).toBe(i18n.t("checkout.print"));
+    fireEvent.submit(form);
+    expect(print).not.toHaveBeenCalled();
+    change(input.id, "synthetic-print-credential");
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    expect(print).toHaveBeenCalledExactlyOnceWith(
+      { id: saved.id, language: "en" },
+      "synthetic-print-credential",
+    );
+    expect(input.value).toBe("");
+    expect(input.disabled).toBe(true);
+    expect(button.disabled).toBe(true);
+    fireEvent.submit(form);
+    expect(print).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      complete({ ok: false, error: "authorization_denied" });
+    });
+    expect(input.disabled).toBe(false);
+    expect(button.disabled).toBe(true);
+    fireEvent.submit(form);
+    expect(print).toHaveBeenCalledTimes(1);
+    change(input.id, "fresh-synthetic-print-credential");
+    click(button.id);
+    await screen.findByText(i18n.t("checkout.printFailed"));
+    expect(print).toHaveBeenLastCalledWith(
+      { id: saved.id, language: "en" },
+      "fresh-synthetic-print-credential",
+    );
+    expect(print).toHaveBeenCalledTimes(2);
+    expect(input.value).toBe("");
+    expect(finalize).not.toHaveBeenCalled();
+  });
   it.each(["en", "my"] as const)(
     "shows dedicated %s voucher labels and four sections in the saved view",
     async (language) => {

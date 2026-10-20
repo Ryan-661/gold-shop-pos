@@ -61,6 +61,18 @@ async function run() {
             /PRIVATE_SUPPLIER|workshopCostMmk|\(required\)|\(optional\)|လိုအပ်သည်|ဥပမာ/,
           );
           assert.ok(document.text.includes("937,500"));
+          assert.ok(document.text.includes("14:30:00"));
+          assert.ok(
+            document.text.includes(
+              language === "my" ? "29 စက်တင်ဘာ 2026" : "29 Sep 2026",
+            ),
+          );
+          assert.ok(!document.text.includes(sale.atUtc));
+          assert.ok(
+            await window.webContents.executeJavaScript(
+              "document.querySelector('.amounts tr:nth-child(7) th').textContent.includes('100')",
+            ),
+          );
           stage = `${kind}-${language}:pdf`;
           const pdf = await window.webContents.printToPDF({
             pageSize: "A5",

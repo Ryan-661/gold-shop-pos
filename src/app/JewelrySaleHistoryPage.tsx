@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -18,8 +18,10 @@ export function SavedSaleVoucher({
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   const language = i18n.resolvedLanguage === "my" ? "my" : "en";
+  const printing = useRef(false);
   async function print() {
-    if (!window.jewelrySales || busy) return;
+    if (!window.jewelrySales || printing.current || !secret) return;
+    printing.current = true;
     setBusy(true);
     const passphrase = secret;
     setSecret("");
@@ -38,6 +40,7 @@ export function SavedSaleVoucher({
     } catch {
       setStatus("sale_print_failed");
     } finally {
+      printing.current = false;
       setBusy(false);
     }
   }
@@ -66,24 +69,27 @@ export function SavedSaleVoucher({
           </section>
         ))}
       </article>
-      <label htmlFor="sale-print-passphrase">{t("rates.passphrase")}</label>
-      <input
-        id="sale-print-passphrase"
-        type="password"
-        value={secret}
-        autoComplete="off"
-        maxLength={1024}
-        disabled={busy}
-        onChange={(e) => setSecret(e.currentTarget.value)}
-      />
-      <button
-        id="sale-print"
-        type="button"
-        disabled={busy || !secret}
-        onClick={() => void print()}
+      <form
+        aria-label={t("checkout.print")}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void print();
+        }}
       >
-        {t("checkout.print")}
-      </button>
+        <label htmlFor="sale-print-passphrase">{t("rates.passphrase")}</label>
+        <input
+          id="sale-print-passphrase"
+          type="password"
+          value={secret}
+          autoComplete="off"
+          maxLength={1024}
+          disabled={busy}
+          onChange={(e) => setSecret(e.currentTarget.value)}
+        />
+        <button id="sale-print" type="submit" disabled={busy || !secret}>
+          {t("checkout.print")}
+        </button>
+      </form>
       {status && <p role="status">{t(`checkout.${status}`)}</p>}
     </>
   );
