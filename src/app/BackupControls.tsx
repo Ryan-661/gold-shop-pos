@@ -8,6 +8,7 @@ export function BackupControls() {
     [secret, setSecret] = useState(""),
     [key, setKey] = useState(""),
     [repeat, setRepeat] = useState("");
+  const [fingerprint, setFingerprint] = useState("");
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState(""),
     [summary, setSummary] = useState<RecoverySummary>();
@@ -25,6 +26,8 @@ export function BackupControls() {
     !!secret &&
     (!needsKey || !!key) &&
     (mode !== "backup" || (key === repeat && key !== secret)) &&
+    (mode !== "restore" ||
+      /^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{8}){7}$/.test(fingerprint)) &&
     (mode !== "confirm" ||
       (!!summary?.locked && complete && pendingReviewed && !!counter));
   async function submit() {
@@ -42,7 +45,7 @@ export function BackupControls() {
         mode === "backup"
           ? await api.backup(credential, recoveryKey)
           : mode === "restore"
-            ? await api.restore(credential, recoveryKey)
+            ? await api.restore(credential, recoveryKey, fingerprint)
             : mode === "confirm"
               ? await api.confirm(
                   {
@@ -84,11 +87,13 @@ export function BackupControls() {
       <h2 id="recovery-title">{t("recovery.title")}</h2>
       <p>{t("recovery.limitations")}</p>
       <p>{t("recovery.custody")}</p>
+      <p>{t("recovery.fingerprintCustody")}</p>
       {summary && (
         <dl className="inventory-facts" data-recovery-summary>
           {(
             [
               ["branch", summary.branchId],
+              ["ownerFingerprint", summary.ownerFingerprint],
               ["lastReference", summary.lastReference ?? t("recovery.none")],
               ["lastTime", summary.lastAtUtc ?? t("recovery.none")],
               ["counter", summary.nextCounter],
@@ -206,6 +211,29 @@ export function BackupControls() {
                     />
                   </>
                 )}
+              </>
+            )}
+            {mode === "restore" && (
+              <>
+                <label htmlFor="recovery-fingerprint">
+                  {t("recovery.ownerFingerprint")}
+                </label>
+                <input
+                  id="recovery-fingerprint"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby="recovery-fingerprint-help"
+                  maxLength={71}
+                  required
+                  value={fingerprint}
+                  onChange={(event) =>
+                    setFingerprint(event.currentTarget.value)
+                  }
+                />
+                <p id="recovery-fingerprint-help">
+                  {t("recovery.fingerprintHelp")}
+                </p>
               </>
             )}
             {mode === "confirm" && (

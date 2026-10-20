@@ -1,5 +1,6 @@
 export interface RecoverySummary {
   readonly branchId: string;
+  readonly ownerFingerprint: string;
   readonly sales: number;
   readonly items: number;
   readonly nextCounter: string;
@@ -34,6 +35,7 @@ export interface ProtectedRecoveryApi {
   restore(
     passphrase: string,
     recoveryKey: string,
+    ownerFingerprint: string,
   ): Promise<RecoveryResult<RecoverySummary>>;
   confirm(
     input: ContinuityConfirmation,

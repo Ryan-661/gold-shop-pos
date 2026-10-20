@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   mkdtemp,
   readFile,
@@ -10,7 +10,11 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { SqliteConnection, type SqliteValue } from "../storage/sqlite.js";
+import {
+  SqliteConnection,
+  type SqliteValue,
+  type SqliteExecutor,
+} from "../storage/sqlite.js";
 import {
   applyMigrations,
   verifyMigrationHistory,
@@ -34,6 +38,10 @@ import {
 import { instant, sameContent } from "../../src/core/gold/shopRateEvidence.js";
 import { verifyOwnerCredential } from "../rates/credentials.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
+import {
+  captureOwnerFingerprint,
+  ownerFingerprint,
+} from "./ownerFingerprint.js";
 import {
   encryptArchive,
   decryptArchive,
@@ -76,6 +84,7 @@ export interface PendingBrowserState {
 }
 export interface RecoverySummary {
   readonly branchId: string;
+  readonly ownerFingerprint: string;
   readonly sales: number;
   readonly items: number;
   readonly nextCounter: string;
@@ -244,6 +253,12 @@ export function verifyRecoveryDatabase(
     ...saleSummary,
     items,
     branchId: identity.branch_id,
+    ownerFingerprint: ownerFingerprint(
+      identity.branch_id,
+      identity.owner_id,
+      identity.salt,
+      identity.verifier,
+    ),
     locked: control.locked === 1n,
   };
 }
@@ -407,7 +422,118 @@ export class ProtectedRecoveryService {
       throw new RecoveryError();
     return data.pendingCount;
   }
-  async confirm(input: unknown, credential: string): Promise<RecoverySummary> {
+  /** Retain this encrypted manifest after installation. Its absence is not evidence of resolution. */
+  async restoredPending(): Promise<{
+    state: PendingBrowserState;
+    installed: boolean;
+  } | null> {
+    let found: { state: PendingBrowserState; installed: boolean } | null = null;
+    for (const [name, installed] of [
+      ["restored-pending-v1", false],
+      ["restored-pending-installed-v1", true],
+    ] as const) {
+      const file = path.join(this.profile, name);
+      let info;
+      try {
+        info = await lstat(file);
+      } catch (error) {
+        if (
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "ENOENT"
+        )
+          continue;
+        throw new RecoveryError("recovery_continuity_required");
+      }
+      if (
+        found ||
+        !info.isFile() ||
+        info.isSymbolicLink() ||
+        info.nlink !== 1 ||
+        info.size > archiveLimit
+      )
+        throw new RecoveryError("recovery_continuity_required");
+      const data = saleFields(
+        boundedJson(this.protection.open(await readFile(file))),
+        ["sale", "inventory"],
+      );
+      for (const key of ["sale", "inventory"] as const)
+        if (data[key] !== null && typeof data[key] !== "string")
+          throw new RecoveryError("recovery_continuity_required");
+      const state = data as unknown as PendingBrowserState;
+      if (
+        Number(state.sale !== null) + Number(state.inventory !== null) !==
+        this.pendingCount()
+      )
+        throw new RecoveryError("recovery_continuity_required");
+      found = { state, installed };
+    }
+    if (
+      !found &&
+      this.db.get("SELECT archive_id FROM recovery_control WHERE singleton=1")
+        ?.archive_id !== null
+    )
+      throw new RecoveryError("recovery_continuity_required");
+    return found;
+  }
+  /** Complete history is verified by status(); exact committed retries are the only resolution evidence. */
+  assertPendingPreserved(
+    expected: PendingBrowserState,
+    observed: unknown,
+    tx: SqliteExecutor = this.db,
+  ) {
+    const current = saleFields(observed, ["sale", "inventory"]);
+    for (const kind of ["sale", "inventory"] as const)
+      if (current[kind] !== null && typeof current[kind] !== "string")
+        throw new RecoveryError("recovery_continuity_required");
+    const drafts = capturePending(
+      expected,
+      new JewelrySaleStore(
+        this.db,
+        this.rates.owner,
+        this.rates,
+        this.protection,
+        true,
+      ),
+    );
+    const owner = this.rates.owner.identity(tx)?.owner_id;
+    for (const kind of ["sale", "inventory"] as const) {
+      const command = drafts[kind];
+      if (command === null) continue;
+      const retry = tx.get(
+        kind === "sale"
+          ? "SELECT * FROM jewelry_sale_retries WHERE id=?"
+          : "SELECT * FROM inventory_registration_retries WHERE id=?",
+        [command.retryId],
+      );
+      if (retry) {
+        if (
+          retry.actor_id !== owner ||
+          (kind === "sale"
+            ? retry.payload_hash !==
+              createHash("sha256").update(serializeSale(command)).digest("hex")
+            : retry.payload !== JSON.stringify(command))
+        )
+          throw new RecoveryError("recovery_continuity_required");
+      } else if (current[kind] !== expected[kind]) {
+        throw new RecoveryError("recovery_continuity_required");
+      }
+    }
+  }
+  async confirm(
+    input: unknown,
+    credential: string,
+    observed?: PendingBrowserState,
+  ): Promise<RecoverySummary> {
+    const capturedBrowser = saleFields(
+      observed ?? { sale: null, inventory: null },
+      ["sale", "inventory"],
+    );
+    const observedState = {
+      sale: capturedBrowser.sale,
+      inventory: capturedBrowser.inventory,
+    };
     const data = saleFields(input, [
       "lastReference",
       "lastAtUtc",
@@ -418,10 +544,16 @@ export class ProtectedRecoveryService {
     if (data.complete !== true || data.pendingReviewed !== true)
       throw new RecoveryError("recovery_continuity_required");
     const before = this.status();
+    const pending = await this.restoredPending();
+    if (pending && !pending.installed)
+      throw new RecoveryError("recovery_continuity_required");
+    if (pending) this.assertPendingPreserved(pending.state, observedState);
     return this.rates.owner.run(
       "confirm_recovery_continuity",
       credential,
       (tx, actor, at) => {
+        if (pending)
+          this.assertPendingPreserved(pending.state, observedState, tx);
         if (
           !before.locked ||
           data.lastReference !== before.lastReference ||
@@ -454,9 +586,11 @@ export async function restoreProtectedArchive(
   key: string,
   ownerPassphrase: string,
   protection: SaleEvidenceProtection,
+  trustedOwnerFingerprint: string,
   stage: (code: "import" | "verify" | "lock" | "publish") => void = () => {},
 ): Promise<RecoverySummary> {
   recoveryPassphrase(key);
+  const expectedOwner = captureOwnerFingerprint(trustedOwnerFingerprint);
   const info = await lstat(archive);
   if (!info.isFile() || info.nlink !== 1 || info.size > archiveLimit)
     throw new RecoveryError();
@@ -497,7 +631,17 @@ export async function restoreProtectedArchive(
     identity[0].length !== 13
   )
     throw new RecoveryError();
-  // Salt/verifier are the stored owner credential, not a new owner or a reset.
+  // Never trust a verifier solely because it arrived in a backup-key-authenticated archive.
+  // This anchor must come from the owner's independently retained source-profile fingerprint.
+  if (
+    ownerFingerprint(
+      identity[0][1],
+      identity[0][3],
+      identity[0][4],
+      identity[0][5],
+    ) !== expectedOwner
+  )
+    throw new AuthorizationDeniedError();
   if (
     !(await verifyOwnerCredential(
       ownerPassphrase,

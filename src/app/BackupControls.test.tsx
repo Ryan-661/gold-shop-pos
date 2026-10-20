@@ -15,6 +15,8 @@ import type {
 } from "../services/protectedRecovery";
 const summary: RecoverySummary = {
   branchId: "synthetic-branch",
+  ownerFingerprint:
+    "11111111-22222222-33333333-44444444-55555555-66666666-77777777-88888888",
   sales: 1,
   items: 2,
   nextCounter: "2",
@@ -104,5 +106,26 @@ describe("protected recovery controls", () => {
       },
       "synthetic-owner-passphrase",
     );
+  });
+  it("requires the separate original fingerprint for restore and displays it after authenticated backup", async () => {
+    await i18n.changeLanguage("en");
+    const api = setup();
+    change("recovery-mode", "restore");
+    change("recovery-owner", "synthetic-owner-passphrase");
+    change("recovery-key", "synthetic-backup-passphrase");
+    submit();
+    expect(api.restore).not.toHaveBeenCalled();
+    change("recovery-fingerprint", summary.ownerFingerprint);
+    await act(async () => submit());
+    expect(api.restore).toHaveBeenCalledExactlyOnceWith(
+      "synthetic-owner-passphrase",
+      "synthetic-backup-passphrase",
+      summary.ownerFingerprint,
+    );
+    expect(screen.getByText(summary.ownerFingerprint)).toBeTruthy();
+    expect(
+      screen.getByText(i18n.t("recovery.fingerprintCustody")),
+    ).toBeTruthy();
+    expect(document.getElementById("recovery-open")).toBeTruthy();
   });
 });

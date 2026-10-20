@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { requireAbsent } from "../storage/recoveryArtifact.js";
 import { RecoveryError, recoveryPassphrase } from "./archive.js";
 import { capturePassphrase } from "../rates/credentials.js";
+import { captureOwnerFingerprint } from "./ownerFingerprint.js";
 import type { RecoverySummary } from "../../src/services/protectedRecovery.js";
 
 /** Separate Electron userData context: its Local State/DPAPI key must travel with the restored profile. */
@@ -13,9 +14,11 @@ export async function restoreViaWorker(
   destination: string,
   key: string,
   ownerPassphrase: string,
+  trustedOwnerFingerprint: string,
 ): Promise<RecoverySummary> {
   const recoveryKey = recoveryPassphrase(key),
-    credential = capturePassphrase(ownerPassphrase);
+    credential = capturePassphrase(ownerPassphrase),
+    ownerFingerprint = captureOwnerFingerprint(trustedOwnerFingerprint);
   const parent = await realpath(path.dirname(destination));
   if (
     !path.isAbsolute(destination) ||
@@ -50,7 +53,12 @@ export async function restoreViaWorker(
       child.on("message", (message: unknown) => {
         if (message === "ready" && !sent) {
           sent = true;
-          child.send({ archive, recoveryKey, ownerPassphrase: credential });
+          child.send({
+            archive,
+            recoveryKey,
+            ownerPassphrase: credential,
+            ownerFingerprint,
+          });
           return;
         }
         if (

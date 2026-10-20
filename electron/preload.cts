@@ -46,8 +46,12 @@ const recovery: ProtectedRecoveryApi = {
     ipcRenderer.invoke("pos-recovery:inspect", { passphrase }),
   backup: (passphrase, recoveryKey) =>
     ipcRenderer.invoke("pos-recovery:backup", { passphrase, recoveryKey }),
-  restore: (passphrase, recoveryKey) =>
-    ipcRenderer.invoke("pos-recovery:restore", { passphrase, recoveryKey }),
+  restore: (passphrase, recoveryKey, ownerFingerprint) =>
+    ipcRenderer.invoke("pos-recovery:restore", {
+      passphrase,
+      recoveryKey,
+      ownerFingerprint,
+    }),
   confirm: (confirmation, passphrase) =>
     ipcRenderer.invoke("pos-recovery:confirm", { confirmation, passphrase }),
   openRestored: () => ipcRenderer.invoke("pos-recovery:open"),

@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtemp, readFile, writeFile, readdir, rm } from "node:fs/promises";
+import {
+  mkdtemp,
+  readFile,
+  writeFile,
+  readdir,
+  rm,
+  rename,
+} from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -18,6 +25,7 @@ import { SqliteConnection } from "../storage/sqlite";
 import { GoldRateStore } from "../rates/store";
 import { JewelrySaleStore } from "../sales/store";
 import { APP_MIGRATIONS } from "../appMigrations";
+import { createOwnerCredential } from "../rates/credentials";
 const owned: string[] = [];
 const connections: SqliteConnection[] = [];
 afterEach(async () => {
@@ -106,6 +114,7 @@ describe(
         fixtureKey,
         fixtureOwner,
         targetProtection,
+        f.service.status().ownerFingerprint,
         (code) => console.info("restore-stage", code),
       );
       expect(summary).toMatchObject({
@@ -116,6 +125,15 @@ describe(
         locked: true,
       });
       expect(await readFile(f.archive)).toEqual(bytes);
+      const restoredBrowserState = JSON.parse(
+        targetProtection.open(
+          await readFile(path.join(f.target, "restored-pending-v1")),
+        ),
+      ) as { sale: string; inventory: null };
+      await rename(
+        path.join(f.target, "restored-pending-v1"),
+        path.join(f.target, "restored-pending-installed-v1"),
+      );
       const db = new SqliteConnection(path.join(f.target, "rates-v1.sqlite"));
       connections.push(db);
       const rates = new GoldRateStore(db, f.clock, APP_MIGRATIONS),
@@ -162,6 +180,7 @@ describe(
             pendingReviewed: true,
           },
           fixtureOwner,
+          restoredBrowserState,
         ),
       ).rejects.toThrow("recovery_continuity_required");
       expect(service.status().locked).toBe(true);
@@ -175,6 +194,7 @@ describe(
             pendingReviewed: true,
           },
           "wrong-synthetic-owner-passphrase",
+          restoredBrowserState,
         ),
       ).rejects.toThrow("authorization_denied");
       const confirmed = await service.confirm(
@@ -186,6 +206,7 @@ describe(
           pendingReviewed: true,
         },
         fixtureOwner,
+        restoredBrowserState,
       );
       expect(confirmed.locked).toBe(false);
       const replay = await sales.finalize(sales.protect(command), fixtureOwner);
@@ -235,6 +256,7 @@ describe(
           fixtureKey,
           "wrong-synthetic-owner-passphrase",
           independentTestProtection(),
+          f.service.status().ownerFingerprint,
         ),
       ).rejects.toThrow("authorization_denied");
       expect(await readdir(f.root)).not.toContain("restored");
@@ -246,6 +268,7 @@ describe(
           fixtureKey,
           fixtureOwner,
           independentTestProtection(),
+          f.service.status().ownerFingerprint,
         ),
       ).rejects.toThrow();
       expect(await readFile(f.target, "utf8")).toBe("unrelated-data");
@@ -294,6 +317,7 @@ describe(
             fixtureKey,
             fixtureOwner,
             independentTestProtection(),
+            f.service.status().ownerFingerprint,
           ),
         ).rejects.toThrow("recovery_failed");
         expect(await readdir(f.root)).not.toContain("restored");
@@ -304,6 +328,41 @@ describe(
         ).toBe(false);
       }
       expect(await readFile(f.archive)).toEqual(original);
+    });
+    it("rejects an archive-key holder replacing the original owner verifier", async () => {
+      const f = await fixture();
+      await f.service.backup(f.archive, fixtureOwner, fixtureKey, {
+        sale: null,
+        inventory: null,
+      });
+      const original = await readFile(f.archive);
+      const payload = JSON.parse(
+        await decryptArchive(original, fixtureKey),
+      ) as {
+        data: { rate_identity: unknown[][] };
+      };
+      const replacement = "synthetic-replacement-owner-passphrase";
+      const credential = await createOwnerCredential(replacement);
+      payload.data.rate_identity[0]![4] = credential.salt;
+      payload.data.rate_identity[0]![5] = credential.verifier;
+      const forged = path.join(f.root, "forged.posbackup");
+      await writeFile(
+        forged,
+        await encryptArchive(JSON.stringify(payload), fixtureKey),
+      );
+      await expect(
+        restoreProtectedArchive(
+          forged,
+          f.target,
+          fixtureKey,
+          replacement,
+          independentTestProtection(),
+          f.service.status().ownerFingerprint,
+        ),
+      ).rejects.toThrow();
+      expect(await readdir(f.root)).not.toContain("restored");
+      expect(await readFile(f.archive)).toEqual(original);
+      expect(f.rates.owner.identity()!.verifier).not.toBe(credential.verifier);
     });
     it("holds a maintenance gate across asynchronous snapshot work and recovers after failure", async () => {
       const f = await fixture();

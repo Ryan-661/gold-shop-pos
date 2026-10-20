@@ -120,6 +120,8 @@ The UI still has no live checkout, pawn, payment or approval actions. Local owne
 
 ## Documentation reconciliation record — RESOLVED
 
+PR #39 policy provenance and the later independent owner-fingerprint approval are recorded in [the authoritative recovery rules](shop-rules.md#protected-backup-and-restore-v1--confirmed-direction). Destination, key custody and supervised restore policy approvals do not establish implementation acceptance, external archive provenance or operational recovery completeness. An actual different-account/machine drill remains pending.
+
 The four previously identified conflicts are resolved in the active documentation. `shop-rules.md` now records the owner's latest decisions; `business-rules.md`, README, TASKS, architecture, database and feature notes use the same scope and statuses. AGENTS identifies the primary business-rule source. These resolutions do not implement application features, choose a final database schema or approve remaining OPEN rules.
 
 1. **RESOLVED — commercial-rate status. SUPERSEDED:** earlier blanket statements that lower-purity commercial pricing awaited a derived/manual/override choice. Commercial 15-Pae and 16-Pae rates are independently entered by purity/purpose; automatic 16-to-15 derivation is prohibited. Generic preview functions remain historical calculation capabilities, not a live policy alternative.

@@ -2,6 +2,8 @@
 
 Protected Backup & Restore v1 is under review in this branch: Settings provides owner-authenticated protected export, supervised fresh-profile restore and a durable continuity lock. See [the capability and recovery drill](docs/protected-backup-restore-v1.md) and [fresh validation](docs/validation/protected-backup-restore-v1.md). Inventory and Jewelry Sale/voucher technical reviews through merged PR #38 are accepted; native-speaker, IME and physical-printer acceptance remain separate. Live financial posting stays disabled.
 
+Recovery now also requires the original owner-verification fingerprint recorded separately offline after authenticated inspection/backup. Do not trust a fingerprint supplied inside the archive. Both passphrases remain required; missing independent evidence or unresolved missing pending requests blocks restore/continuity. Policy approvals and review-correction evidence are documented in the linked capability.
+
 Current technically accepted feature: [persistent offline Gold Rate Management v1](docs/gold-rate-v1.md), connected to desktop Jewelry Price Preview. Financial posting remains disabled. Historical disconnected-foundation descriptions below retain their original evidence; the rate-only integration now has the narrow exceptions documented in that capability.
 
 Foundation preview for a bilingual Myanmar gold shop POS and pawn system. **It is not a working POS and cannot process real transactions.** Read `AGENTS.md`, `TASKS.md`, and the relevant `docs/` files before changing code.

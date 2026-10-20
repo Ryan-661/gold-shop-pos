@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
+import { once } from "node:events";
 import {
   independentTestProtection,
   recoveryFixture,
@@ -24,6 +25,7 @@ import { APP_MIGRATIONS } from "./appMigrations.js";
 import { restoreViaWorker } from "./recovery/workerRunner.js";
 import { launchDesktop } from "./host.js";
 import { attachRecoveryIpc } from "./recovery/ipc.js";
+import { selectedRecoveryProfile } from "./recovery/activation.js";
 import { attachSaleIpc } from "./sales/ipc.js";
 import { attachRateIpc } from "./rates/ipc.js";
 import { attachInventoryIpc } from "./inventory/ipc.js";
@@ -36,16 +38,26 @@ const args = process.argv,
   root = path.resolve(args[index + 1] ?? ""),
   phase = args.includes("--verify")
     ? "verify"
-    : args.includes("--reopened")
-      ? "reopened"
-      : "prepare";
+    : args.includes("--handover")
+      ? "handover"
+      : args.includes("--reopened")
+        ? "reopened"
+        : "prepare";
 if (
   index < 0 ||
   path.dirname(root) !== path.resolve(tmpdir()) ||
   !path.basename(root).startsWith("pos-protected-smoke-")
 )
   throw new Error("invalid_recovery_smoke_path");
-const target = path.join(root, "target"),
+const selectionBase = path.join(root, "selection-base");
+const explicit = args.indexOf("--recovery-profile");
+const target =
+    phase === "handover" || phase === "reopened"
+      ? selectedRecoveryProfile(
+          selectionBase,
+          phase === "handover" ? args[explicit + 1] : undefined,
+        )
+      : path.join(root, "target"),
   source = path.join(root, "source"),
   screenshots = path.join(root, "screenshots");
 app.setPath(
@@ -95,6 +107,7 @@ async function run() {
           fixtureKey,
           fixtureOwner,
           independent,
+          service.status().ownerFingerprint,
         );
         assert.equal(summary.locked, true);
         assert.deepEqual(await readFile(first), bytes);
@@ -126,6 +139,7 @@ async function run() {
             target,
             fixtureKey,
             fixtureOwner,
+            service.status().ownerFingerprint,
           );
         } finally {
           db.close();
@@ -147,13 +161,32 @@ async function run() {
           preload: fileURLToPath(new URL("./preload.cjs", import.meta.url)),
           attach: (window) => {
             detachers.push(
-              attachRecoveryIpc(window, service, false, true, {
-                backup: async () => path.join(root, `ui-${phase}.posbackup`),
-                restore: async () => ({
-                  archive: path.join(root, `ui-${phase}.posbackup`),
-                  parent: root,
-                }),
-              }),
+              attachRecoveryIpc(
+                window,
+                service,
+                false,
+                true,
+                {
+                  backup: async () => path.join(root, `ui-${phase}.posbackup`),
+                  restore: async () => ({
+                    archive: path.join(root, "handover.posbackup"),
+                    parent: root,
+                  }),
+                },
+                selectionBase,
+                (profile) =>
+                  app.relaunch({
+                    execPath: process.execPath,
+                    args: [
+                      fileURLToPath(import.meta.url),
+                      "--recovery-test-root",
+                      root,
+                      "--handover",
+                      "--recovery-profile",
+                      profile,
+                    ],
+                  }),
+              ),
             );
             detachers.push(attachSaleIpc(window, runtime.sales, false));
             detachers.push(attachRateIpc(window, runtime.store, false));
@@ -245,6 +278,32 @@ async function run() {
               );
             }
           }
+          // Inspect the new restore field itself, including focused narrow Burmese layout.
+          await evaluate(
+            `(() => { const e=document.getElementById('recovery-mode');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'restore');e.dispatchEvent(new Event('change',{bubbles:true})); })()`,
+          );
+          await delay(80);
+          for (const language of ["en", "my"]) {
+            await evaluate(
+              `Array.from(document.querySelectorAll('button')).find(b=>b.textContent===${JSON.stringify(language === "en" ? "English" : "မြန်မာ")}).click()`,
+            );
+            for (const width of [375, 768, 1280]) {
+              window.setContentSize(width, 900);
+              await evaluate(
+                "(() => { const e=document.getElementById('recovery-fingerprint');e.focus();e.scrollIntoView({block:'center'}); })()",
+              );
+              await delay(120);
+              assert.ok(
+                await evaluate(
+                  "document.activeElement.id==='recovery-fingerprint' && document.documentElement.scrollWidth <= innerWidth",
+                ),
+              );
+              await writeFile(
+                path.join(screenshots, `restore-${language}-${width}.png`),
+                (await wc.capturePage()).toPNG(),
+              );
+            }
+          }
           stage = "ui-backup";
           await delay(1100);
           await evaluate(
@@ -269,12 +328,6 @@ async function run() {
             (await readFile(path.join(root, "ui-verify.posbackup"))).length >
               100,
           );
-          stage = "ipc-restore";
-          await delay(1100);
-          const restored = await evaluate<{ ok: boolean }>(
-            `window.protectedRecovery.restore(${credential},${key})`,
-          );
-          assert.ok(restored.ok);
           stage = "continuity";
           await delay(1100);
           const confirmation = {
@@ -284,6 +337,18 @@ async function run() {
             complete: true,
             pendingReviewed: true,
           };
+          await evaluate(
+            "localStorage.removeItem('pos-jewelry-sale-pending-v1')",
+          );
+          const missingPending = await evaluate<{ ok: boolean; error: string }>(
+            `window.protectedRecovery.confirm(${JSON.stringify(confirmation)},${credential})`,
+          );
+          assert.equal(missingPending.ok, false);
+          assert.equal(missingPending.error, "recovery_continuity_required");
+          assert.equal(service.status().locked, true);
+          await evaluate(
+            `localStorage.setItem('pos-jewelry-sale-pending-v1',${JSON.stringify(envelope)})`,
+          );
           const unlocked = await evaluate<{ ok: boolean }>(
             `window.protectedRecovery.confirm(${JSON.stringify(confirmation)},${credential})`,
           );
@@ -313,11 +378,65 @@ async function run() {
           await evaluate(
             "localStorage.removeItem('pos-jewelry-sale-pending-v1')",
           );
+          // Re-read installed evidence after resolution: no resurrection or blanket missing-file success.
+          const reloaded = once(wc, "did-finish-load");
+          wc.reload();
+          await reloaded;
+          await delay(500);
+          stage = "handover-archive";
+          await delay(1100);
+          await service.backup(
+            path.join(root, "handover.posbackup"),
+            fixtureOwner,
+            fixtureKey,
+            { sale: null, inventory: null },
+          );
+          stage = "ipc-restore";
+          await delay(1100);
+          const restored = await evaluate<{ ok: boolean }>(
+            `window.protectedRecovery.restore(${credential},${key},${JSON.stringify(checked.value.ownerFingerprint)})`,
+          );
+          assert.ok(restored.ok);
+          stage = "ipc-open-and-relaunch";
+          const holdQuit = (event: Electron.Event) => event.preventDefault();
+          app.on("before-quit", holdQuit);
+          try {
+            assert.ok(
+              (
+                await evaluate<{ ok: boolean }>(
+                  "window.protectedRecovery.openRestored()",
+                )
+              ).ok,
+            );
+            assert.notEqual(selectedRecoveryProfile(selectionBase), target);
+          } finally {
+            app.removeListener("before-quit", holdQuit);
+          }
         } else {
-          assert.equal(checked.value.locked, false);
+          assert.equal(selectedRecoveryProfile(selectionBase), target);
+          assert.equal(checked.value.locked, phase === "handover");
           assert.equal(checked.value.sales, 2);
           assert.equal(checked.value.nextCounter, "3");
           assert.equal(checked.value.lastReference, "SALE-000002");
+          if (phase === "handover") {
+            stage = "handover-continuity";
+            await delay(1100);
+            const confirmation = {
+              lastReference: checked.value.lastReference,
+              lastAtUtc: checked.value.lastAtUtc,
+              nextCounter: checked.value.nextCounter,
+              complete: true,
+              pendingReviewed: true,
+            };
+            assert.ok(
+              (
+                await evaluate<{ ok: boolean }>(
+                  `window.protectedRecovery.confirm(${JSON.stringify(confirmation)},${credential})`,
+                )
+              ).ok,
+            );
+            assert.equal(service.status().locked, false);
+          }
         }
         for (const detach of detachers.splice(0).reverse()) detach();
         window.destroy();
@@ -330,7 +449,13 @@ async function run() {
       `Protected recovery smoke passed (${phase}): ${JSON.stringify({ electron: process.versions.electron, node: process.versions.node, sqlite: process.versions.sqlite, platform: process.platform })}; independent-key portability and native same-account DPAPI evidence; actual different-account/machine drill remains pending.`,
     );
     clearTimeout(timeout);
-    app.exit(0);
+    if (phase === "handover")
+      await writeFile(
+        path.join(root, "handover-success.json"),
+        JSON.stringify({ pid: process.pid, profile: target }),
+      );
+    if (phase === "verify") app.quit();
+    else app.exit(0);
   } catch {
     console.error(`Protected recovery smoke failed:${phase}:${stage}`);
     clearTimeout(timeout);

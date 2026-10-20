@@ -6,7 +6,7 @@ import {
   type IpcMainInvokeEvent,
 } from "electron";
 import path from "node:path";
-import { readFile, rename } from "node:fs/promises";
+import { rename } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -21,6 +21,7 @@ import {
 import { restoreViaWorker } from "./workerRunner.js";
 import type { RecoveryResult } from "../../src/services/protectedRecovery.js";
 import { activateRestoredProfile } from "./activation.js";
+import { captureOwnerFingerprint } from "./ownerFingerprint.js";
 
 export async function recoveryResult<T>(
   work: () => Promise<T>,
@@ -44,24 +45,14 @@ export async function seedRestoredPending(
   window: BrowserWindow,
   service: ProtectedRecoveryService,
 ) {
-  const file = path.join(service.profile, "restored-pending-v1");
-  let bytes: Buffer;
-  try {
-    bytes = await readFile(file);
-  } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "ENOENT"
-    )
-      return;
-    throw new RecoveryError();
+  const pending = await service.restoredPending();
+  if (!pending) return;
+  if (pending.installed) {
+    service.status();
+    service.assertPendingPreserved(pending.state, await pendingStorage(window));
+    return;
   }
-  const data = saleFields(JSON.parse(service.protection.open(bytes)), [
-    "sale",
-    "inventory",
-  ]);
+  const data = pending.state;
   const pairs = [
     [pendingKeys[0], data.sale],
     [pendingKeys[1], data.inventory],
@@ -69,10 +60,16 @@ export async function seedRestoredPending(
   const script = `(() => { for (const [key, value] of ${JSON.stringify(pairs)}) { if(value === null) continue; const old=localStorage.getItem(key); if(old!==null && old!==value) return false; localStorage.setItem(key,value); if(localStorage.getItem(key)!==value) return false; } return true; })()`;
   if (!(await window.webContents.executeJavaScript(script)))
     throw new RecoveryError();
+  service.assertPendingPreserved(data, await pendingStorage(window));
   await rename(
-    file,
+    path.join(service.profile, "restored-pending-v1"),
     path.join(service.profile, "restored-pending-installed-v1"),
   );
+}
+function pendingStorage(window: BrowserWindow): Promise<PendingBrowserState> {
+  return window.webContents.executeJavaScript(
+    `({sale: localStorage.getItem(${JSON.stringify(pendingKeys[0])}), inventory: localStorage.getItem(${JSON.stringify(pendingKeys[1])})})`,
+  ) as Promise<PendingBrowserState>;
 }
 export interface RecoveryDialogs {
   backup(window: BrowserWindow): Promise<string | null>;
@@ -110,10 +107,21 @@ export function attachRecoveryIpc(
   salesLab: boolean,
   dialogs: RecoveryDialogs = nativeDialogs,
   activationBase = service.profile,
+  // Trusted main-process injection for the isolated native drill's entry; never renderer supplied.
+  relaunch: (target: string) => void = (target) =>
+    app.relaunch({
+      args: [
+        app.getAppPath(),
+        "--recovery-profile",
+        target,
+        ...(salesLab ? ["--sales-lab"] : []),
+      ],
+    }),
 ) {
   let busy = false,
     restoredPath: string | null = null,
-    seeded = false;
+    seeded = false,
+    generation = 0;
   let quitRequested = false;
   const beforeQuit = (event: Electron.Event) => {
     if (busy) {
@@ -123,12 +131,14 @@ export function attachRecoveryIpc(
   };
   app.on("before-quit", beforeQuit);
   const seed = () => {
+    seeded = false;
+    const started = ++generation;
     void seedRestoredPending(window, service)
       .then(() => {
-        seeded = true;
+        if (started === generation) seeded = true;
       })
       .catch(() => {
-        seeded = false;
+        if (started === generation) seeded = false;
       });
   };
   window.webContents.on("did-finish-load", seed);
@@ -170,20 +180,19 @@ export function attachRecoveryIpc(
       key = recoveryPassphrase(d.recoveryKey);
     const destination = await dialogs.backup(window);
     if (!destination) throw new RecoveryError("recovery_cancelled");
-    return service.backup(
-      destination,
-      credential,
-      key,
-      () =>
-        window.webContents.executeJavaScript(
-          `({sale: localStorage.getItem(${JSON.stringify(pendingKeys[0])}), inventory: localStorage.getItem(${JSON.stringify(pendingKeys[1])})})`,
-        ) as Promise<PendingBrowserState>,
+    return service.backup(destination, credential, key, () =>
+      pendingStorage(window),
     );
   });
   handle("restore", async (input) => {
-    const d = saleFields(input, ["passphrase", "recoveryKey"]),
+    const d = saleFields(input, [
+        "passphrase",
+        "recoveryKey",
+        "ownerFingerprint",
+      ]),
       credential = capturePassphrase(d.passphrase),
-      key = recoveryPassphrase(d.recoveryKey);
+      key = recoveryPassphrase(d.recoveryKey),
+      fingerprint = captureOwnerFingerprint(d.ownerFingerprint);
     const choice = await dialogs.restore(window);
     if (!choice) throw new RecoveryError("recovery_cancelled");
     const target = path.join(
@@ -195,6 +204,7 @@ export function attachRecoveryIpc(
       target,
       key,
       credential,
+      fingerprint,
     );
     restoredPath = target;
     return summary;
@@ -202,19 +212,16 @@ export function attachRecoveryIpc(
   handle("confirm", async (input) => {
     if (!seeded) throw new RecoveryError("recovery_continuity_required");
     const d = saleFields(input, ["confirmation", "passphrase"]);
-    return service.confirm(d.confirmation, capturePassphrase(d.passphrase));
+    return service.confirm(
+      d.confirmation,
+      capturePassphrase(d.passphrase),
+      await pendingStorage(window),
+    );
   });
   handle("open", async () => {
     if (!restoredPath) throw new RecoveryError();
     activateRestoredProfile(activationBase, restoredPath);
-    app.relaunch({
-      args: [
-        app.getAppPath(),
-        "--recovery-profile",
-        restoredPath,
-        ...(salesLab ? ["--sales-lab"] : []),
-      ],
-    });
+    relaunch(restoredPath);
     app.quit();
     return null;
   });

@@ -2,7 +2,74 @@
 
 Isolated `review/protected-backup-restore-v1` from clean synchronized master `e97acde129d804912b7d0a77f1fab3505b9bbdec`. The original tracked checkout, enrolled sales lab (`%APPDATA%\gold-shop-pos-sales-lab-v1`) and PR #30 remain untouched. Destination, offline backup-key custody and supervised locked-profile restore policies were explicitly approved together by the owner before implementation. Scope, engineering boundaries and manual recovery drill: [capability](../protected-backup-restore-v1.md) and [shop rules](../shop-rules.md#protected-backup-and-restore-v1--confirmed-direction). Live financial posting remains disabled in ordinary/packaged profiles.
 
-## Fresh commands and results
+## PR #39 blocking-review correction — review pending
+
+Baseline `400ea957b3faac094b5e46ccd9df1960a30534e3` was clean. Fresh regressions first ran against its unchanged implementation:
+
+`npm test -- electron/recovery/service.test.ts electron/recovery/ipc.test.ts -t "replacing the original|storage disappears" --no-file-parallelism`
+
+**3 failed as expected, 7 skipped**: an archive-key holder could substitute the original owner verifier and restore normally; deleting installed pending storage allowed continuity confirmation both before confirmation and across reopen. All fixtures and profiles were isolated and synthetic.
+
+Correction introduces the separately retained fingerprint approved during this review. Restore captures the independent fingerprint, rejects an archived credential mismatch before staging, then still checks the original owner passphrase. The fingerprint is never supplied automatically from the archive. Installed encrypted pending evidence is retained/re-read; missing unresolved requests and missing manifests block confirmation. Exact committed sale/inventory retry payloads, verified against complete history, can establish resolution without resurrecting commands.
+
+| Command/check                                                                                                   | Fresh correction result                                                                |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `npm test -- electron/recovery/ src/app/BackupControls.test.tsx src/locales/i18n.test.ts --no-file-parallelism` | 21 passed, 6 files                                                                     |
+| `npm test -- --no-file-parallelism`                                                                             | 1,962 passed, 65 files; final run 129.67 seconds                                       |
+| `npm run typecheck` / `npm run lint`                                                                            | Passed                                                                                 |
+| `npm run recovery:smoke` (includes application and Electron builds)                                             | Passed four processes: prepare, verify, relaunched handover, ordinary-selection reopen |
+| Scoped formatting and working/staged whitespace                                                                 | Passed on the complete correction diff                                                 |
+| `npm run format:check`                                                                                          | Failed: 219 unchanged CRLF-only baseline files; no unrelated normalization             |
+
+Approval provenance is the actual owner reply to the three grouped questions in this implementation conversation: **“Approve this destination policy”**, **“Approve this recovery-key policy”**, **“Approve this restore policy”**. During this correction the owner also answered **“Approve a separately retained owner-verification fingerprint”**. [Authoritative scope](../shop-rules.md#protected-backup-and-restore-v1--confirmed-direction). These establish policy only; implementation review and operational acceptance remain pending. The independent reviewer's 1,955 serial passes and earlier two parallel credential timeouts are reported evidence, not reruns by this correction.
+
+Fresh outer runtime: Node **24.20.0**, npm **11.19.0**; native Windows x64: Electron **44.7.0**, embedded Node **24.21.0**, SQLite **3.53.4**. Dependencies, applied migration SQL and original owner credentials are unchanged. No audit or unrelated native suite rerun is claimed.
+
+### Actual handover and pending-preservation evidence
+
+The final `npm run recovery:smoke` creates only operation-owned synthetic profiles. `prepare` exports and restores through independent protection keys and the actual target-profile worker. `verify` exercises the preload/IPC/UI, proves a missing unresolved browser request blocks continuity, restores that exact encrypted request, confirms continuity, completes/replays `SALE-000002` once, then reloads a new document after removing the now-resolved pending request. It exports a fresh archive, calls the actual restore IPC and **Open restored profile** IPC, and verifies that the atomic `active-recovery-profile-v1` pointer selected the new target.
+
+Open restored profile calls real Electron `app.relaunch`/quit. The drill injects only the isolated test entry and namespace for relaunch, never normal enrolled paths. The relaunched `handover` child runs the normal selection helper before setting `userData`, checks that the explicit target agrees with saved selection, reads both original sales/counter `3`, proves the fresh restore is locked and confirms reconciled continuity. Its success/PID evidence is written only after the assertions and database close. The launcher waits for that child to exit before `reopened`, which receives **no target path or `--recovery-profile` argument** and resolves solely through the persisted selection pointer. It verifies unlocked state, the same branch/history and `SALE-000002`/counter `3`. This exercises the production selection helper and actual IPC handover with a dedicated harness main entry; it does not claim that ordinary `desktop:start` was separately manually launched.
+
+Local retained synthetic evidence: `C:\Users\R\AppData\Local\Temp\pos-protected-smoke-OCIHSG`, including `handover-success.json`, protected synthetic archives and 12 screenshots. Both languages at 375/768/1280 CSS px passed document-width checks; focused fingerprint controls retained focus while resizing. Fresh narrow Burmese restore screenshot was visually inspected for glyph rendering, label/help separation and no horizontal clipping. This is agent-run evidence, not native-speaker, owner IME or different-account acceptance. All temporary profile directories were removed only after the child processes exited; existing source/lab profiles were not opened.
+
+Formatting detail: an intermediate correction check reported 220 warnings, including one then-unformatted changed harness file; scoped formatting corrected it. Final `npm run format:check` exits **1**, with **219** warnings. A read-only Node/Prettier comparison of every listed file against `HEAD` found **219 unchanged CRLF-only files, zero exceptions**. The check does not alter files or global Git settings. Scoped Prettier, local Markdown links/anchors, and working/staged whitespace were checked separately. PR #30 remains untouched.
+
+Final scoped commands: `$changed = @(git diff --cached --name-only); & .\node_modules\.bin\prettier.cmd --check $changed`, `git diff --check`, and `git diff --cached --check`. The temporary read-only Markdown checker found **125 local links / 71 heading anchors, zero failures**. The baseline formatting comparison and link checker ran as `node "$env:TEMP\pos-recovery-review-checks.mjs" --format --links`; the helper is local validation tooling, not an application or committed file.
+
+### Exact correction scope
+
+The 25-file correction changes recovery validation/transport/UI, directly related regressions, the native harness and documentation. Migration-name mentions in architecture/database/report are corrected to the actual existing identity; no migration code changes.
+
+```text
+README.md
+TASKS.md
+docs/architecture.md
+docs/database.md
+docs/open-questions.md
+docs/protected-backup-restore-v1.md
+docs/security.md
+docs/shop-rules.md
+docs/validation/protected-backup-restore-v1.md
+electron/preload.cts
+electron/protected-recovery-smoke.ts
+electron/recovery-worker.ts
+electron/recovery/ipc.test.ts
+electron/recovery/ipc.ts
+electron/recovery/ownerFingerprint.test.ts
+electron/recovery/ownerFingerprint.ts
+electron/recovery/service.test.ts
+electron/recovery/service.ts
+electron/recovery/workerRunner.ts
+scripts/protected-recovery-smoke.mjs
+src/app/BackupControls.test.tsx
+src/app/BackupControls.tsx
+src/locales/en.json
+src/locales/my.json
+src/services/protectedRecovery.ts
+```
+
+## Initial reported commands and results at `400ea957` — historical
 
 Outer runtime: **Node 24.20.0 / npm 11.19.0**. Native Windows x64 runtime: **Electron 44.7.0 / embedded Node 24.21.0 / SQLite 3.53.4 / Chromium 152.0.7977.130**. No dependency or lockfile changes; `package.json` adds `recovery:smoke` only.
 
@@ -27,7 +94,7 @@ Outer runtime: **Node 24.20.0 / npm 11.19.0**. Native Windows x64 runtime: **Ele
   - Preserves Unicode Burmese text, exact rational numerator/denominator strings, migration identities/checksums, branch identity, sequence state and immutable associations without coercion.
   - Decrypts DPAPI-protected sale/payment and pending-checkout evidence in memory only during export, and re-seals under an independent protection context (`source-key A` → `target-key B`) during restore, with zero plaintext customer staging files.
 - **Supervised fresh-profile restore, continuity lock and pending recovery (`electron/recovery/service.ts`, `electron/recovery/migration.ts`, `electron/recovery/activation.ts`):**
-  - Appended migration 4 (`protected-recovery-v1`) adds `recovery_control` and `recovery_audit` without altering migrations 1–3.
+  - Appended migration 4 (actual recorded identity `protected-profile-recovery-v1`) adds `recovery_control` and `recovery_audit` without altering migrations 1–3.
   - Restored profiles start with `recovery_control.locked = 1`. Rate publication/reconfirmation, inventory registration and sale protection/finalization fail closed with `restore_continuity_locked` at the shared owner/SQLite boundary while locked.
   - Wrong owner passphrases, wrong backup keys, existing destination paths, tampered ciphertext/headers, and authenticated archives with contradictory migration/sequence/business rows fail closed and clean up only operation-owned staging directories while preserving existing files.
   - Continuity confirmation requires fresh owner authentication, exact reconciliation of `lastReference`, `lastAtUtc` and `nextCounter`, installation of any restored pending requests (`restored-pending-v1`), and explicit continuity/pending-review attestations.
@@ -35,14 +102,14 @@ Outer runtime: **Node 24.20.0 / npm 11.19.0**. Native Windows x64 runtime: **Ele
 - **UI, preload/IPC and native three-process Windows smoke (`npm run recovery:smoke`):**
   - `src/app/BackupControls.tsx` and `electron/recovery/ipc.ts` provide bilingual English/Burmese recovery controls on `/settings`, clear passphrase fields immediately on submit, validate main-frame/origin senders, capture bounded own-data inputs and return redacted error codes.
   - Process 1 (`prepare`): enrolls a synthetic source profile, publishes/confirms 15/16-Pae rates, registers two synthetic items, finalizes `SALE-000001` (`937,500 MMK`), seeds persisted inventory and encrypted sale pending requests, and exports a protected archive while verifying that same-passphrase reuse and existing destination paths are rejected.
-  - Process 2 (`verify`): exercises independent-key restore (`Key A` → `Key B`), then runs the actual target-profile Electron worker (`electron/recovery-worker.ts`) to re-seal DPAPI blobs under a fresh target `userData` protection context; verifies locked writes across Rates, Inventory and Sales, inspects readable restored rates/stock/sale/payment/history and pending counts, seeds restored pending requests into local storage, rejects mismatched continuity inputs, confirms continuity with matching `SALE-000001` / `nextCounter: 2`, recovers the pending checkout as `SALE-000002`, and activates the restored profile pointer (`active-profile-v1.json`).
-  - Process 3 (`reopened`): launches against the activated restored profile after process exit, verifies `locked: false`, intact `SALE-000001` and `SALE-000002` history, preserved branch identity and sequence counter (`3`), and renders bilingual `/settings` recovery layouts at `375`, `768` and `1280` CSS px with zero horizontal overflow or console errors.
+  - Process 2 (`verify`): exercises target-profile worker restore and UI/preload/IPC, verifies restored history, installs pending requests, confirms continuity and continues as `SALE-000002`. **Correction:** this original phase did not invoke Open restored profile or activate a selection pointer.
+  - Process 3 (`reopened`): reopened a fixed target path, verified unlocked state and preserved history/counter. **It did not verify restart through saved selection.** Bilingual screenshots/width checks were performed in `verify`, not `reopened`. The original activation-coverage claim was inaccurate; the correction harness exercises that path directly.
   - Retained local synthetic smoke artifacts and screenshots: `C:\Users\R\AppData\Local\Temp\pos-protected-smoke-Iss9l3` (`screenshots/{en,my}-{375,768,1280}.png` and synthetic `.posbackup` archives). Temporary synthetic database profiles were removed after all child processes exited.
 
 ## Failures found and resolved during implementation
 
 - **Target-profile Windows DPAPI context (`electron/recovery-worker.ts`, `electron/recovery/workerRunner.ts`):** Early native testing showed that sealing `safeStorage` blobs inside the exporting Electron process bound them to the source profile's `Local State` encryption context rather than the fresh target profile's context. Restore now spawns a dedicated non-window Electron worker with `--user-data-dir` set to the staged target profile, passes credentials once over a private Node IPC pipe, seals all restored sale/payment/pending-checkout blobs inside that target context, verifies readability, and publishes the complete target directory atomically.
-- **Migration head expectations in existing store upgrade tests (`electron/rates/store.ts`, `electron/inventory/store.test.ts`, `electron/sales/store.test.ts`):** Appending migration 4 (`protected-recovery-v1`) caused existing upgrade assertions expecting migration head `3` to fail (`expected 4 to be 3`, including a second reopen assertion in `electron/inventory/store.test.ts` caught during the full-suite run). Those head assertions were updated to `4` while keeping all prior identity, rate, inventory and migration-checksum preservation checks intact.
+- **Migration head expectations in existing store upgrade tests (`electron/rates/store.ts`, `electron/inventory/store.test.ts`, `electron/sales/store.test.ts`):** Appending migration 4 (`protected-profile-recovery-v1`) caused existing upgrade assertions expecting migration head `3` to fail (`expected 4 to be 3`, including a second reopen assertion in `electron/inventory/store.test.ts` caught during the full-suite run). Those head assertions were updated to `4` while keeping all prior identity, rate, inventory and migration-checksum preservation checks intact.
 - **Window teardown listener removal in native smoke (`electron/recovery/ipc.ts`, `electron/protected-recovery-smoke.ts`):** An initial full native smoke run failed during `verify:continued-sale` cleanup because `window.destroy()` ran before `attachRecoveryIpc`'s detacher removed the `did-finish-load` listener on `window.webContents` (`TypeError: Object has been destroyed`). Guarded `removeListener` with `!window.isDestroyed()` and invoked detachers before destroying the test window; subsequent `npm run recovery:smoke` runs passed all three processes cleanly.
 - **Duplicate field label on Settings (`src/app/BackupControls.tsx`):** Visual inspection of the initial native screenshots revealed `"Recovery action"` / `"လုပ်ဆောင်ချက်"` rendered twice because both `<legend>` and `<label htmlFor="recovery-mode">` used `t("recovery.action")`. Removed the redundant `<legend>` and regenerated/inspected the `375`/`768`/`1280` screenshots in `pos-protected-smoke-Iss9l3`.
 

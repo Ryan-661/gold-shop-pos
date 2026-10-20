@@ -28,11 +28,13 @@ else {
         "archive",
         "recoveryKey",
         "ownerPassphrase",
+        "ownerFingerprint",
       ]);
       if (
         typeof data.archive !== "string" ||
         typeof data.recoveryKey !== "string" ||
-        typeof data.ownerPassphrase !== "string"
+        typeof data.ownerPassphrase !== "string" ||
+        typeof data.ownerFingerprint !== "string"
       )
         throw new Error("invalid_restore_request");
       const summary = await restoreProtectedArchive(
@@ -41,6 +43,7 @@ else {
         data.recoveryKey,
         data.ownerPassphrase,
         windowsSaleProtection,
+        data.ownerFingerprint,
       );
       process.send?.({ ok: true, summary }, () => app.quit());
     })().catch(() => {

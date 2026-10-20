@@ -1,7 +1,8 @@
 import { build } from "vite";
 import electron from "electron";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm, readdir } from "node:fs/promises";
+import { mkdtemp, rm, readdir, readFile } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import process from "node:process";
@@ -59,8 +60,38 @@ async function launch(phase) {
   });
 }
 try {
+  async function handoverExited() {
+    for (let i = 0; i < 600; i++) {
+      let evidence;
+      try {
+        evidence = JSON.parse(
+          await readFile(path.join(root, "handover-success.json"), "utf8"),
+        );
+      } catch {
+        await delay(100);
+        continue;
+      }
+      if (
+        !Number.isSafeInteger(evidence.pid) ||
+        evidence.pid <= 0 ||
+        typeof evidence.profile !== "string" ||
+        path.dirname(evidence.profile) !== root
+      )
+        return false;
+      try {
+        process.kill(evidence.pid, 0);
+      } catch {
+        return true;
+      }
+      await delay(100);
+    }
+    return false;
+  }
   process.exitCode =
-    (await launch("")) && (await launch("verify")) && (await launch("reopened"))
+    (await launch("")) &&
+    (await launch("verify")) &&
+    (await handoverExited()) &&
+    (await launch("reopened"))
       ? 0
       : 1;
 } finally {

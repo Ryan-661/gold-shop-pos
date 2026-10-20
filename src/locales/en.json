@@ -432,6 +432,9 @@
     "knownReference": "Latest independently known receipt reference (blank if none)",
     "knownTime": "Its original UTC saved timestamp (blank if none)",
     "knownCounter": "Reconciled next sales counter",
+    "ownerFingerprint": "Original owner verification fingerprint",
+    "fingerprintCustody": "After authenticated inspection or backup, write down the owner verification fingerprint separately offline. Restore requires that original trusted record as well as both passphrases. Do not take the fingerprint from the archive or an untrusted replacement. Without it, restore is unavailable.",
+    "fingerprintHelp": "Enter the complete fingerprint from your separately retained original owner record (eight groups of eight hexadecimal characters). This public evidence is not a password; its authenticity depends on keeping the trusted original separately.",
     "complete": "I have reconciled complete issued-number and retry history; there are no unexplained missing or uncertain outcomes.",
     "pendingReviewed": "I reviewed all restored pending requests and will retain their original payloads and retry identities."
   }

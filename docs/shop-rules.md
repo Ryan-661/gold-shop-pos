@@ -15,6 +15,10 @@ The owner authorizes Back up now to a folder/removable drive chosen through the 
 
 Only the owner may supervise restore into a fresh separate profile, using the backup passphrase and the restored owner's existing passphrase. Keep new writes and numbering locked until complete restored records/retries are reconciled with the latest independently known issued records and the owner explicitly confirms continuity. Incomplete or uncertain history stays locked. The last restored reference alone does not prove completeness; never restart a branch sequence or reassign an issued number. [Implementation proposal/evidence and remaining operational gates](protected-backup-restore-v1.md) do not authorize live posting, credential reset or multiple writers.
 
+Approval provenance: the owner explicitly replied **“Approve this destination policy”**, **“Approve this recovery-key policy”** and **“Approve this restore policy”** to the three grouped policy questions in this implementation conversation. These approvals establish the policies above, not implementation acceptance or a completed recovery drill.
+
+During PR #39 correction, the owner additionally approved **“Approve a separately retained owner-verification fingerprint”**. Record the original owner's public verification fingerprint separately offline during authenticated inspection/backup, and use that independently retained record during supervised restore. Archive-supplied credentials or a fingerprint copied from that same archive cannot establish original-owner identity. Without the independent record, restore stays unavailable. This confirms the separate verification evidence; its hashing/encoding are engineering choices, not a new account/reset/transfer policy.
+
 ## Inventory registration v1 — CONFIRMED
 
 The owner confirms that only the owner may finalize inventory entries in v1. Support `EXISTING_STOCK` and `NEW_INTAKE`; registering existing stock implies no new purchase, payment or physical delivery. Stock registration and actual supplier/workshop payment remain separate; this decides no workshop agreement/payment timing.
