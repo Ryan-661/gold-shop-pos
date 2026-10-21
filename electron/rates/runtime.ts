@@ -8,6 +8,7 @@ import { InventoryStore } from "../inventory/store.js";
 import { GoldRateStore, RateError } from "./store.js";
 import { JewelrySaleStore } from "../sales/store.js";
 import { windowsSaleProtection } from "../sales/protection.js";
+import { PawnStore } from "../pawn/store.js";
 
 export function rateProfilePath(
   development: boolean,
@@ -61,7 +62,16 @@ export function openRateRuntime(profile: string, salesLab = false) {
         "SELECT archive_id FROM recovery_control WHERE singleton=1",
       )?.archive_id === "string",
     );
-    return { store, inventory, sales, connection, enrollmentPath };
+    const pawns = new PawnStore(
+      connection,
+      store.owner,
+      windowsSaleProtection,
+      salesLab,
+      typeof connection.get(
+        "SELECT archive_id FROM recovery_control WHERE singleton=1",
+      )?.archive_id === "string",
+    );
+    return { store, inventory, sales, pawns, connection, enrollmentPath };
   } catch (error) {
     connection.close();
     throw error;

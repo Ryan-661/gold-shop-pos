@@ -19,6 +19,18 @@ export function BackupControls() {
     [pendingReviewed, setPendingReviewed] = useState(false),
     [restored, setRestored] = useState(false);
   const active = useRef(false);
+  const [pawnEvidence, setPawnEvidence] = useState({
+    reference: "",
+    atUtc: "",
+    counter: "",
+    events: "",
+    eventAtUtc: "",
+  });
+  const hasPawns =
+    !!summary?.pawn &&
+    (summary.pawn.contracts > 0 ||
+      summary.pawn.pendingCount > 0 ||
+      summary.pawn.events !== "0");
   const api = window.protectedRecovery;
   if (!api) return <p>{t("recovery.desktopOnly")}</p>;
   const needsKey = mode === "backup" || mode === "restore";
@@ -29,7 +41,11 @@ export function BackupControls() {
     (mode !== "restore" ||
       /^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{8}){7}$/.test(fingerprint)) &&
     (mode !== "confirm" ||
-      (!!summary?.locked && complete && pendingReviewed && !!counter));
+      (!!summary?.locked &&
+        complete &&
+        pendingReviewed &&
+        !!counter &&
+        (!hasPawns || (!!pawnEvidence.counter && !!pawnEvidence.events))));
   async function submit() {
     if (!api || active.current || !valid || restored) return;
     active.current = true;
@@ -54,6 +70,15 @@ export function BackupControls() {
                     nextCounter: counter,
                     complete,
                     pendingReviewed,
+                    ...(hasPawns
+                      ? {
+                          pawnLastReference: pawnEvidence.reference || null,
+                          pawnLastAtUtc: pawnEvidence.atUtc || null,
+                          pawnNextCounter: pawnEvidence.counter,
+                          pawnEvents: pawnEvidence.events,
+                          pawnLastEventAtUtc: pawnEvidence.eventAtUtc || null,
+                        }
+                      : {}),
                   },
                   credential,
                 )
@@ -107,6 +132,28 @@ export function BackupControls() {
               <dd>{value}</dd>
             </div>
           ))}
+          {summary.pawn &&
+            (
+              [
+                [
+                  "pawnReference",
+                  summary.pawn.lastReference ?? t("recovery.none"),
+                ],
+                ["pawnTime", summary.pawn.lastAtUtc ?? t("recovery.none")],
+                ["pawnCounter", summary.pawn.nextCounter],
+                ["pawnEvents", summary.pawn.events],
+                [
+                  "pawnEventTime",
+                  summary.pawn.lastEventAtUtc ?? t("recovery.none"),
+                ],
+                ["pawnPending", String(summary.pawn.pendingCount)],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt>{t(`recovery.${label}`)}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
           <div>
             <dt>{t("recovery.writeState")}</dt>
             <dd>
@@ -264,6 +311,38 @@ export function BackupControls() {
                   onChange={(event) => setCounter(event.currentTarget.value)}
                   maxLength={30}
                 />
+                {hasPawns && (
+                  <fieldset data-recovery-pawn>
+                    <legend>{t("recovery.pawnTitle")}</legend>
+                    <p>{t("recovery.pawnKnown")}</p>
+                    {(
+                      [
+                        ["reference", "pawnReference"],
+                        ["atUtc", "pawnTime"],
+                        ["counter", "pawnCounter"],
+                        ["events", "pawnEvents"],
+                        ["eventAtUtc", "pawnEventTime"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div key={key}>
+                        <label htmlFor={`recovery-pawn-${key}`}>
+                          {t(`recovery.${label}`)}
+                        </label>
+                        <input
+                          id={`recovery-pawn-${key}`}
+                          value={pawnEvidence[key]}
+                          maxLength={80}
+                          onChange={(event) =>
+                            setPawnEvidence((old) => ({
+                              ...old,
+                              [key]: event.currentTarget.value,
+                            }))
+                          }
+                        />
+                      </div>
+                    ))}
+                  </fieldset>
+                )}
                 <label>
                   <input
                     id="recovery-complete"

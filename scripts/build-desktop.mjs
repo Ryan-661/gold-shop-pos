@@ -21,6 +21,7 @@ await build({
         "inventory-smoke": "electron/inventory-smoke.ts",
         "sales-smoke": "electron/sales-smoke.ts",
         "recovery-worker": "electron/recovery-worker.ts",
+        "pawn-smoke": "electron/pawn-smoke.ts",
       },
       external: ["electron"],
       output: {

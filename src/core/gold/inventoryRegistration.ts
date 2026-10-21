@@ -344,45 +344,10 @@ export function normalizeInventoryDraft(
 ) {
   const draft = captureInventoryDraft(draftInput);
   const weightStandard = captureWeightStandard(standardInput);
-  const weights = { gross: null, stone: null, netGold: null } as Record<
-    InventoryMeasurementName,
-    InventoryMeasurement | null
-  >;
-  for (const field of inventoryMeasurementNames) {
-    try {
-      const source = draft.measurements[field];
-      weights[field] =
-        source === null ? null : measured(source, weightStandard, field);
-    } catch (error) {
-      if (
-        error instanceof InventoryInputError &&
-        error.field === field &&
-        error.component !== undefined
-      )
-        throw error;
-      invalid(field);
-    }
-  }
-  const gross = weights.gross?.conversion.exactValue;
-  if (gross && BigInt(gross.numerator) <= 0n) invalid("gross");
-  if (gross) {
-    for (const field of ["stone", "netGold"] as const) {
-      const amount = weights[field]?.conversion.exactValue;
-      if (amount && compareExact(amount, gross) > 0) invalid(field);
-    }
-    if (
-      weights.stone &&
-      weights.netGold &&
-      compareExact(
-        addExact(
-          weights.stone.conversion.exactValue,
-          weights.netGold.conversion.exactValue,
-        ),
-        gross,
-      ) > 0
-    )
-      invalid("measurements");
-  }
+  const weights = normalizePhysicalMeasurements(
+    draft.measurements,
+    weightStandard,
+  );
   function equivalent(raw: string | null, field: string, step: string) {
     try {
       return raw === null ? null : manualWeightDecimal(raw, step);
@@ -417,6 +382,63 @@ export function normalizeInventoryDraft(
       previewWeightInputPolicy.shopProfitYwayStep,
     ),
   });
+}
+
+/** Physical source validation/conversion shared with customer collateral; no ownership record. */
+export function capturePhysicalMeasurements(input: unknown) {
+  const data = inventoryFields(inventoryData(input), inventoryMeasurementNames);
+  return freezeInventory(
+    Object.fromEntries(
+      inventoryMeasurementNames.map((name) => [name, manual(data[name], name)]),
+    ) as Record<InventoryMeasurementName, ManualInventoryMeasurement | null>,
+  );
+}
+export function normalizePhysicalMeasurements(
+  input: unknown,
+  standardInput: WeightStandardSnapshot = MY_GOLD_WEIGHT_STANDARD,
+) {
+  const sources = capturePhysicalMeasurements(input);
+  const weightStandard = captureWeightStandard(standardInput);
+  const weights = { gross: null, stone: null, netGold: null } as Record<
+    InventoryMeasurementName,
+    InventoryMeasurement | null
+  >;
+  for (const field of inventoryMeasurementNames) {
+    try {
+      const source = sources[field];
+      weights[field] =
+        source === null ? null : measured(source, weightStandard, field);
+    } catch (error) {
+      if (
+        error instanceof InventoryInputError &&
+        error.field === field &&
+        error.component !== undefined
+      )
+        throw error;
+      invalid(field);
+    }
+  }
+  const gross = weights.gross?.conversion.exactValue;
+  if (gross && BigInt(gross.numerator) <= 0n) invalid("gross");
+  if (gross) {
+    for (const field of ["stone", "netGold"] as const) {
+      const amount = weights[field]?.conversion.exactValue;
+      if (amount && compareExact(amount, gross) > 0) invalid(field);
+    }
+    if (
+      weights.stone &&
+      weights.netGold &&
+      compareExact(
+        addExact(
+          weights.stone.conversion.exactValue,
+          weights.netGold.conversion.exactValue,
+        ),
+        gross,
+      ) > 0
+    )
+      invalid("measurements");
+  }
+  return freezeInventory(weights);
 }
 export function createInventoryRegistration(
   draft: unknown,

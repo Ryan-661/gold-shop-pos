@@ -35,7 +35,12 @@ export type LocalOwnerOperation =
   | "register_inventory"
   | "finalize_jewelry_sale"
   | "read_jewelry_sales"
-  | "print_jewelry_sale";
+  | "print_jewelry_sale"
+  | "prepare_pawn"
+  | "commit_pawn"
+  | "abandon_pawn"
+  | "read_pawns"
+  | "print_pawn";
 // Recovery does not grant a remembered privileged session or posting permission.
 type RecoveryOperation = "backup_profile" | "confirm_recovery_continuity";
 type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
@@ -149,6 +154,11 @@ export class LocalOwnerAuthority {
         "finalize_jewelry_sale",
         "read_jewelry_sales",
         "print_jewelry_sale",
+        "prepare_pawn",
+        "commit_pawn",
+        "abandon_pawn",
+        "read_pawns",
+        "print_pawn",
         "backup_profile",
         "confirm_recovery_continuity",
       ].includes(operation)
@@ -194,6 +204,9 @@ export class LocalOwnerAuthority {
             "reconfirm_shop_rate",
             "register_inventory",
             "finalize_jewelry_sale",
+            "prepare_pawn",
+            "commit_pawn",
+            "abandon_pawn",
           ].includes(operation)
         )
           this.assertWritable(tx);
@@ -208,6 +221,9 @@ export class LocalOwnerAuthority {
             "reconfirm_shop_rate",
             "register_inventory",
             "finalize_jewelry_sale",
+            "prepare_pawn",
+            "commit_pawn",
+            "abandon_pawn",
           ].includes(operation)
         )
           this.assertWritable(tx);

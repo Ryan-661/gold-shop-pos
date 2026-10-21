@@ -8,6 +8,15 @@ export interface RecoverySummary {
   readonly lastAtUtc: string | null;
   readonly pendingCount: number;
   readonly locked: boolean;
+  readonly pawn?: {
+    readonly contracts: number;
+    readonly events: string;
+    readonly nextCounter: string;
+    readonly lastReference: string | null;
+    readonly lastAtUtc: string | null;
+    readonly lastEventAtUtc: string | null;
+    readonly pendingCount: number;
+  };
 }
 export interface ContinuityConfirmation {
   readonly lastReference: string | null;
@@ -15,6 +24,11 @@ export interface ContinuityConfirmation {
   readonly nextCounter: string;
   readonly complete: boolean;
   readonly pendingReviewed: boolean;
+  readonly pawnLastReference?: string | null;
+  readonly pawnLastAtUtc?: string | null;
+  readonly pawnNextCounter?: string;
+  readonly pawnEvents?: string;
+  readonly pawnLastEventAtUtc?: string | null;
 }
 export type RecoveryResult<T> =
   | { readonly ok: true; readonly value: T }

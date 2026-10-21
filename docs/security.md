@@ -1,5 +1,9 @@
 # Security, approvals and recovery
 
+## Pawn Desk v1 boundary — implementation review pending
+
+The bounded [Pawn Desk](pawn-desk-v1.md#schema-retry-and-recovery-engineering-decisions) reuses the existing owner credential and final transaction-scoped owner/session/device checks for every pawn action, including historical retries. It adds fixed main-frame/origin-guarded IPC methods, not renderer authority or a second account. Customer/collateral and payment evidence remain encrypted in SQLite; browser storage holds only an opaque retry pointer. Authenticated preparation/recovery never posts money, and uncertainty locks survive denials/restarts. Separate owner-confirmed original-ticket/customer verification is required for physical return after debt settlement; no lost-ticket, third-party, forfeiture or disposal path exists. Protected backup includes the complete pawn journal, with continuity reconciliation and the shared write lock. Only isolated sales-lab development enables posting; live posting remains disabled. New legal/privacy, human wording/IME/printer and replacement-machine acceptance are not established by automated tests.
+
 Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **technical implementation review accepted at `2e8df25`**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent.
 
 This system handles money, customer identification, and customer-owned pawn collateral. Implement controls before enabling sensitive workflows.

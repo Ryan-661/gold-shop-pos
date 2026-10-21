@@ -817,6 +817,26 @@ body {
   padding: 1rem;
   margin: 1.5rem 0;
 }
+.pawn-page .inventory-facts {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pawn-page button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.65rem;
+  font: inherit;
+  line-height: 1.8;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pawn-page fieldset,
+.pawn-page .inventory-facts > div {
+  min-width: 0;
+}
+.pawn-page input,
+.pawn-page select {
+  box-sizing: border-box;
+}
 @media (min-width: 650px) {
   .inventory-facts {
     grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);
