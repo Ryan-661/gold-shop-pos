@@ -27,7 +27,7 @@ export interface InventoryForm {
     Record<InventoryMeasurementName, InventoryMeasurementForm>
   >;
 }
-function measurement(
+export function physicalMeasurementForm(
   source: ManualInventoryMeasurement | null,
 ): InventoryMeasurementForm {
   return {
@@ -51,29 +51,31 @@ export function inventoryForm(draft?: InventoryDraft): InventoryForm {
     makingYway: draft?.makingYway ?? "",
     profitYway: draft?.profitYway ?? "",
     measurements: {
-      gross: measurement(draft?.measurements.gross ?? null),
-      stone: measurement(draft?.measurements.stone ?? null),
-      netGold: measurement(draft?.measurements.netGold ?? null),
+      gross: physicalMeasurementForm(draft?.measurements.gross ?? null),
+      stone: physicalMeasurementForm(draft?.measurements.stone ?? null),
+      netGold: physicalMeasurementForm(draft?.measurements.netGold ?? null),
     },
   };
 }
+export function physicalMeasurementFromForm(
+  value: InventoryMeasurementForm,
+): ManualInventoryMeasurement | null {
+  return !value.known
+    ? null
+    : value.unit === "gram"
+      ? { unit: "gram", enteredText: value.grams }
+      : {
+          unit: "traditional",
+          components: {
+            kyattha: value.kyattha,
+            pae: value.pae,
+            yway: value.yway,
+          },
+        };
+}
 export function inventoryDraftFromForm(form: InventoryForm): unknown {
   const optional = (value: string) => (value.trim() === "" ? null : value);
-  const weight = (
-    value: InventoryMeasurementForm,
-  ): ManualInventoryMeasurement | null =>
-    !value.known
-      ? null
-      : value.unit === "gram"
-        ? { unit: "gram", enteredText: value.grams }
-        : {
-            unit: "traditional",
-            components: {
-              kyattha: value.kyattha,
-              pae: value.pae,
-              yway: value.yway,
-            },
-          };
+  const weight = physicalMeasurementFromForm;
   return {
     source: form.source,
     title: form.title,

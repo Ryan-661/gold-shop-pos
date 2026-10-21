@@ -27,8 +27,8 @@ const DashboardPage = lazy(() =>
   })),
 );
 const PawnOverviewPage = lazy(() =>
-  import("./PawnOverviewPage").then((module) => ({
-    default: module.PawnOverviewPage,
+  import("./PawnDeskPage").then((module) => ({
+    default: module.PawnDeskPage,
   })),
 );
 const RecordListPage = lazy(() =>

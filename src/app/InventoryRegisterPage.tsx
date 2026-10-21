@@ -7,7 +7,6 @@ import {
   InventoryInputError,
   inventoryMeasurementNames,
   normalizeInventoryDraft,
-  type InventoryMeasurementName,
   type InventoryTraditionalComponent,
 } from "../core/gold/inventoryRegistration";
 import type {
@@ -23,112 +22,9 @@ import {
   inventoryDraftFromForm,
   inventoryForm,
   type InventoryForm,
-  type InventoryMeasurementForm,
 } from "./inventoryForm";
 
-function MeasurementInput({
-  name,
-  value,
-  onChange,
-  error,
-  component,
-}: {
-  name: InventoryMeasurementName;
-  value: InventoryMeasurementForm;
-  onChange: (value: InventoryMeasurementForm) => void;
-  error: boolean;
-  component: InventoryTraditionalComponent | undefined;
-}) {
-  const { t } = useTranslation();
-  const prefix = `inventory-${name}`;
-  return (
-    <fieldset className="inventory-measurement">
-      <legend>{t(`inventory.fields.${name}`)}</legend>
-      <label className="inventory-check">
-        <input
-          id={`${prefix}-known`}
-          type="checkbox"
-          checked={value.known}
-          onChange={(event) =>
-            onChange({ ...value, known: event.currentTarget.checked })
-          }
-        />
-        {t("inventory.knownMeasurement")}
-      </label>
-      {!value.known ? (
-        <p className="inventory-missing">{t("inventory.unknown")}</p>
-      ) : (
-        <>
-          <label htmlFor={`${prefix}-unit`}>{t("inventory.sourceUnit")}</label>
-          <select
-            id={`${prefix}-unit`}
-            value={value.unit}
-            onChange={(event) =>
-              onChange({
-                ...value,
-                unit: event.currentTarget
-                  .value as InventoryMeasurementForm["unit"],
-              })
-            }
-          >
-            <option value="gram">{t("inventory.gramInput")}</option>
-            <option value="traditional">
-              {t("inventory.traditionalInput")}
-            </option>
-          </select>
-          {value.unit === "gram" ? (
-            <>
-              <label htmlFor={`${prefix}-grams`}>
-                {t("inventory.gramInput")}
-              </label>
-              <input
-                id={`${prefix}-grams`}
-                inputMode="decimal"
-                value={value.grams}
-                maxLength={64}
-                aria-invalid={error && component === undefined}
-                aria-describedby={`${prefix}-hint${error && component === undefined ? " inventory-field-error" : ""}`}
-                onChange={(event) =>
-                  onChange({ ...value, grams: event.currentTarget.value })
-                }
-              />
-            </>
-          ) : (
-            <div className="inventory-components">
-              {(["kyattha", "pae", "yway"] as const).map((key) => (
-                <div key={key}>
-                  <label htmlFor={`${prefix}-${key}`}>
-                    {t(`jewelryPreview.units.${key}`)}
-                  </label>
-                  <input
-                    id={`${prefix}-${key}`}
-                    inputMode="decimal"
-                    maxLength={64}
-                    value={value[key]}
-                    aria-invalid={
-                      error && (component === undefined || component === key)
-                    }
-                    aria-describedby={`${prefix}-hint${error && (component === undefined || component === key) ? " inventory-field-error" : ""}`}
-                    onChange={(event) =>
-                      onChange({ ...value, [key]: event.currentTarget.value })
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-          <p id={`${prefix}-hint`} className="preview-field-hint">
-            {t(
-              value.unit === "gram"
-                ? "inventory.gramHint"
-                : "inventory.traditionalHint",
-            )}
-          </p>
-        </>
-      )}
-    </fieldset>
-  );
-}
+import { PhysicalMeasurementInput as MeasurementInput } from "./PhysicalMeasurementInput";
 export function InventoryRegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
