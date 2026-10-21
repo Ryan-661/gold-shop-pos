@@ -1,4 +1,57 @@
-# Protected Backup & Restore v1 validation — review pending
+# Protected Backup & Restore v1 validation — technical review and cross-account drill accepted
+
+Current status: PR #39 was technically accepted and merged at `282d5bd60666ce487d11e5d768a1ce65853ad4b8`. The actual same-computer, different-Windows-account drill below passed and its report was accepted. Replacement-machine recovery and other deployment checks remain pending; replacement-machine testing does not block further development. Live financial posting stays disabled. Earlier implementation/review sections retain their historical commands, results and then-pending status; they are not new checks by this documentation closeout.
+
+## Actual different-Windows-account drill — passed and report accepted
+
+Tested commit: **`282d5bd60666ce487d11e5d768a1ce65853ad4b8`**. Source account `R` (Windows SID ending `1001`) and target standard account `GoldRecoveryDrill` (SID ending `1007`) ran on the **same Windows computer**. This was actual cross-account execution, not simulated independent keys or another same-account smoke. It does not establish replacement-machine recovery.
+
+### Fixtures, provenance and observed outcomes
+
+Fresh, isolated synthetic profiles contained one 15-Pae SHOP_SELL publication of `8,000,000 MMK`, two registered items, completed `SALE-000001` and one encrypted pending checkout. Authenticated source inspection recorded branch identity, latest receipt/time, next counter `2`, original pending retry identity and payload digest. The original owner-verification fingerprint was retained separately before export; the user copied reconciliation notes to paper. Only the protected archive and application/runtime test bundle were transferred, without the source profile or Windows encryption keys. Existing enrolled profiles were preserved.
+
+| Check                                             | Observed result                                                                                                                                                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Settings restore under the target Windows account | Passed with the original synthetic owner credentials, dedicated backup key and independently retained fingerprint, through actual renderer handlers, preload/IPC, worker, SQLite and encryption paths. |
+| Original history/evidence                         | Branch, exact rate publication, original sale/payment snapshot digest, sold-item association, pending retry identity and complete payload matched the source expectations.                             |
+| Before continuity confirmation                    | Authenticated finalization was denied; inspection stayed locked with one sale and next counter `2`.                                                                                                    |
+| Continuity confirmation                           | Settings reconciled the known complete synthetic history and unlocked the test profile without creating a sale or allocating a receipt.                                                                |
+| Pending checkout recovery and explicit review     | Original item/customer/payment data displayed: `11` physical Yway, `15` chargeable-equivalent Yway, `937,500 MMK` payable/cash, `1,000,000 MMK` tender and `62,500 MMK` change.                        |
+| Original pending completion                       | Completed once as `SALE-000002`; two sales, next counter `3`, UI pending request cleared.                                                                                                              |
+| Ordinary restart through saved selection          | Relaunch without `--recovery-profile` selected the restored profile through its saved activation pointer and preserved history.                                                                        |
+| Authenticated historical retry                    | Returned the same `SALE-000002` with `replayed=true`; two sales and next counter `3` remained unchanged. Neither sold item appeared in available stock.                                                |
+
+No implementation defect was observed and no application code changed. The archive SHA-256 remained `23d11e523fe652c982b84a77056b23226f7fc53911ec7c85e79dcaf2745efe5f` after the drill. Final native runtime: **Electron 44.7.0 / embedded Node 24.21.0 / SQLite 3.53.4**; build host Node **24.20.0**.
+
+### Fresh drill commands and retained artifacts
+
+The local operation-owned `<drill-root>` was `C:\Users\Public\Documents\GoldShopRecoveryDrill-5764b6cd`. Temporary test tooling and synthetic profiles were retained for review outside the repository.
+
+| Command/action                                          | Fresh drill result                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `npm run desktop:build`                                 | Passed at the tested commit.                                                                                              |
+| `node <drill-root>\tools\build.mjs`                     | Test-only fixture bundle build passed.                                                                                    |
+| `node <drill-root>\tools\run-source.mjs`                | Actual Windows Electron source preparation/export passed, exit `0`.                                                       |
+| `node --check` on temporary wrapper/controller          | Passed.                                                                                                                   |
+| `node <drill-root>\tools\target-guard.mjs` under `R`    | Denied same-account target launch as intended; guard subprocess exit `1` was expected, not a recovery failure.            |
+| `Start Target.cmd` in `GoldRecoveryDrill`               | Actual Settings restore, profile handover, lock/reconciliation, checkout completion, ordinary relaunch and replay passed. |
+| `Get-FileHash` on `transfer\synthetic-source.posbackup` | Matched the source SHA-256 above.                                                                                         |
+| `git status -sb`; `git rev-parse HEAD`                  | Clean `master` matching `origin/master` at the tested commit.                                                             |
+| `gh pr view 30 --json state,isDraft,headRefOid`         | OPEN/draft; unchanged head `d9d18c90b18491417edd770f080f504b6ca5bba1`.                                                    |
+
+Retained evidence under `<drill-root>\evidence`: `cross-account-report.md` (the full report pasted for review), `locked-proof.json` (locked, one sale, next counter `2`), `cross-account-result.json` and `automation-progress.json` (final `ACTUAL_CROSS_ACCOUNT_RECOVERY_DRILL_PASSED`, two sales, next counter `3`, unlocked). The original pending retry was `fae12d2a-8dd0-4c28-afeb-63549c764dc5`; its complete command digest matched `64748c9b342e9640b226f51a3aac05e8e861796d85a5b6d91c2a4ce1e7866494`. These are synthetic fixture identifiers, not production credentials or customer records.
+
+### Acceptance provenance and limits
+
+The user created/signed into the target account and launched the test wrapper. The temporary controller supplied fixed synthetic archive/target-folder choices, the independently retained authenticated source fingerprint and synthetic credentials. It exercised actual Settings and checkout controls around the unmodified compiled application entry; the wrapper redirected `appData` only into an isolated per-account namespace. This did not test human native-picker operation, passphrase typing, keyboard/IME comfort, native-speaker wording, visual layout or physical printing.
+
+After reading the pasted report, the reviewer stated that it satisfied the planned different-account drill and found no blocking issue in the described evidence. That acceptance was **based on report text**, without independent JSON-artifact inspection or a rerun. It does not turn automated interaction into manual acceptance.
+
+The full unit suite, audit and unrelated native smokes were not rerun for this drill; their earlier results remain historical. This two-file documentation closeout passed `prettier --check TASKS.md docs/validation/protected-backup-restore-v1.md`, `git diff --check` and local Markdown checks (40 links / 25 heading anchors, zero failures). `git diff --cached --check` passed against an empty index; changes remain unstaged. Git printed existing LF-to-CRLF checkout-policy warnings; no unrelated files or line-ending policy were changed. No application tests/builds/native checks or repository-wide formatting were rerun for this documentation edit. No source profiles, existing credentials, business rules, migrations or PR #30 changes are part of the closeout.
+
+Actual replacement-machine recovery remains **untested** and may proceed separately without blocking further development. Human interaction/wording/IME/printer acceptance and operational checks for key custody, media durability, clock/recovery completeness and deployment remain pending. Passing this drill is not approval for real-shop use or a guarantee against incomplete backups, missing external records or compromised Windows accounts. **Live posting remains disabled.**
+
+## Historical implementation and review evidence
 
 Isolated `review/protected-backup-restore-v1` from clean synchronized master `e97acde129d804912b7d0a77f1fab3505b9bbdec`. The original tracked checkout, enrolled sales lab (`%APPDATA%\gold-shop-pos-sales-lab-v1`) and PR #30 remain untouched. Destination, offline backup-key custody and supervised locked-profile restore policies were explicitly approved together by the owner before implementation. Scope, engineering boundaries and manual recovery drill: [capability](../protected-backup-restore-v1.md) and [shop rules](../shop-rules.md#protected-backup-and-restore-v1--confirmed-direction). Live financial posting remains disabled in ordinary/packaged profiles.
 
@@ -119,6 +172,6 @@ Outer runtime: **Node 24.20.0 / npm 11.19.0**. Native Windows x64 runtime: **Ele
 
 ## Remaining acceptance and deployment limits
 
-Independent technical review, an **actual different-Windows-account or replacement-machine drill**, owner/native-speaker review of the new Burmese recovery wording, physical Burmese keyboard/IME comfort and physical-printer checks remain pending. Simulated independent keys (`Key A` → `Key B`) and fresh native Electron profile contexts prove archive portability and target-profile DPAPI re-sealing on one machine, but do not substitute for a hands-on drill across a second Windows user account or replacement workstation.
+Independent technical review was accepted and the actual different-Windows-account drill passed as recorded above. **Replacement-machine recovery remains untested**. Owner/native-speaker review of the new Burmese recovery wording, physical Burmese keyboard/IME comfort, human native-picker operation and physical-printer checks remain pending. The earlier simulated independent keys (`Key A` → `Key B`) and same-account native smoke retain their original scope; the later automated cross-account drill establishes a separate Windows account on one computer, not a replacement workstation or human usability acceptance.
 
 Backup rotation/scheduling, external media durability, lost owner/backup passphrase recovery, multi-device synchronization, automatic repair and Pawn workflows remain unimplemented or OPEN. Live financial posting remains disabled.
