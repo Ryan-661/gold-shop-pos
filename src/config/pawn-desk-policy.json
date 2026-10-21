@@ -1,0 +1,10 @@
+{
+  "version": "PAWN-DESK-POLICY-V1",
+  "monthlyInterestRate": { "numerator": "1", "denominator": "50" },
+  "termDays": 180,
+  "extensionDays": 180,
+  "firstBracketDays": 30,
+  "nextBracketDays": 15,
+  "interestRoundingMmk": "100",
+  "timeZone": "Asia/Yangon"
+}
