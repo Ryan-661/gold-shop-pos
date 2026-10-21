@@ -1,6 +1,6 @@
 # Jewelry Sale v1 — isolated development capability
 
-Status: **implemented for isolated development/tests; technical review pending**. One registered shop-owned piece → exact reviewed checkout → full payment → owner-authorized atomic save → available-stock removal → saved voucher/history → reopen. Live financial posting remains disabled. [Confirmed rules](shop-rules.md#jewelry-sale-v1--confirmed-bounded-rules) are separate from the engineering decisions below. No real enrolled profile or customer data is used for validation.
+Status: **implemented for isolated development/tests; technical review accepted at `3c85fb2` (with voucher follow-ups accepted at `3c823fa` and `e97acde`)**. One registered shop-owned piece → exact reviewed checkout → full payment → owner-authorized atomic save → available-stock removal → saved voucher/history → reopen. Live financial posting remains disabled. [Confirmed rules](shop-rules.md#jewelry-sale-v1--confirmed-bounded-rules) are separate from the engineering decisions below. No real enrolled profile or customer data is used for validation.
 
 ## Isolated use
 

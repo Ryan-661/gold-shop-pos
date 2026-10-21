@@ -269,7 +269,7 @@ describe("isolated owner-authorized jewelry sale transaction", () => {
     );
     db.close();
     open();
-    expect(verifyMigrationHistory(db, APP_MIGRATIONS)).toBe(3);
+    expect(verifyMigrationHistory(db, APP_MIGRATIONS)).toBe(4);
     advance();
     expect(await sales.detail(result.sale.id, passphrase)).toEqual(result.sale);
     expect(rates.read().rates).toEqual(rateBefore);

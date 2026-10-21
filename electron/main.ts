@@ -5,10 +5,31 @@ import { attachRateIpc } from "./rates/ipc.js";
 import { openRateRuntime, rateProfilePath } from "./rates/runtime.js";
 import { attachInventoryIpc } from "./inventory/ipc.js";
 import { attachSaleIpc } from "./sales/ipc.js";
+import { attachRecoveryIpc } from "./recovery/ipc.js";
+import { ProtectedRecoveryService } from "./recovery/service.js";
+import { windowsSaleProtection } from "./sales/protection.js";
+import path from "node:path";
+import { existsSync } from "node:fs";
+import { selectedRecoveryProfile } from "./recovery/activation.js";
 
 const development = process.argv.includes("--dev");
 const salesLab = !app.isPackaged && process.argv.includes("--sales-lab");
-app.setPath("userData", rateProfilePath(development, salesLab));
+const recoveryIndex = process.argv.indexOf("--recovery-profile");
+const recoveryProfile =
+  recoveryIndex < 0 ? null : process.argv[recoveryIndex + 1];
+if (
+  recoveryIndex >= 0 &&
+  (!recoveryProfile ||
+    !path.isAbsolute(recoveryProfile) ||
+    (!existsSync(path.join(recoveryProfile, "restored-pending-installed-v1")) &&
+      !existsSync(path.join(recoveryProfile, "restored-pending-v1"))))
+)
+  throw new Error("invalid_recovery_profile");
+const baseProfile = rateProfilePath(development, salesLab);
+app.setPath(
+  "userData",
+  selectedRecoveryProfile(baseProfile, recoveryProfile ?? undefined),
+);
 async function start() {
   if (!app.requestSingleInstanceLock()) {
     app.quit();
@@ -30,10 +51,24 @@ async function start() {
         runtime.inventory,
         development,
       );
+      const detachRecovery = attachRecoveryIpc(
+        window,
+        new ProtectedRecoveryService(
+          runtime.connection,
+          runtime.store,
+          windowsSaleProtection,
+          app.getPath("userData"),
+        ),
+        development,
+        salesLab,
+        undefined,
+        baseProfile,
+      );
       detach = () => {
         detachSales();
         detachInventory();
         detachRates();
+        detachRecovery();
       };
       const detachSales = attachSaleIpc(window, runtime.sales, development);
     },

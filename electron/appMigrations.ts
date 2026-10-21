@@ -1,10 +1,12 @@
 import { RATE_MIGRATIONS } from "./rates/migrations.js";
 import { INVENTORY_MIGRATION } from "./inventory/migrations.js";
 import { JEWELRY_SALE_MIGRATION } from "./sales/migrations.js";
+import { RECOVERY_MIGRATION } from "./recovery/migration.js";
 
 /** Keep the applied rate migration bytes unchanged; append reviewed app schemas. */
 export const APP_MIGRATIONS = [
   ...RATE_MIGRATIONS,
   INVENTORY_MIGRATION,
   JEWELRY_SALE_MIGRATION,
+  RECOVERY_MIGRATION,
 ] as const;

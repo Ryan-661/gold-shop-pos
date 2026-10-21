@@ -64,9 +64,14 @@ export class JewelrySaleStore {
     readonly rates: GoldRateStore,
     readonly protection: SaleEvidenceProtection,
     readonly developmentLab: boolean,
+    readonly restoredReadOnly = false,
   ) {}
   #enabled() {
     if (!this.developmentLab) saleFail("sale_disabled");
+  }
+  #readable() {
+    if (!this.developmentLab && !this.restoredReadOnly)
+      saleFail("sale_disabled");
   }
   #seal(value: unknown) {
     return this.protection.seal(serializeSale(value));
@@ -125,6 +130,7 @@ export class JewelrySaleStore {
   }
   review(input: unknown): SaleReview {
     this.#enabled();
+    this.owner.assertWritable();
     const data = saleFields(input, ["itemId", "pricing"]),
       itemId = saleId(data.itemId),
       pricing = captureSalePricing(data.pricing);
@@ -145,6 +151,7 @@ export class JewelrySaleStore {
   }
   protect(input: unknown): string {
     this.#enabled();
+    this.owner.assertWritable();
     const command = captureSaleCommand(input);
     return Buffer.from(
       this.#seal({ version: "SALE-PENDING-V1", command }),
@@ -163,6 +170,54 @@ export class JewelrySaleStore {
     ]);
     if (data.version !== "SALE-PENDING-V1") return saleFail();
     return captureSaleCommand(data.command);
+  }
+  /** Trusted recovery only; never exposed as a renderer decryption API. */
+  recoveryCommand(envelope: unknown): SaleCommand {
+    return this.#command(envelope);
+  }
+  verifyRecovery() {
+    return this.connection.transaction((tx) => {
+      const identity = this.owner.identity(tx);
+      if (!identity) return saleFail("sale_storage_unavailable");
+      const next = this.#sequence(tx);
+      const rows = tx.all(
+        "SELECT * FROM jewelry_sales ORDER BY length(counter),counter",
+      );
+      for (const row of rows) {
+        const sale = this.#detail(
+          tx,
+          row,
+          String(identity.owner_id),
+          String(identity.branch_id),
+          String(identity.device_id),
+        );
+        if (
+          !sameContent(
+            sale.command.review.item,
+            this.#item(tx, String(row.item_id)),
+          )
+        )
+          return saleFail("sale_storage_unavailable");
+      }
+      for (const table of [
+        "jewelry_sale_retries",
+        "jewelry_sale_audit",
+        "jewelry_sale_movements",
+        "jewelry_sale_payments",
+      ])
+        if (
+          tx.get(`SELECT count(*) AS n FROM ${table}`)?.n !==
+          BigInt(rows.length)
+        )
+          return saleFail("sale_storage_unavailable");
+      const last = rows.at(-1);
+      return {
+        nextCounter: next.toString(),
+        sales: rows.length,
+        lastReference: last ? String(last.reference) : null,
+        lastAtUtc: last ? String(last.at_utc) : null,
+      };
+    });
   }
   #detail(
     tx: SqliteExecutor,
@@ -312,7 +367,7 @@ export class JewelrySaleStore {
   }
   /** Authenticated observation only: no sale writes, allocation or current-rate substitution. */
   async recover(envelope: unknown, credential: string): Promise<SaleRecovery> {
-    this.#enabled();
+    this.#readable();
     const command = this.#command(envelope);
     return this.#ownerRun<SaleRecovery>(
       "read_jewelry_sales",
@@ -476,7 +531,7 @@ export class JewelrySaleStore {
     credential: string,
     print = false,
   ): Promise<SavedJewelrySale> {
-    this.#enabled();
+    this.#readable();
     const id = saleId(input);
     return this.#ownerRun(
       print ? "print_jewelry_sale" : "read_jewelry_sales",
@@ -499,7 +554,7 @@ export class JewelrySaleStore {
     );
   }
   async history(input: unknown, credential: string): Promise<SaleHistoryPage> {
-    this.#enabled();
+    this.#readable();
     const d = saleFields(input, ["search", "after"]);
     if (
       typeof d.search !== "string" ||

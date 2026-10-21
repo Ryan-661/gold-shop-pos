@@ -379,6 +379,130 @@ export class GoldRateStore {
       );
     });
   }
+  /** Validate every historical retry through the accepted pure planners, never reprice history. */
+  verifyRecovery() {
+    this.read();
+    for (const slot of slots) this.history(slot);
+    return this.#connection.transaction((tx) => {
+      const identity = this.#identity(tx);
+      if (!identity) throw new RateError("rate_storage_unavailable");
+      const rows = tx.all("SELECT * FROM rate_retries");
+      for (const row of rows) {
+        const request = captureRateWrite(json(row.payload));
+        const prior = json<
+          | SyntheticShopRatePublicationRetryResult
+          | SyntheticShopRateReconfirmationRetryResult
+        >(row.result);
+        const command = prior.command;
+        if (
+          command.operation !== request.operation ||
+          command.retryId !== request.retryId ||
+          row.id !== request.retryId ||
+          row.actor_id !== identity.owner_id ||
+          command.actorId !== identity.owner_id ||
+          command.branchId !== identity.branch_id ||
+          command.deviceId !== identity.device_id ||
+          !sameContent(command.expectedCurrent, request.expectedCurrent) ||
+          !sameContent(command.confirmationIntent, {
+            confirm: true,
+            rateDate: request.confirmDate,
+          })
+        )
+          throw new RateError("rate_storage_unavailable");
+        if (prior.command.operation === "publish_shop_rate") {
+          const p = prior as SyntheticShopRatePublicationRetryResult;
+          if (
+            p.command.quote.purity.id !== request.purityGradeId ||
+            p.command.quote.rateType !== request.purpose ||
+            p.command.publicationId !== `publication:${request.retryId}` ||
+            !sameContent(
+              p.command.quote.mmkPerKyattha,
+              exactDecimal(normalizePreviewDigits(request.amountText!).trim()),
+            )
+          )
+            throw new RateError("rate_storage_unavailable");
+          planShopRatePublication(
+            p.command,
+            { current: null, recordedRetry: p },
+            p.plannedAtUtc,
+          );
+        } else {
+          const p = prior as SyntheticShopRateReconfirmationRetryResult;
+          if (
+            p.publicationContext.quote.purity.id !== request.purityGradeId ||
+            p.publicationContext.quote.rateType !== request.purpose
+          )
+            throw new RateError("rate_storage_unavailable");
+          planShopRateReconfirmation(
+            p.command,
+            { current: null, publication: null, recordedRetry: p },
+            p.plannedAtUtc,
+          );
+        }
+        const r = prior.records;
+        const publication =
+          "publication" in r
+            ? r.publication
+            : (prior as SyntheticShopRateReconfirmationRetryResult)
+                .publicationContext;
+        const outcome = {
+          scope: "committed_rate_write",
+          retryId: request.retryId,
+          publicationId: r.confirmation.publicationId,
+          confirmedAtUtc: r.confirmation.confirmedAtUtc,
+          rateDate: r.confirmation.rateDate,
+          replayed: false,
+        };
+        if (
+          row.publication_id !== outcome.publicationId ||
+          !sameContent(json(row.outcome), outcome) ||
+          !sameContent(
+            json(
+              tx.get("SELECT evidence FROM rate_publications WHERE id=?", [
+                outcome.publicationId,
+              ])?.evidence,
+            ),
+            publication,
+          ) ||
+          !sameContent(
+            json(
+              tx.get("SELECT evidence FROM rate_confirmations WHERE id=?", [
+                request.retryId,
+              ])?.evidence,
+            ),
+            r.confirmation,
+          ) ||
+          !sameContent(
+            json(
+              tx.get("SELECT evidence FROM rate_audit WHERE id=?", [
+                request.retryId,
+              ])?.evidence,
+            ),
+            r.audit,
+          )
+        )
+          throw new RateError("rate_storage_unavailable");
+      }
+      for (const table of ["rate_confirmations", "rate_audit"])
+        if (
+          tx.get(`SELECT count(*) AS n FROM ${table}`)?.n !==
+          BigInt(rows.length)
+        )
+          throw new RateError("rate_storage_unavailable");
+      if (
+        tx.get("SELECT count(*) AS n FROM rate_publications")!.n !==
+        BigInt(
+          rows.filter(
+            (row) =>
+              captureRateWrite(json(row.payload)).operation ===
+              "publish_shop_rate",
+          ).length,
+        )
+      )
+        throw new RateError("rate_storage_unavailable");
+      return rows.length;
+    });
+  }
   async write(
     input: RateWriteRequest,
     credential: string,

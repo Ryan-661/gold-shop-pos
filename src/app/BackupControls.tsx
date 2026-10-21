@@ -1,0 +1,304 @@
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { RecoverySummary } from "../services/protectedRecovery";
+
+export function BackupControls() {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState("inspect"),
+    [secret, setSecret] = useState(""),
+    [key, setKey] = useState(""),
+    [repeat, setRepeat] = useState("");
+  const [fingerprint, setFingerprint] = useState("");
+  const [busy, setBusy] = useState(false),
+    [status, setStatus] = useState(""),
+    [summary, setSummary] = useState<RecoverySummary>();
+  const [reference, setReference] = useState(""),
+    [savedAt, setSavedAt] = useState(""),
+    [counter, setCounter] = useState(""),
+    [complete, setComplete] = useState(false),
+    [pendingReviewed, setPendingReviewed] = useState(false),
+    [restored, setRestored] = useState(false);
+  const active = useRef(false);
+  const api = window.protectedRecovery;
+  if (!api) return <p>{t("recovery.desktopOnly")}</p>;
+  const needsKey = mode === "backup" || mode === "restore";
+  const valid =
+    !!secret &&
+    (!needsKey || !!key) &&
+    (mode !== "backup" || (key === repeat && key !== secret)) &&
+    (mode !== "restore" ||
+      /^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{8}){7}$/.test(fingerprint)) &&
+    (mode !== "confirm" ||
+      (!!summary?.locked && complete && pendingReviewed && !!counter));
+  async function submit() {
+    if (!api || active.current || !valid || restored) return;
+    active.current = true;
+    setBusy(true);
+    setStatus("");
+    const credential = secret,
+      recoveryKey = key;
+    setSecret("");
+    setKey("");
+    setRepeat("");
+    try {
+      const result =
+        mode === "backup"
+          ? await api.backup(credential, recoveryKey)
+          : mode === "restore"
+            ? await api.restore(credential, recoveryKey, fingerprint)
+            : mode === "confirm"
+              ? await api.confirm(
+                  {
+                    lastReference: reference || null,
+                    lastAtUtc: savedAt || null,
+                    nextCounter: counter,
+                    complete,
+                    pendingReviewed,
+                  },
+                  credential,
+                )
+              : await api.inspect(credential);
+      if (!result.ok) {
+        setStatus(result.error);
+        return;
+      }
+      setSummary(result.value);
+      setComplete(false);
+      setPendingReviewed(false);
+      if (mode === "restore") setRestored(true);
+      setStatus(
+        mode === "backup"
+          ? "backupDone"
+          : mode === "restore"
+            ? "restoreDone"
+            : mode === "confirm"
+              ? "confirmed"
+              : "inspected",
+      );
+    } catch {
+      setStatus("recovery_failed");
+    } finally {
+      active.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="checkout-page" aria-labelledby="recovery-title">
+      <h2 id="recovery-title">{t("recovery.title")}</h2>
+      <p>{t("recovery.limitations")}</p>
+      <p>{t("recovery.custody")}</p>
+      <p>{t("recovery.fingerprintCustody")}</p>
+      {summary && (
+        <dl className="inventory-facts" data-recovery-summary>
+          {(
+            [
+              ["branch", summary.branchId],
+              ["ownerFingerprint", summary.ownerFingerprint],
+              ["lastReference", summary.lastReference ?? t("recovery.none")],
+              ["lastTime", summary.lastAtUtc ?? t("recovery.none")],
+              ["counter", summary.nextCounter],
+              ["items", String(summary.items)],
+              ["sales", String(summary.sales)],
+              ["pending", String(summary.pendingCount)],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label}>
+              <dt>{t(`recovery.${label}`)}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+          <div>
+            <dt>{t("recovery.writeState")}</dt>
+            <dd>
+              {t(summary.locked ? "recovery.locked" : "recovery.unlocked")}
+            </dd>
+          </div>
+        </dl>
+      )}
+      {restored ? (
+        <button
+          type="button"
+          id="recovery-open"
+          onClick={() => {
+            if (!active.current) {
+              active.current = true;
+              void api
+                .openRestored()
+                .then((result) => {
+                  if (!result.ok) setStatus(result.error);
+                })
+                .catch(() => setStatus("recovery_failed"))
+                .finally(() => {
+                  active.current = false;
+                });
+            }
+          }}
+        >
+          {t("recovery.openRestored")}
+        </button>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+          aria-label={t("recovery.title")}
+        >
+          <fieldset disabled={busy}>
+            <label htmlFor="recovery-mode">{t("recovery.action")}</label>
+            <select
+              id="recovery-mode"
+              value={mode}
+              onChange={(event) => {
+                setMode(event.currentTarget.value);
+                setStatus("");
+                setSecret("");
+                setKey("");
+                setRepeat("");
+                setComplete(false);
+                setPendingReviewed(false);
+              }}
+            >
+              {[
+                "inspect",
+                "backup",
+                "restore",
+                ...(summary?.locked ? ["confirm"] : []),
+              ].map((value) => (
+                <option key={value} value={value}>
+                  {t(`recovery.${value}`)}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="recovery-owner">{t("rates.passphrase")}</label>
+            <input
+              id="recovery-owner"
+              type="password"
+              autoComplete="off"
+              minLength={15}
+              maxLength={1024}
+              required
+              value={secret}
+              onChange={(event) => setSecret(event.currentTarget.value)}
+            />
+            {needsKey && (
+              <>
+                <label htmlFor="recovery-key">{t("recovery.key")}</label>
+                <input
+                  id="recovery-key"
+                  type="password"
+                  autoComplete="off"
+                  minLength={15}
+                  maxLength={1024}
+                  required
+                  value={key}
+                  onChange={(event) => setKey(event.currentTarget.value)}
+                />
+                {mode === "backup" && (
+                  <>
+                    <label htmlFor="recovery-repeat">
+                      {t("recovery.repeat")}
+                    </label>
+                    <input
+                      id="recovery-repeat"
+                      type="password"
+                      autoComplete="off"
+                      minLength={15}
+                      maxLength={1024}
+                      required
+                      value={repeat}
+                      onChange={(event) => setRepeat(event.currentTarget.value)}
+                    />
+                  </>
+                )}
+              </>
+            )}
+            {mode === "restore" && (
+              <>
+                <label htmlFor="recovery-fingerprint">
+                  {t("recovery.ownerFingerprint")}
+                </label>
+                <input
+                  id="recovery-fingerprint"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby="recovery-fingerprint-help"
+                  maxLength={71}
+                  required
+                  value={fingerprint}
+                  onChange={(event) =>
+                    setFingerprint(event.currentTarget.value)
+                  }
+                />
+                <p id="recovery-fingerprint-help">
+                  {t("recovery.fingerprintHelp")}
+                </p>
+              </>
+            )}
+            {mode === "confirm" && (
+              <>
+                <p>{t("recovery.reconcile")}</p>
+                <label htmlFor="recovery-reference">
+                  {t("recovery.knownReference")}
+                </label>
+                <input
+                  id="recovery-reference"
+                  value={reference}
+                  onChange={(event) => setReference(event.currentTarget.value)}
+                  maxLength={40}
+                />
+                <label htmlFor="recovery-time">{t("recovery.knownTime")}</label>
+                <input
+                  id="recovery-time"
+                  value={savedAt}
+                  onChange={(event) => setSavedAt(event.currentTarget.value)}
+                  maxLength={80}
+                />
+                <label htmlFor="recovery-counter">
+                  {t("recovery.knownCounter")}
+                </label>
+                <input
+                  id="recovery-counter"
+                  value={counter}
+                  onChange={(event) => setCounter(event.currentTarget.value)}
+                  maxLength={30}
+                />
+                <label>
+                  <input
+                    id="recovery-complete"
+                    type="checkbox"
+                    checked={complete}
+                    onChange={(event) =>
+                      setComplete(event.currentTarget.checked)
+                    }
+                  />
+                  {t("recovery.complete")}
+                </label>
+                <label>
+                  <input
+                    id="recovery-pending-reviewed"
+                    type="checkbox"
+                    checked={pendingReviewed}
+                    onChange={(event) =>
+                      setPendingReviewed(event.currentTarget.checked)
+                    }
+                  />
+                  {t("recovery.pendingReviewed")}
+                </label>
+              </>
+            )}
+            <button
+              id="recovery-submit"
+              type="submit"
+              disabled={busy || !valid}
+            >
+              {t(busy ? "recovery.busy" : `recovery.${mode}`)}
+            </button>
+          </fieldset>
+        </form>
+      )}
+      {status && <p role="status">{t(`recovery.${status}`)}</p>}
+    </section>
+  );
+}

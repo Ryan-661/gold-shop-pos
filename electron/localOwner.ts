@@ -36,6 +36,8 @@ export type LocalOwnerOperation =
   | "finalize_jewelry_sale"
   | "read_jewelry_sales"
   | "print_jewelry_sale";
+// Recovery does not grant a remembered privileged session or posting permission.
+type RecoveryOperation = "backup_profile" | "confirm_recovery_continuity";
 type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
 
 /** One enrolled identity, throttle and short per-attempt proof for local owner actions.
@@ -46,6 +48,25 @@ export class LocalOwnerAuthority {
   readonly #clock: () => string;
   #observed = "";
   #busy = false;
+  #maintenance = false;
+  beginMaintenance() {
+    if (this.#maintenance) throw new AuthorizationDeniedError();
+    this.#maintenance = true;
+  }
+  endMaintenance() {
+    this.#maintenance = false;
+  }
+  assertWritable(tx: SqliteExecutor = this.#connection) {
+    if (
+      this.#maintenance ||
+      (tx.get(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='recovery_control'",
+      ) &&
+        tx.get("SELECT locked FROM recovery_control WHERE singleton=1")
+          ?.locked !== 0n)
+    )
+      throw new AuthorizationDeniedError();
+  }
   constructor(connection: SqliteConnection, clock: () => string) {
     this.#connection = connection;
     this.#clock = clock;
@@ -111,7 +132,7 @@ export class LocalOwnerAuthority {
     return context;
   }
   async run<T>(
-    operation: LocalOwnerOperation,
+    operation: LocalOwnerOperation | RecoveryOperation,
     credential: string,
     body: (
       tx: SqliteTransaction,
@@ -128,10 +149,13 @@ export class LocalOwnerAuthority {
         "finalize_jewelry_sale",
         "read_jewelry_sales",
         "print_jewelry_sale",
+        "backup_profile",
+        "confirm_recovery_continuity",
       ].includes(operation)
     )
       throw new AuthorizationDeniedError();
     const passphrase = capturePassphrase(credential);
+    if (this.#maintenance) throw new AuthorizationDeniedError();
     if (this.#busy) throw new AuthorizationDeniedError();
     this.#busy = true;
     try {
@@ -164,11 +188,29 @@ export class LocalOwnerAuthority {
       return this.#connection.transaction<T>((tx) => {
         const at = this.now(this.identity(tx));
         const actor = this.#authorize(tx, before, session, at);
+        if (
+          [
+            "publish_shop_rate",
+            "reconfirm_shop_rate",
+            "register_inventory",
+            "finalize_jewelry_sale",
+          ].includes(operation)
+        )
+          this.assertWritable(tx);
         const value = body(tx, actor, at);
         if (value && typeof value === "object" && "then" in value)
           throw new AuthorizationDeniedError();
         const finished = this.now(this.identity(tx));
         this.#authorize(tx, before, session, finished);
+        if (
+          [
+            "publish_shop_rate",
+            "reconfirm_shop_rate",
+            "register_inventory",
+            "finalize_jewelry_sale",
+          ].includes(operation)
+        )
+          this.assertWritable(tx);
         if (!final || final(value, finished, tx))
           tx.run(
             "UPDATE rate_identity SET clock_highwater=? WHERE singleton=1",
