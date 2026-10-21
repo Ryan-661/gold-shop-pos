@@ -1,5 +1,7 @@
 # Localization and printing
 
+Pawn Desk v1 adds `pawnDesk` English/Burmese keys for owner-authenticated forms, review, payments, status, immutable history, errors and saved-ticket printing. Operating-owner labels use `ဆိုင်ရှင်`; customer ownership remains separate. Saved tickets share exact formatters and explicit Asia/Yangon timestamps, embedded Myanmar fonts, A5 payment grouping and reference/page identification. Original entered text is retained across language changes. [Fresh automated layout/PDF evidence and remaining human wording/IME/printer acceptance](validation/pawn-desk-v1.md) are distinct; the new translations have not received native-speaker acceptance.
+
 Supported locales: English (`en`) and Burmese (`my`). Use Unicode for all Burmese storage, search and printing. Avoid Zawgyi internally; any future import conversion must be explicit, reviewed, and preserve the source for audit.
 
 ## UI requirements

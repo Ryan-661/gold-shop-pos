@@ -1,5 +1,7 @@
 # Feature scope
 
+Current bounded addition: [Pawn Desk v1](pawn-desk-v1.md) connects owner-authorized synthetic loan payout, customer-owned collateral, PAWN numbering, bilingual tickets/ledger/history, interest/principal payments, 180-day extensions, debt settlement and separate physical return. Encrypted pending recovery, restart persistence and protected backup coverage are included. Technical review, Burmese wording/IME/printer and deployment acceptance remain pending; live posting and exceptional ownership/release transitions remain disabled. Historical roadmap entries below are not claims that this lab implementation is absent.
+
 The checkboxes and release phases in `../TASKS.md` control implementation order. This document describes intended behavior, not completed functionality.
 
 `shop-rules.md` is the primary source for confirmed real-shop rules. The confirmed components below do not authorize live checkout or settle the OPEN charges, rounding and approval questions in `open-questions.md`.

@@ -231,10 +231,7 @@ Staff should be able to locate a pawn using:
 - phone number
 - pawn date
 
-The normal process expects the customer to bring the pawn ticket.
-
-Rules for releasing collateral when the customer has lost the original
-ticket remain OPEN and may require manager approval and identity verification.
+Pawn Desk v1 requires the owner to confirm that the **original pawn ticket/slip is presented and verified against the customer on record** before collateral release. Lost-ticket releases, third-party collection and exceptional releases are unavailable in v1; do not treat a search result or approval reference as a substitute. Unaddressed legal/identity/privacy requirements and any future exception policy remain OPEN.
 
 ---
 
@@ -298,30 +295,44 @@ Undefined fields must remain optional or blocked until confirmed.
 
 # 9. Current Default Pawn Policy
 
-Status: CONFIRMED DEFAULTS; EXTENSION LENGTH PROVISIONAL
+Status: CONFIRMED DEFAULTS; PAWN DESK V1 USES 180-DAY TERMS AND EXTENSIONS
 
-| Setting                    | Current rule                                       | Status                    |
-| -------------------------- | -------------------------------------------------- | ------------------------- |
-| Monthly interest rate      | 2%                                                 | CONFIRMED; configurable   |
-| Interest method            | Simple interest                                    | CONFIRMED                 |
-| Standard initial pawn term | 6 months                                           | CONFIRMED; configurable   |
-| Default extension length   | 6 months proposed                                  | PROVISIONAL; configurable |
-| Extension method           | Fixed cycle from the previous contractual due date | CONFIRMED                 |
-| Partial principal payment  | Allowed                                            | CONFIRMED                 |
-| Payment allocation         | Accrued interest first, then principal             | CONFIRMED                 |
-| Future interest            | Based on remaining principal after payment         | CONFIRMED                 |
+| Setting                    | Current rule                                       | Status                  |
+| -------------------------- | -------------------------------------------------- | ----------------------- |
+| Monthly interest rate      | 2%                                                 | CONFIRMED; configurable |
+| Interest method            | Simple interest                                    | CONFIRMED               |
+| Standard initial pawn term | 180 elapsed calendar days for Pawn Desk v1         | CONFIRMED; configurable |
+| Default extension length   | 180 days from previous contractual due date in v1  | CONFIRMED; configurable |
+| Extension method           | Fixed cycle from the previous contractual due date | CONFIRMED               |
+| Partial principal payment  | Allowed                                            | CONFIRMED               |
+| Payment allocation         | Accrued interest first, then principal             | CONFIRMED               |
+| Future interest            | Based on remaining principal after payment         | CONFIRMED               |
 
-**SUPERSEDED:** the earlier blanket PROVISIONAL DEFAULT label included the 2% monthly rate and six-month initial term. The owner has now confirmed those defaults. The default extension length and the lifecycle design in section 18 remain PROVISIONAL.
+**Historical reconciliation:** the earlier blanket PROVISIONAL DEFAULT label for the 2% monthly rate and six-month initial term was superseded when those defaults were confirmed. The later Pawn Desk v1 direction now specifies **180 days** for new initial terms and extensions; it supersedes calendar-month duration and the provisional extension-length wording for new v1 policies. Preserve earlier policy snapshots, recorded dates and test evidence unchanged. The remaining lifecycle design in section 18 is still PROVISIONAL except for the explicit overdue boundary confirmed there.
 
 These values must be configurable.
 
 The current defaults must not be treated as permanent source-code constants.
 
+## Pawn Desk v1 authority, principal and payments — CONFIRMED
+
+The owner explicitly confirmed these v1 rules in the combined Pawn Desk requirements conversation:
+
+- **Authority:** creation, payments, extensions, redemption and collateral release are owner-only using the existing owner passphrase. No second owner, synthetic identity or renderer-only claim confers authority.
+- **Dates:** use Gregorian calendar dates in **Asia/Yangon**. New initial terms are exactly **180 days**. Elapsed dates are payment/redemption date minus original issue date, with the confirmed 30-day charging basis below. The owner subsequently approved **today's system-captured Asia/Yangon date only** for v1 operation dates: backdated and future-dated operation entries are unavailable, while calculated future contractual due dates and the fixed-cycle extension anchor remain valid. Existing clock safeguards remain enforced; historical imports are separate and unimplemented, and existing recorded dates remain unchanged.
+- **Principal:** the owner manually enters a positive whole-MMK principal. There is no additional system-enforced business minimum, maximum or automated gold-value/LTV cap in v1, and no administrative/service fee. Technical resource bounds are engineering constraints, not an invented loan cap.
+- **Methods:** loan payouts and repayments support **Cash, MMQR, Bank Transfer and Mixed Payment**. The owner verifies electronic transfers. Payout applied amounts must total the exact principal. Cash tender exceeding its cash allocation produces cash change; electronic allocations equal their exact applied amount, with no electronic overpayment/refund in v1.
+- **Repayment intent:** the owner specifies any intended principal payment. Unpaid interest must be satisfied first; intended principal cannot bypass it. Validate allocations against that reviewed intent rather than silently changing it; rejection of an inconsistent command is a fail-closed engineering boundary, not a new allocation policy.
+- **Interest rounding:** use nearest **100 MMK**, halfway ties upward (50 → 100 MMK), on total interest due at settlement, not each bracket or method line. The later confirmed partial-payment rule preserves exact unpaid interest while payment is partial and finalizes the rounding adjustment when that interest is fully settled; a displayed rounded payoff is not a finalized adjustment on a partial payment. Preserve exact interest, rounded interest, rounding adjustment, actual allocations and principal movements separately. This is a pawn-specific confirmation; do not import the rest of sales settlement policy.
+- **Overdue:** no automatic grace period or separate penalty fee in v1. Interest continues using the same charging steps on remaining principal. While open and unforfeited, the owner may record payments, extensions and redemption. Forfeiture/liquidation remain outside v1 and OPEN; overdue status cannot change collateral ownership.
+- **Extensions:** each is exactly 180 days from the previous contractual due date, retaining the contract's existing interest rate. A late extension first settles all accrued interest required for that extension; it cannot restart charging or charge settled brackets again.
+- **Release:** owner verification of the presented original ticket/slip against the customer on record is required; lost-ticket, third-party and exceptional release remain unavailable. Fully paid debt with collateral still held is **Paid—awaiting collateral return**, not Redeemed. Only owner confirmation of actual physical return changes it to **Redeemed**. Legal wording and other unaddressed legal/privacy choices remain OPEN.
+
 ---
 
 # 10. Interest Calculation
 
-Status: CONFIRMED METHOD; APPLICABLE-MONTH COUNTING AND ROUNDING OPEN
+Status: CONFIRMED SIMPLE METHOD, CHARGING BANDS AND V1 ROUNDING; UNADDRESSED PAYMENT EDGE CASES OPEN
 
 The current intended interest model is simple monthly interest.
 
@@ -355,6 +366,28 @@ The application must use exact arithmetic.
 
 Do not use unsafe floating-point money calculations.
 
+## Elapsed-date charging periods — CONFIRMED
+
+The owner confirms elapsed calendar-date differences on a **30-day charging basis**. Elapsed days equal the payment/redemption date minus the issue date: October 20 → October 21 counts as **1 day**. Same-day redemption is **0 elapsed days** and still incurs the **one-month minimum**.
+
+The first **0–30 elapsed days** charge one month. After that, **1–15 extra days add half a month** and **16–30 extra days add a full month**. The later v1 overdue decision confirms that this pattern also continues after the due date while open/unforfeited. For unchanged principal of **1,000,000 MMK** at **2% simple monthly interest**:
+
+| Elapsed days | Chargeable months | Interest   |
+| ------------ | ----------------- | ---------- |
+| 0–30         | 1                 | 20,000 MMK |
+| 31–45        | 1.5               | 30,000 MMK |
+| 46–60        | 2                 | 40,000 MMK |
+
+The charging-basis decision alone did **not** establish a 180-day due date. The later explicit Pawn Desk v1 decisions separately confirm Gregorian dates in Asia/Yangon, an initial 180-day term and fixed-cycle 180-day extensions for new policies. Day 180 remains within term; Day 181 is overdue on an unextended initial contract. While open/unforfeited, overdue interest continues on the same charging steps, without automatic grace or a separate penalty fee; it is not capped at six chargeable months. These later decisions supersede earlier blanket OPEN wording for those specific choices, without rewriting old policies or evidence.
+
+**CONFIRMED bracket and settlement boundaries:** keep the original issue-date charging boundaries and record which brackets have already been charged and settled. Principal reductions and extensions must not restart the minimum or charge an already-paid bracket twice. New brackets entered after the already-paid bracket use remaining principal; already-settled brackets are not recalculated on the reduced balance. Interest-first allocation remains mandatory: an intended principal payment cannot bypass unpaid interest. Preserve exact interest, rounded payable interest, rounding adjustment, actual allocations and principal movements separately. Once the applicable rounded interest is settled, its recorded rounding difference must not remain as a phantom outstanding balance.
+
+**CONFIRMED principal-reduction example:** at 1,000,000 MMK principal and 2% monthly, Day 35 payment of 30,000 MMK interest settles the 1.5-month bracket; an additional 200,000 MMK reduces principal to 800,000 MMK. Redemption on Day 45 incurs **zero additional interest**. Redemption on Day 46 incurs **8,000 MMK additional interest** (800,000 × 2% × 0.5 month). Do not restart the minimum, shift the original dates or recalculate the settled bracket.
+
+**CONFIRMED partial-interest and rounding example:** at **1,005,000 MMK** principal and 2%, Day 35 exact interest is **30,150 MMK**, with a rounded payoff of **30,200 MMK**. An interest-only payment of **10,000 MMK** leaves **20,150 MMK exact unpaid interest**; it does not finalize the provisional 50-MMK rounding difference, mark the bracket fully settled or reduce principal. At Day 46 cumulative exact interest is **40,200 MMK**. Deducting the actual earlier 10,000 payment leaves **30,200 MMK interest due**. Preserve exact unpaid interest during partial payments; finalize the rounding adjustment when that interest is fully settled. Do not carry a settled rounding difference as phantom debt or treat partial payment as bracket completion.
+
+These owner-confirmed examples remain the requirements. The bounded [Pawn Desk v1 implementation](pawn-desk-v1.md) now applies these elapsed-date/half-month rules in the isolated synthetic lab; its fresh tests and acceptance limitations are recorded separately. The earlier whole-month engine and historical evidence remain unchanged. Live posting stays disabled.
+
 ---
 
 # 11. Interest Rate Changes
@@ -376,6 +409,8 @@ Changing the shop's current default rate must not change existing pawn
 periods retroactively.
 
 Every pawn contract must store the exact rate used.
+
+New Pawn Desk v1 extensions retain that contract's existing interest rate; changes to current defaults do not replace it.
 
 Every extension/renewal period should also preserve the rate applicable
 to that period.
@@ -509,21 +544,20 @@ Principal after:
 
 # 15. Pawn Extension
 
-Status: CONFIRMED FIXED-CYCLE METHOD; DEFAULT EXTENSION LENGTH PROVISIONAL
+Status: CONFIRMED FIXED-CYCLE METHOD AND 180-DAY V1 EXTENSION
 
 The default extension model is FIXED CYCLE.
 
 If the customer pays the required interest for the current pawn period,
 the pawn may be extended using the extension length explicitly recorded in
-the applicable policy snapshot. The proposed six-month default extension
-length remains PROVISIONAL; it is separate from the confirmed six-month
-initial pawn term.
+the applicable policy snapshot. New Pawn Desk v1 policies use **180 days**.
 
 The extension must be calculated from the previous contractual due date,
 not the date on which payment was actually made.
 
-Example with an explicitly selected six-month extension (this confirms the
-date arithmetic, not every extension's length):
+For new v1 policies, **23 March 2027 + 180 days = 19 September 2027**, including when the required interest is paid late on 28 March. A late extension first settles all required accrued interest, using the same continuing charging bands; retain the original charging anchor, settled-bracket evidence and contract rate. It cannot charge the same interest twice. If the resulting new due date is still in the past, the contract is still overdue; never silently add extra cycles or change the anchor. Each additional extension must remain a separate explicit owner-authorized action.
+
+**SUPERSEDED calendar-month example — historical evidence only:** the following explicitly selected six-calendar-month example was approved and tested earlier. It does not govern new v1 policies and must not be used to rewrite historical snapshots:
 
 Original due date:
 23 March 2027
@@ -593,13 +627,17 @@ Custom terms must:
 
 Custom terms must never silently alter other customers' policies.
 
-The exact permission level required to create custom terms remains OPEN.
+The exact permission level required to create custom terms remains OPEN outside the confirmed v1 workflow. The owner-only v1 actions above do not authorize unapproved custom policy overrides or staff permissions.
 
 ---
 
 # 18. Pawn Lifecycle Status
 
-Status: PROVISIONAL DESIGN
+Status: REMAINING DESIGN PROVISIONAL; V1 OVERDUE AND PAID/RETURN BOUNDARIES CONFIRMED
+
+For an unextended new v1 180-day contract, Day 180 is within term and Day 181 is overdue. After extension, compare against the new fixed-cycle contractual due date. Overdue status does not transfer ownership, permit disposal or turn customer collateral into shop stock. These boundaries do not approve every lifecycle transition or supply overdue charges.
+
+The owner subsequently confirmed **Paid—awaiting collateral return** when debt is fully paid but collateral has not been collected. **Redeemed** requires owner-confirmed actual physical return; payment alone is insufficient. Preserve separate payment/settlement and custody-return events, timestamps and authorization evidence. The other states and transitions below remain a provisional design, not a reason to leave this confirmed distinction OPEN.
 
 Recommended primary lifecycle statuses:
 
@@ -635,22 +673,22 @@ This design should be confirmed before the final pawn state machine is enabled.
 
 # 19. Pawn Redemption
 
-Status: CONFIRMED WORKFLOW, CALCULATION PARTIALLY OPEN
+Status: CONFIRMED V1 WORKFLOW; LEGAL/PRIVACY REQUIREMENTS STILL OPEN
 
 When a customer fully redeems a pawn:
 
 1. locate the pawn
 2. calculate the amount required
 3. receive and record payment
-4. verify the permitted recipient
-5. identify the correct physical pawn item
-6. record physical release
-7. mark the pawn REDEEMED
-8. preserve complete history
+4. if debt is fully paid but the item remains held, record **Paid—awaiting collateral return**
+5. verify the original ticket/slip against the customer on record and identify the correct physical pawn item
+6. have the owner confirm and record actual physical return
+7. only then mark the pawn **Redeemed**
+8. preserve complete financial and custody history, including any interval awaiting return
 
 The pawn contract and events must never be deleted after redemption.
 
-Exact release authorization and identity requirements remain OPEN.
+V1 release is owner-only with fresh existing-owner authentication and confirmation that the original ticket/slip is presented and verified against the customer on record. Lost-ticket, third-party and exceptional release are unavailable. Unaddressed legal wording, additional mandatory identity fields and privacy/retention rules remain OPEN; the confirmed release policy is not a legal-compliance guarantee.
 
 ---
 
@@ -998,25 +1036,19 @@ The following remain OPEN:
 
 ## Pawn
 
-- loan-to-value limits
-- minimum/maximum loan
-- grace period
-- late-interest handling
-- overdue/default handling
-- collateral disposal rules
-- release without original ticket
-- recipient identity requirements
-- custom-term approval level
-- exact rounding rules
+- operational clock/recovery safeguards beyond the existing checks; v1 operation-date entry is confirmed as today's system-captured Asia/Yangon date only, without backdated/future operation dates (calculated future due dates and the fixed-cycle extension anchor remain valid)
+- future loan limits, LTV caps, fees, grace/penalties or custom terms outside v1; the confirmed v1 policy has no such additional caps/fees/grace
+- forfeiture/disposal rules outside v1; overdue alone cannot transfer ownership
+- future lost-ticket/third-party/exceptional release rules; these are unavailable in v1
+- unaddressed legal identity/retention requirements beyond owner verification of original ticket against customer on record
+- custom-term approval levels beyond owner-only v1 actions
 
-The proposed six-month default extension length and lifecycle design remain
-PROVISIONAL. The confirmed 2% monthly default, six-month initial term,
-interest-first allocation and fixed-cycle method are not open decisions.
+The remaining lifecycle design stays PROVISIONAL except for confirmed overdue and Paid—awaiting collateral return → Redeemed boundaries. New Pawn Desk v1 initial terms and fixed-cycle extensions are 180 days; the earlier provisional extension length is superseded for those policies. The 2% monthly default, interest-first allocation, exact partial-interest carry and original issue-date charging anchor remain confirmed. Historical policies/evidence retain their original terms.
 Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 
 ## Operations
 
-- final allowed payment methods
+- payment methods outside the confirmed bounded sale and Pawn Desk v1 policies
 - refund/reversal rules
 - sales receipt/pawn ticket actual branch identity/codes, final uniqueness constraints, counter storage/resource limits and future branch/device allocation relationships; approved `SALE-`/`PAWN-` formats, initial start at 1 and minimum six-digit padding, initial branch ownership, automatic unique assignment only at finalized-and-saved sale/new-pawn-contract completion, separate continuous sequences and no calendar-year reset are confirmed above
 - unused reservation/allocation mechanics, failed attempts, retries, uncertain commit outcomes, reprints, void authority, gaps and offline/restore numbering safeguards; numbers attached to finalized, saved records are permanently retained and never released for reassignment
