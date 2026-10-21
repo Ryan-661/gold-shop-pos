@@ -16,6 +16,7 @@ import {
   pawnFixtureState,
 } from "../core/pawn/desk.test-support";
 import { initialPawnState, planPawnAction } from "../core/pawn/desk";
+import { exactRational } from "../core/common";
 import type { PawnDeskApi, PawnPrepared } from "../services/pawnDesk";
 const pass = "synthetic-ui-pawn-passphrase";
 const prepare = vi.fn<PawnDeskApi["prepare"]>();
@@ -96,6 +97,110 @@ beforeEach(async () => {
   });
 });
 afterEach(cleanup);
+it.each(["en", "my"] as const)(
+  "shows only outcome-unknown guidance after a lost commit response and denied recovery (%s)",
+  async (language) => {
+    commit.mockRejectedValue(new Error("synthetic_response_lost"));
+    mount();
+    await load();
+    fill();
+    click("pawn-prepare");
+    await screen.findByRole("checkbox", { name: /reviewed/ });
+    await act(() => i18n.changeLanguage(language));
+    const readyHint = i18n.t("pawnDesk.reviewHint");
+    expect(
+      document.querySelector("[data-pawn-prepared]")?.textContent,
+    ).toContain(readyHint);
+    click("pawn-reviewed");
+    input("pawn-passphrase", pass);
+    click("pawn-commit");
+    await waitFor(() =>
+      expect(document.getElementById("pawn-field-error")).not.toBeNull(),
+    );
+    const review = () =>
+      document.querySelector("[data-pawn-prepared]")!.textContent;
+    expect(review()).not.toContain(readyHint);
+    expect(review()).toContain(i18n.t("pawnDesk.uncertain"));
+    expect(review()).toContain(i18n.t("pawnDesk.referenceUnknown"));
+    expect(review()).not.toContain(i18n.t("pawnDesk.unassignedReference"));
+    expect(
+      document.getElementById("pawn-reviewed")?.hasAttribute("disabled"),
+    ).toBe(true);
+    input("pawn-passphrase", pass);
+    click("pawn-recover");
+    await waitFor(() =>
+      expect(recover).toHaveBeenCalledWith(prepared.id, pass),
+    );
+    expect(review()).not.toContain(readyHint);
+    expect(review()).toContain(i18n.t("pawnDesk.uncertain"));
+    expect(commit).toHaveBeenCalledTimes(1);
+  },
+);
+it.each(["en", "my"] as const)(
+  "identifies the saved contract and captured rate while recovering a payment after restart (%s)",
+  async (language) => {
+    const contract = {
+      ...pawnFixtureState().contract,
+      policy: {
+        ...pawnFixtureState().contract.policy,
+        monthlyInterestRate: exactRational("1", "40"),
+      },
+    };
+    const state = planPawnAction(
+      initialPawnState(contract),
+      command,
+      "2026-01-01T05:00:00Z",
+    ).state;
+    const payment = pawnFixtureCommand("payment", 35, state.revision, "37500");
+    const projected = planPawnAction(state, payment, "2026-02-05T05:00:00Z");
+    const original: PawnPrepared = {
+      id: payment.retryId,
+      command: payment,
+      ...projected,
+    };
+    list.mockResolvedValue({
+      ok: true,
+      value: {
+        items: [],
+        pending: [original],
+        recent: original,
+        date: "2026-02-05",
+      },
+    });
+    recover.mockResolvedValue({
+      ok: true,
+      value: { status: "prepared", prepared: original, availableToday: true },
+    });
+    mount();
+    await load();
+    await act(() => i18n.changeLanguage(language));
+    const review = () => document.querySelector("[data-pawn-prepared]")!;
+    const expectIdentity = () => {
+      const values = Array.from(review().querySelectorAll("dt"), (dt) => [
+        dt.textContent,
+        dt.nextElementSibling?.textContent,
+      ]);
+      expect(values).toContainEqual([
+        i18n.t("pawnDesk.reference"),
+        "PAWN-000001",
+      ]);
+      expect(values).toContainEqual([i18n.t("pawnDesk.rate"), "2.5"]);
+    };
+    expectIdentity();
+    expect(review().textContent).not.toContain(i18n.t("pawnDesk.reviewHint"));
+    input("pawn-passphrase", pass);
+    click("pawn-recover");
+    await waitFor(() =>
+      expect(
+        document.getElementById("pawn-reviewed")?.hasAttribute("disabled"),
+      ).toBe(false),
+    );
+    expectIdentity();
+    expect(review().textContent).toContain(i18n.t("pawnDesk.reviewHint"));
+    expect(commit).not.toHaveBeenCalled();
+    expect(prepare).not.toHaveBeenCalled();
+  },
+);
 it("focuses and scrolls the actual invalid Yway component without marking valid components", async () => {
   mount();
   await load();

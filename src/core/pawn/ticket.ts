@@ -4,9 +4,21 @@ import { exactRational, multiplyExact } from "../common";
 import { formatExactPreviewValue } from "../../app/jewelryPreviewModel";
 import { formatSaleVoucherTime } from "../gold/saleVoucher";
 import type { PawnDetail, PawnPrepared } from "../../services/pawnDesk";
-import { pawnMoney, type PawnFinancial, type PawnPayment } from "./desk";
+import {
+  pawnMoney,
+  type PawnContract,
+  type PawnFinancial,
+  type PawnPayment,
+} from "./desk";
 export const pawnDisplayMoney = (value: string) =>
   formatExactPreviewValue(exactRational(value, "1"));
+const monthlyRatePercent = (contract: PawnContract) =>
+  formatExactPreviewValue(
+    multiplyExact(
+      contract.policy.monthlyInterestRate,
+      exactRational("100", "1"),
+    ),
+  );
 export interface PawnTicketSection {
   readonly id: string;
   readonly title: string;
@@ -49,12 +61,22 @@ export function pawnFinancialRows(
 export function pawnPreparedRows(
   prepared: PawnPrepared,
   language: "en" | "my",
+  outcomeUnknown = false,
 ) {
   const all = language === "my" ? my : en,
     t = all.pawnDesk,
     c = prepared.state.contract;
   return [
     [t.operation, t.actions[prepared.command.operation]],
+    [
+      t.reference,
+      prepared.command.operation === "create"
+        ? outcomeUnknown
+          ? t.referenceUnknown
+          : t.unassignedReference
+        : c.reference,
+    ],
+    [t.rate, monthlyRatePercent(c)],
     [t.date, prepared.command.date],
     [t.name, c.draft.customer.name],
     [t.address, c.draft.customer.address],
@@ -107,15 +129,7 @@ export function pawnTicketSections(
         [t.issueDate, c.issueDate],
         [t.dueDate, detail.state.dueDate],
         [t.savedTime, formatSaleVoucherTime(c.atUtc, language)],
-        [
-          t.rate,
-          formatExactPreviewValue(
-            multiplyExact(
-              c.policy.monthlyInterestRate,
-              exactRational("100", "1"),
-            ),
-          ),
-        ],
+        [t.rate, monthlyRatePercent(c)],
         [t.term, `${c.policy.termDays} / ${c.policy.extensionDays}`],
         [t.status, t.statuses[detail.assessment.status]],
       ],

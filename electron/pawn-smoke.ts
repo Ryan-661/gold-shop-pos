@@ -24,6 +24,8 @@ import {
 } from "../src/core/pawn/desk.test-support.js";
 import { PawnError, type PawnCommand } from "../src/core/pawn/desk.js";
 import type { PawnResult } from "../src/services/pawnDesk.js";
+import en from "../src/locales/en.json";
+import my from "../src/locales/my.json";
 const index = process.argv.indexOf("--pawn-test-root"),
   root = path.resolve(process.argv[index + 1] ?? ""),
   phase = process.argv.at(-1)!;
@@ -198,6 +200,44 @@ async function run() {
           return result.value;
         }
         const counts = () => db.get("SELECT count(*) AS n FROM pawn_events")!.n;
+        async function checkReview(unknown: boolean, reference: string | null) {
+          for (const language of ["en", "my"] as const) {
+            const t = (language === "my" ? my : en).pawnDesk;
+            await evaluate(
+              `document.querySelector('button[lang="${language}"]').click()`,
+            );
+            await wait(
+              `document.querySelector('[data-pawn-prepared]').textContent.includes(${JSON.stringify(t.rate)})`,
+            );
+            const text = (await evaluate(
+              "document.querySelector('[data-pawn-prepared]').textContent",
+            )) as string;
+            const rows = (await evaluate(
+              "Object.fromEntries(Array.from(document.querySelectorAll('[data-pawn-prepared] dt'),e=>[e.textContent,e.nextElementSibling.textContent]))",
+            )) as Record<string, string>;
+            assert.equal(
+              rows[t.reference],
+              reference ??
+                (unknown ? t.referenceUnknown : t.unassignedReference),
+            );
+            assert.equal(rows[t.rate], "2");
+            assert.equal(text.includes(t.reviewHint), !unknown);
+            if (unknown) assert.equal(text.includes(t.uncertain), true);
+            window.setSize(390, 900);
+            await delay(150);
+            await evaluate(
+              "document.activeElement?.blur();document.querySelector('[data-pawn-prepared] dl').scrollIntoView({block:'start'})",
+            );
+            await delay(150);
+            writeFileSync(
+              path.join(
+                root,
+                `review-${phase}-${unknown ? "unknown" : "prepared"}-${language}.png`,
+              ),
+              (await wc.capturePage()).toPNG(),
+            );
+          }
+        }
         if (phase === "prepare") {
           stage = "ui-create";
           await load();
@@ -253,6 +293,7 @@ async function run() {
           await change("pawn-netGold-yway", "3");
           await click("pawn-prepare");
           await wait("document.querySelector('[data-pawn-prepared]')");
+          await checkReview(false, null);
           assert.equal(counts(), 0n);
           assert.equal(
             db.get("SELECT next_counter FROM pawn_sequence")!.next_counter,
@@ -276,6 +317,7 @@ async function run() {
           ) as { id: string; contractId: string };
           await load();
           await wait("document.getElementById('pawn-reviewed').disabled");
+          await checkReview(true, null);
           await secret();
           await click("pawn-recover");
           await wait("!document.getElementById('pawn-reviewed').disabled");
@@ -297,6 +339,7 @@ async function run() {
             await evaluate("document.getElementById('pawn-reviewed').disabled"),
             true,
           );
+          await checkReview(true, null);
           await secret();
           await click("pawn-recover");
           await wait(
@@ -488,6 +531,7 @@ async function run() {
             0n,
           );
           if (phase === "target") {
+            await checkReview(true, "PAWN-000002");
             assert.equal(service.status().locked, true);
             await assert.rejects(
               () => pawns.commit(saved.id, true, password),

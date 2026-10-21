@@ -508,16 +508,28 @@ export function PawnDeskPage() {
               )}
               {pending ? (
                 <article data-pawn-prepared className="sale-voucher">
-                  <h2>{t("pawnDesk.reviewTitle")}</h2>
+                  <h2>
+                    {t(
+                      uncertain
+                        ? "pawnDesk.outcomeUnknownTitle"
+                        : "pawnDesk.reviewTitle",
+                    )}
+                  </h2>
                   <p>{t("pawnDesk.pendingHint")}</p>
-                  <p>{t("pawnDesk.reviewHint")}</p>
+                  <p>
+                    {t(
+                      uncertain ? "pawnDesk.uncertain" : "pawnDesk.reviewHint",
+                    )}
+                  </p>
                   <dl className="inventory-facts">
-                    {pawnPreparedRows(pending, language).map(([k, v], i) => (
-                      <div key={i}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
+                    {pawnPreparedRows(pending, language, uncertain).map(
+                      ([k, v], i) => (
+                        <div key={i}>
+                          <dt>{k}</dt>
+                          <dd>{v}</dd>
+                        </div>
+                      ),
+                    )}
                   </dl>
                   <h3>{t("pawnDesk.collateral")}</h3>
                   {(["gross", "stone", "netGold"] as const).map((k) => (
