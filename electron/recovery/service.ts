@@ -25,6 +25,7 @@ import {
 } from "../storage/recoveryArtifact.js";
 import { APP_MIGRATIONS } from "../appMigrations.js";
 import { GoldRateStore } from "../rates/store.js";
+import { PawnStore } from "../pawn/store.js";
 import { InventoryStore, captureInventoryRequest } from "../inventory/store.js";
 import {
   JewelrySaleStore,
@@ -69,10 +70,22 @@ const tables = [
   "jewelry_sale_retries",
   "recovery_control",
   "recovery_audit",
+  "pawn_sequence",
+  "pawn_contracts",
+  "pawn_events",
+  "pawn_payments",
+  "pawn_custody",
+  "pawn_retries",
+  "pawn_pending",
+  "pawn_pending_resolutions",
 ] as const;
 const protectedTables = new Set<string>([
   "jewelry_sales",
   "jewelry_sale_payments",
+  "pawn_contracts",
+  "pawn_events",
+  "pawn_payments",
+  "pawn_pending",
 ]);
 export const pendingKeys = [
   "pos-jewelry-sale-pending-v1",
@@ -92,6 +105,7 @@ export interface RecoverySummary {
   readonly lastAtUtc: string | null;
   readonly pendingCount: number;
   readonly locked: boolean;
+  readonly pawn?: ReturnType<PawnStore["verifyRecovery"]>;
 }
 type PortableCell =
   | null
@@ -149,6 +163,15 @@ const tableColumns: Record<(typeof tables)[number], string> = {
   jewelry_sale_retries: "id,sale_id,actor_id,payload_hash",
   recovery_control: "singleton,locked,archive_id,restored_at",
   recovery_audit: "id,operation,actor_id,evidence",
+  pawn_sequence: "singleton,next_counter",
+  pawn_contracts: "id,branch_id,reference,counter,at_utc,evidence",
+  pawn_events:
+    "id,contract_id,revision,actor_id,device_id,branch_id,at_utc,operation,evidence",
+  pawn_payments: "event_id,evidence",
+  pawn_custody: "event_id,contract_id,operation",
+  pawn_retries: "id,event_id,actor_id,payload_hash",
+  pawn_pending: "id,actor_id,branch_id,device_id,at_utc,payload_hash,evidence",
+  pawn_pending_resolutions: "id,operation,event_id,actor_id,at_utc",
 };
 const columns = (table: (typeof tables)[number]) =>
   tableColumns[table].split(",");
@@ -201,13 +224,17 @@ function value(
     return BigInt(input.integer);
   throw new RecoveryError();
 }
-function stores(db: SqliteConnection, protection: SaleEvidenceProtection) {
+function stores(
+  db: SqliteConnection,
+  protection: SaleEvidenceProtection,
+  catalog: readonly (typeof APP_MIGRATIONS)[number][] = APP_MIGRATIONS,
+) {
   const at = db.get(
     "SELECT clock_highwater FROM rate_identity WHERE singleton=1",
   )?.clock_highwater;
   instant(at);
   const clock = () => at as string;
-  const rates = new GoldRateStore(db, clock, APP_MIGRATIONS);
+  const rates = new GoldRateStore(db, clock, catalog);
   const inventory = new InventoryStore(db, rates.owner);
   const sales = new JewelrySaleStore(db, rates.owner, rates, protection, true);
   return { rates, inventory, sales };
@@ -216,14 +243,19 @@ function stores(db: SqliteConnection, protection: SaleEvidenceProtection) {
 export function verifyRecoveryDatabase(
   db: SqliteConnection,
   protection: SaleEvidenceProtection,
+  catalog: readonly (typeof APP_MIGRATIONS)[number][] = APP_MIGRATIONS,
 ) {
   if (
-    verifyMigrationHistory(db, APP_MIGRATIONS) !== APP_MIGRATIONS.length ||
+    verifyMigrationHistory(db, catalog) !== catalog.length ||
     db.get("PRAGMA integrity_check")?.integrity_check !== "ok" ||
     db.all("PRAGMA foreign_key_check").length
   )
     throw new RecoveryError();
-  const known = new Set(["_pos_migrations", ...tables]);
+  const includedTables =
+    catalog.length === 4
+      ? tables.filter((t) => !t.startsWith("pawn_"))
+      : tables;
+  const known = new Set(["_pos_migrations", ...includedTables]);
   for (const row of db.all(
     "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
   ))
@@ -232,7 +264,7 @@ export function verifyRecoveryDatabase(
       !known.has(row.name as (typeof tables)[number])
     )
       throw new RecoveryError();
-  const { rates, inventory, sales } = stores(db, protection);
+  const { rates, inventory, sales } = stores(db, protection, catalog);
   rates.verifyRecovery();
   const items = inventory.verifyRecovery(),
     saleSummary = sales.verifyRecovery();
@@ -251,6 +283,16 @@ export function verifyRecoveryDatabase(
     throw new RecoveryError();
   return {
     ...saleSummary,
+    ...(catalog.length >= 5
+      ? {
+          pawn: new PawnStore(
+            db,
+            rates.owner,
+            protection,
+            true,
+          ).verifyRecovery(),
+        }
+      : {}),
     items,
     branchId: identity.branch_id,
     ownerFingerprint: ownerFingerprint(
@@ -276,6 +318,13 @@ function capturePending(input: PendingBrowserState, sales: JewelrySaleStore) {
     inventory = captureInventoryRequest(JSON.parse(data.inventory));
   }
   return { sale, inventory };
+}
+function beforePawnInput(input: unknown) {
+  return (
+    !!input &&
+    typeof input === "object" &&
+    Object.hasOwn(input, "pawnNextCounter")
+  );
 }
 export class ProtectedRecoveryService {
   #busy = false;
@@ -357,7 +406,7 @@ export class ProtectedRecoveryService {
           );
         }
         payload = JSON.stringify({
-          version: "GOLD-PROTECTED-BACKUP-V1",
+          version: "GOLD-PROTECTED-BACKUP-V2",
           archiveId: randomUUID(),
           createdAtUtc: new Date().toISOString(),
           migrations: copy
@@ -534,16 +583,33 @@ export class ProtectedRecoveryService {
       sale: capturedBrowser.sale,
       inventory: capturedBrowser.inventory,
     };
+    const pawnEvidenceSupplied = beforePawnInput(input);
     const data = saleFields(input, [
       "lastReference",
       "lastAtUtc",
       "nextCounter",
       "complete",
       "pendingReviewed",
+      ...(pawnEvidenceSupplied
+        ? [
+            "pawnLastReference",
+            "pawnLastAtUtc",
+            "pawnNextCounter",
+            "pawnEvents",
+            "pawnLastEventAtUtc",
+          ]
+        : []),
     ]);
     if (data.complete !== true || data.pendingReviewed !== true)
       throw new RecoveryError("recovery_continuity_required");
     const before = this.status();
+    const pawnFieldsRequired =
+      !!before.pawn &&
+      (before.pawn.contracts > 0 ||
+        before.pawn.pendingCount > 0 ||
+        before.pawn.events !== "0");
+    if (pawnFieldsRequired && !pawnEvidenceSupplied)
+      throw new RecoveryError("recovery_continuity_required");
     const pending = await this.restoredPending();
     if (pending && !pending.installed)
       throw new RecoveryError("recovery_continuity_required");
@@ -554,6 +620,24 @@ export class ProtectedRecoveryService {
       (tx, actor, at) => {
         if (pending)
           this.assertPendingPreserved(pending.state, observedState, tx);
+        if (before.pawn) {
+          const currentPawn = new PawnStore(
+            this.db,
+            this.rates.owner,
+            this.protection,
+            true,
+          ).verifyRecovery(tx);
+          if (
+            !sameContent(currentPawn, before.pawn) ||
+            (pawnEvidenceSupplied &&
+              (data.pawnLastReference !== currentPawn.lastReference ||
+                data.pawnLastAtUtc !== currentPawn.lastAtUtc ||
+                data.pawnNextCounter !== currentPawn.nextCounter ||
+                data.pawnEvents !== currentPawn.events ||
+                data.pawnLastEventAtUtc !== currentPawn.lastEventAtUtc))
+          )
+            throw new RecoveryError("recovery_continuity_required");
+        }
         if (
           !before.locked ||
           data.lastReference !== before.lastReference ||
@@ -616,13 +700,19 @@ export async function restoreProtectedArchive(
     ],
   );
   if (
-    content.version !== "GOLD-PROTECTED-BACKUP-V1" ||
+    (content.version !== "GOLD-PROTECTED-BACKUP-V1" &&
+      content.version !== "GOLD-PROTECTED-BACKUP-V2") ||
     typeof content.archiveId !== "string" ||
     !/^[0-9a-f-]{36}$/.test(content.archiveId)
   )
     throw new RecoveryError();
   instant(content.createdAtUtc);
-  const data = archiveFields(content.data, tables);
+  const legacy = content.version === "GOLD-PROTECTED-BACKUP-V1";
+  const archiveCatalog = legacy ? APP_MIGRATIONS.slice(0, 4) : APP_MIGRATIONS;
+  const archiveTables = legacy
+    ? tables.filter((t) => !t.startsWith("pawn_"))
+    : tables;
+  const data = archiveFields(content.data, archiveTables);
   const identity = data.rate_identity;
   if (
     !Array.isArray(identity) ||
@@ -657,7 +747,7 @@ export async function restoreProtectedArchive(
   let db: SqliteConnection | undefined;
   try {
     db = new SqliteConnection(path.join(directory, "rates-v1.sqlite"));
-    applyMigrations(db, APP_MIGRATIONS);
+    applyMigrations(db, archiveCatalog);
     const expected = db
       .all("SELECT * FROM _pos_migrations")
       .map((row) => ({ ...row, version: String(row.version) }));
@@ -679,15 +769,19 @@ export async function restoreProtectedArchive(
         : captureInventoryRequest(pending.inventory);
     stage("import");
     const columnNames = Object.fromEntries(
-      tables.map((table) => [table, columns(table)]),
+      archiveTables.map((table) => [table, columns(table)]),
     );
     db.transaction((tx) => {
-      for (const table of tables) {
+      for (const table of archiveTables) {
         const names = columnNames[table]!,
           rows = data[table];
         if (!Array.isArray(rows) || rows.length > 100000)
           throw new RecoveryError();
-        if (table === "jewelry_sale_sequence" || table === "recovery_control") {
+        if (
+          table === "jewelry_sale_sequence" ||
+          table === "recovery_control" ||
+          table === "pawn_sequence"
+        ) {
           if (rows.length !== 1) throw new RecoveryError();
           const row = rows[0];
           if (!Array.isArray(row) || row.length !== names.length)
@@ -725,12 +819,20 @@ export async function restoreProtectedArchive(
       }
     });
     stage("verify");
-    const summary = {
-      ...verifyRecoveryDatabase(db, protection),
+    let summary = {
+      ...verifyRecoveryDatabase(db, protection, archiveCatalog),
       pendingCount:
         Number(pendingSale !== null) + Number(pendingInventory !== null),
     };
     if (!sameContent(summary, content.summary)) throw new RecoveryError();
+    // Validate the old archive/history first. Only this fresh operation-owned target is upgraded.
+    if (legacy) {
+      applyMigrations(db, APP_MIGRATIONS);
+      summary = {
+        ...verifyRecoveryDatabase(db, protection),
+        pendingCount: summary.pendingCount,
+      };
+    }
     const at = new Date().toISOString();
     stage("lock");
     db.transaction((tx) => {

@@ -10,6 +10,7 @@ import {
 } from "../common";
 import {
   capturePhysicalMeasurements,
+  InventoryInputError,
   freezeInventory,
   inventoryData,
   inventoryFields,
@@ -24,9 +25,13 @@ import {
   MY_GOLD_WEIGHT_STANDARD,
   type WeightStandardSnapshot,
 } from "../gold/weightStandard";
-import { capturePurityGradeSnapshot } from "../gold/purity";
+import {
+  capturePurityGradeSnapshot,
+  type PurityGradeSnapshot,
+} from "../gold/purity";
 import { createConfirmedPurityCatalog } from "../gold/purityCatalog";
 import { myanmarRateDate } from "../gold/shopRateDay";
+import { instant, later } from "../gold/shopRateEvidence";
 
 export type PawnErrorCode =
   | "invalid_pawn_input"
@@ -296,6 +301,11 @@ export function capturePawnCommand(value: unknown): PawnCommand {
     });
   } catch (error) {
     if (error instanceof PawnError) throw error;
+    if (error instanceof InventoryInputError)
+      return pawnFail(
+        "invalid_pawn_input",
+        error.component ? `${error.field}.${error.component}` : error.field,
+      );
     return pawnFail();
   }
 }
@@ -321,6 +331,21 @@ export interface PawnBracket {
   readonly interest: ExactRational;
   readonly settled: boolean;
 }
+export function pawnMeasurements(
+  input: unknown,
+  standard: WeightStandardSnapshot = MY_GOLD_WEIGHT_STANDARD,
+) {
+  try {
+    return normalizePhysicalMeasurements(input, standard);
+  } catch (error) {
+    if (error instanceof InventoryInputError)
+      return pawnFail(
+        "invalid_pawn_input",
+        error.component ? `${error.field}.${error.component}` : error.field,
+      );
+    return pawnFail("invalid_pawn_input", "measurements");
+  }
+}
 export function createPawnContract(
   draftInput: unknown,
   metadata: {
@@ -334,6 +359,7 @@ export function createPawnContract(
   },
   policyInput: unknown = configuredPolicy,
   standardInput: WeightStandardSnapshot = MY_GOLD_WEIGHT_STANDARD,
+  capturedPurity?: PurityGradeSnapshot | null,
 ): PawnContract {
   const draft = capturePawnDraft(draftInput),
     policy = pawnPolicy(policyInput),
@@ -346,14 +372,26 @@ export function createPawnContract(
   ])
     pawnId(id);
   const purity =
-    draft.purityId === null
-      ? null
-      : capturePurityGradeSnapshot(
-          createConfirmedPurityCatalog(metadata.atUtc).find(
-            (p) => p.id === draft.purityId,
-          )!,
-          metadata.atUtc,
-        );
+    capturedPurity !== undefined
+      ? capturedPurity === null
+        ? null
+        : capturePurityGradeSnapshot(
+            capturedPurity,
+            capturedPurity.capturedAtUtc,
+          )
+      : draft.purityId === null
+        ? null
+        : capturePurityGradeSnapshot(
+            createConfirmedPurityCatalog(metadata.atUtc).find(
+              (p) => p.id === draft.purityId,
+            )!,
+            metadata.atUtc,
+          );
+  if (
+    (purity?.id ?? null) !== draft.purityId ||
+    (purity && later(instant(purity.capturedAtUtc), instant(metadata.atUtc)))
+  )
+    pawnFail("invalid_pawn_input", "purityId");
   return freezeInventory({
     ...metadata,
     issueDate: myanmarRateDate(metadata.atUtc),
@@ -361,10 +399,7 @@ export function createPawnContract(
     draft,
     ownership: "customer",
     weightStandard,
-    measurements: normalizePhysicalMeasurements(
-      draft.measurements,
-      weightStandard,
-    ),
+    measurements: pawnMeasurements(draft.measurements, weightStandard),
     purity,
   });
 }

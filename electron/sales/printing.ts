@@ -10,6 +10,16 @@ export async function savedVoucherWindow(
   sale: SavedJewelrySale,
   language: "en" | "my",
 ): Promise<BrowserWindow> {
+  return savedDocumentWindow(`sale-print-${sale.id}`, (font) =>
+    saleVoucherHtml(sale, language, font),
+  );
+}
+
+/** Trusted saved-document renderer shared by sale and pawn; never exposed to IPC callers. */
+export async function savedDocumentWindow(
+  partition: string,
+  render: (font: string) => string,
+): Promise<BrowserWindow> {
   const font = readFileSync(
     createRequire(import.meta.url).resolve(
       "@fontsource/noto-sans-myanmar/files/noto-sans-myanmar-myanmar-400-normal.woff2",
@@ -19,7 +29,7 @@ export async function savedVoucherWindow(
     show: false,
     webPreferences: {
       ...RENDERER_PREFERENCES,
-      partition: `sale-print-${sale.id}-${crypto.randomUUID()}`,
+      partition: `${partition}-${crypto.randomUUID()}`,
     },
   });
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -39,7 +49,7 @@ export async function savedVoucherWindow(
   );
   try {
     await window.loadURL(
-      `data:text/html;charset=utf-8,${encodeURIComponent(saleVoucherHtml(sale, language, `data:font/woff2;base64,${font.toString("base64")}`))}`,
+      `data:text/html;charset=utf-8,${encodeURIComponent(render(`data:font/woff2;base64,${font.toString("base64")}`))}`,
     );
     await window.webContents.executeJavaScript(
       "document.fonts.ready.then(()=>true)",

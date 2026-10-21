@@ -3,6 +3,7 @@ import type { GoldRateApi } from "../src/services/goldRateManagement.js";
 import type { InventoryApi } from "../src/services/inventory.js";
 import type { JewelrySaleApi } from "../src/services/jewelrySale.js";
 import type { ProtectedRecoveryApi } from "../src/services/protectedRecovery.js";
+import type { PawnDeskApi } from "../src/services/pawnDesk.js";
 
 const api: GoldRateApi = {
   read: () => ipcRenderer.invoke("pos-rates:read"),
@@ -57,3 +58,25 @@ const recovery: ProtectedRecoveryApi = {
   openRestored: () => ipcRenderer.invoke("pos-recovery:open"),
 };
 contextBridge.exposeInMainWorld("protectedRecovery", Object.freeze(recovery));
+const pawns: PawnDeskApi = {
+  status: () => ipcRenderer.invoke("pos-pawn:status"),
+  list: (search, passphrase) =>
+    ipcRenderer.invoke("pos-pawn:list", { search, passphrase }),
+  detail: (id, passphrase) =>
+    ipcRenderer.invoke("pos-pawn:detail", { id, passphrase }),
+  review: (command, passphrase) =>
+    ipcRenderer.invoke("pos-pawn:review", { command, passphrase }),
+  prepare: (command, passphrase) =>
+    ipcRenderer.invoke("pos-pawn:prepare", { command, passphrase }),
+  pending: (passphrase) =>
+    ipcRenderer.invoke("pos-pawn:pending", { passphrase }),
+  recover: (id, passphrase) =>
+    ipcRenderer.invoke("pos-pawn:recover", { id, passphrase }),
+  commit: (id, reviewed, passphrase) =>
+    ipcRenderer.invoke("pos-pawn:commit", { id, reviewed, passphrase }),
+  abandon: (id, passphrase) =>
+    ipcRenderer.invoke("pos-pawn:abandon", { id, passphrase }),
+  print: (id, language, passphrase) =>
+    ipcRenderer.invoke("pos-pawn:print", { id, language, passphrase }),
+};
+contextBridge.exposeInMainWorld("pawnDesk", Object.freeze(pawns));

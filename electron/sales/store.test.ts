@@ -269,7 +269,7 @@ describe("isolated owner-authorized jewelry sale transaction", () => {
     );
     db.close();
     open();
-    expect(verifyMigrationHistory(db, APP_MIGRATIONS)).toBe(4);
+    expect(verifyMigrationHistory(db, APP_MIGRATIONS)).toBe(5);
     advance();
     expect(await sales.detail(result.sale.id, passphrase)).toEqual(result.sale);
     expect(rates.read().rates).toEqual(rateBefore);
@@ -622,9 +622,10 @@ describe("isolated owner-authorized jewelry sale transaction", () => {
     expect(
       (await sales.finalize(sales.protect(second), passphrase)).sale.reference,
     ).toBe("SALE-000002");
-    expect(
-      db.all("SELECT name FROM sqlite_master WHERE name LIKE '%pawn%' "),
-    ).toEqual([]);
+    expect(db.get("SELECT next_counter FROM pawn_sequence")?.next_counter).toBe(
+      "1",
+    );
+    expect(db.get("SELECT count(*) AS n FROM pawn_contracts")?.n).toBe(0n);
   });
   it("fails closed on missing or incomplete sequence history and immutable edits", async () => {
     const c = await command();
