@@ -40,7 +40,9 @@ export type LocalOwnerOperation =
   | "commit_pawn"
   | "abandon_pawn"
   | "read_pawns"
-  | "print_pawn";
+  | "print_pawn"
+  | "read_books"
+  | "write_books";
 // Recovery does not grant a remembered privileged session or posting permission.
 type RecoveryOperation = "backup_profile" | "confirm_recovery_continuity";
 type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
@@ -159,6 +161,8 @@ export class LocalOwnerAuthority {
         "abandon_pawn",
         "read_pawns",
         "print_pawn",
+        "read_books",
+        "write_books",
         "backup_profile",
         "confirm_recovery_continuity",
       ].includes(operation)
@@ -207,6 +211,7 @@ export class LocalOwnerAuthority {
             "prepare_pawn",
             "commit_pawn",
             "abandon_pawn",
+            "write_books",
           ].includes(operation)
         )
           this.assertWritable(tx);
@@ -224,6 +229,7 @@ export class LocalOwnerAuthority {
             "prepare_pawn",
             "commit_pawn",
             "abandon_pawn",
+            "write_books",
           ].includes(operation)
         )
           this.assertWritable(tx);

@@ -31,6 +31,11 @@ const PawnOverviewPage = lazy(() =>
     default: module.PawnDeskPage,
   })),
 );
+const DailyBooksPage = lazy(() =>
+  import("./DailyBooksPage").then((module) => ({
+    default: module.DailyBooksPage,
+  })),
+);
 const RecordListPage = lazy(() =>
   import("./RecordListPage").then((module) => ({
     default: module.RecordListPage,
@@ -135,6 +140,7 @@ function AppLayout() {
       <main id="main-content" className="main-content">
         <Suspense fallback={<RouteLoading />}>
           <Routes>
+            <Route path="/daily-books" element={<DailyBooksPage />} />
             <Route path="/checkout" element={<JewelryCheckoutPage />} />
             <Route path="/sale-history" element={<JewelrySaleHistoryPage />} />
             <Route

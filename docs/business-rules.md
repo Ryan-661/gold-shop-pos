@@ -6,6 +6,10 @@ Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects 
 
 The unresolved decisions are tracked in `open-questions.md`. The existing engines implement the subsets identified below. Commercial rate entry is confirmed as independent by purity and purpose; automatic 16-to-15 commercial derivation is prohibited. Reusable proportional previews are not the shop's commercial pricing policy. The jewelry gold-based component and the bounded checkout rules below are confirmed; other workflows and live deployment remain OPEN or unimplemented. Fractional weight remainders and MMK intermediates stay exact; only the scoped confirmed checkout rule rounds the final subtotal.
 
+## Daily Books v1 — confirmed cash reconciliation
+
+[Owner-confirmed rules](shop-rules.md#daily-books-v1--confirmed) use applied cash after change. Aggregate saved sales and pawn events exactly; payouts and principal repayments are principal movements, with interest received separate. Expected cash and actual-minus-expected discrepancy are signed exact whole-MMK values; unknown opening cash is not zero. Reconciliation never adjusts financial records. Later activity makes a close out of date without rewriting it. [Schema/retry limits](daily-books-v1.md).
+
 ## Jewelry Sale v1 — scoped exact checkout contract
 
 The [owner-confirmed bounded sale rules](shop-rules.md#jewelry-sale-v1--confirmed-bounded-rules) supersede blanket final-checkout OPEN descriptions only for one-piece, fully paid jewelry selling. [Implementation and limitations](jewelry-sale-v1.md). `jewelryCheckout.ts` captures primitive strings and exact rational evidence outside React. Separate mode reuses the existing jewelry-pricing engine; combined-only mode has a narrow exact allowance calculation with null internal inputs. Both reuse captured standards, never current defaults or gross-as-net. Preview's exact component and all other financial engines remain unchanged.

@@ -6,6 +6,7 @@ import { openRateRuntime, rateProfilePath } from "./rates/runtime.js";
 import { attachInventoryIpc } from "./inventory/ipc.js";
 import { attachSaleIpc } from "./sales/ipc.js";
 import { attachPawnIpc } from "./pawn/ipc.js";
+import { attachBookIpc } from "./books/ipc.js";
 import { attachRecoveryIpc } from "./recovery/ipc.js";
 import { ProtectedRecoveryService } from "./recovery/service.js";
 import { windowsSaleProtection } from "./sales/protection.js";
@@ -66,6 +67,7 @@ async function start() {
         baseProfile,
       );
       detach = () => {
+        detachBooks();
         detachPawns();
         detachSales();
         detachInventory();
@@ -74,6 +76,7 @@ async function start() {
       };
       const detachSales = attachSaleIpc(window, runtime.sales, development);
       const detachPawns = attachPawnIpc(window, runtime.pawns, development);
+      const detachBooks = attachBookIpc(window, runtime.books, development);
     },
   });
 }

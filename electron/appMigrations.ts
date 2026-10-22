@@ -3,6 +3,7 @@ import { INVENTORY_MIGRATION } from "./inventory/migrations.js";
 import { JEWELRY_SALE_MIGRATION } from "./sales/migrations.js";
 import { RECOVERY_MIGRATION } from "./recovery/migration.js";
 import { PAWN_MIGRATION } from "./pawn/migrations.js";
+import { BOOK_MIGRATION } from "./books/migrations.js";
 
 /** Keep the applied rate migration bytes unchanged; append reviewed app schemas. */
 export const APP_MIGRATIONS = [
@@ -11,4 +12,5 @@ export const APP_MIGRATIONS = [
   JEWELRY_SALE_MIGRATION,
   RECOVERY_MIGRATION,
   PAWN_MIGRATION,
+  BOOK_MIGRATION,
 ] as const;

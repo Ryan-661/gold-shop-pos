@@ -19,6 +19,11 @@ export function BackupControls() {
     [pendingReviewed, setPendingReviewed] = useState(false),
     [restored, setRestored] = useState(false);
   const active = useRef(false);
+  const [bookEvents, setBookEvents] = useState(""),
+    [bookAt, setBookAt] = useState("");
+  const hasBooks =
+    !!summary?.books &&
+    (summary.books.events > 0 || summary.books.pendingCount > 0);
   const [pawnEvidence, setPawnEvidence] = useState({
     reference: "",
     atUtc: "",
@@ -45,6 +50,7 @@ export function BackupControls() {
         complete &&
         pendingReviewed &&
         !!counter &&
+        (!hasBooks || !!bookEvents) &&
         (!hasPawns || (!!pawnEvidence.counter && !!pawnEvidence.events))));
   async function submit() {
     if (!api || active.current || !valid || restored) return;
@@ -70,6 +76,9 @@ export function BackupControls() {
                     nextCounter: counter,
                     complete,
                     pendingReviewed,
+                    ...(hasBooks
+                      ? { bookEvents, bookLastAtUtc: bookAt || null }
+                      : {}),
                     ...(hasPawns
                       ? {
                           pawnLastReference: pawnEvidence.reference || null,
@@ -160,6 +169,22 @@ export function BackupControls() {
               {t(summary.locked ? "recovery.locked" : "recovery.unlocked")}
             </dd>
           </div>
+          {summary.books && (
+            <>
+              <div>
+                <dt>{t("books.history")}</dt>
+                <dd>{summary.books.events}</dd>
+              </div>
+              <div>
+                <dt>{t("books.lastBookTime")}</dt>
+                <dd>{summary.books.lastAtUtc ?? t("recovery.none")}</dd>
+              </div>
+              <div>
+                <dt>{t("books.pendingCount")}</dt>
+                <dd>{summary.books.pendingCount}</dd>
+              </div>
+            </>
+          )}
         </dl>
       )}
       {restored ? (
@@ -341,6 +366,29 @@ export function BackupControls() {
                         />
                       </div>
                     ))}
+                  </fieldset>
+                )}
+                {hasBooks && (
+                  <fieldset>
+                    <legend>{t("books.reconcileRecovery")}</legend>
+                    <label htmlFor="recovery-book-events">
+                      {t("books.knownEvents")}
+                    </label>
+                    <input
+                      id="recovery-book-events"
+                      value={bookEvents}
+                      maxLength={12}
+                      onChange={(e) => setBookEvents(e.target.value)}
+                    />
+                    <label htmlFor="recovery-book-time">
+                      {t("books.lastBookTime")}
+                    </label>
+                    <input
+                      id="recovery-book-time"
+                      value={bookAt}
+                      maxLength={80}
+                      onChange={(e) => setBookAt(e.target.value)}
+                    />
                   </fieldset>
                 )}
                 <label>

@@ -4,6 +4,7 @@ import type { InventoryApi } from "../src/services/inventory.js";
 import type { JewelrySaleApi } from "../src/services/jewelrySale.js";
 import type { ProtectedRecoveryApi } from "../src/services/protectedRecovery.js";
 import type { PawnDeskApi } from "../src/services/pawnDesk.js";
+import type { DailyBooksApi } from "../src/services/dailyBooks.js";
 
 const api: GoldRateApi = {
   read: () => ipcRenderer.invoke("pos-rates:read"),
@@ -80,3 +81,16 @@ const pawns: PawnDeskApi = {
     ipcRenderer.invoke("pos-pawn:print", { id, language, passphrase }),
 };
 contextBridge.exposeInMainWorld("pawnDesk", Object.freeze(pawns));
+const books: DailyBooksApi = {
+  read: (request, passphrase) =>
+    ipcRenderer.invoke("pos-books:read", { request, passphrase }),
+  prepare: (command, passphrase) =>
+    ipcRenderer.invoke("pos-books:prepare", { command, passphrase }),
+  commit: (id, reviewed, passphrase) =>
+    ipcRenderer.invoke("pos-books:commit", { id, reviewed, passphrase }),
+  recover: (id, passphrase) =>
+    ipcRenderer.invoke("pos-books:recover", { id, passphrase }),
+  abandon: (id, passphrase) =>
+    ipcRenderer.invoke("pos-books:abandon", { id, passphrase }),
+};
+contextBridge.exposeInMainWorld("dailyBooks", Object.freeze(books));

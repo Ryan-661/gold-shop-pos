@@ -29,7 +29,8 @@
     "voucher:smoke": "node scripts/voucher-smoke.mjs",
     "sales:lab": "npm run desktop:build && node scripts/desktop-run.mjs --sales-lab",
     "recovery:smoke": "npm run desktop:build && node scripts/protected-recovery-smoke.mjs",
-    "pawn:smoke": "npm run desktop:build && node scripts/pawn-smoke.mjs"
+    "pawn:smoke": "npm run desktop:build && node scripts/pawn-smoke.mjs",
+    "books:smoke": "npm run desktop:build && node scripts/books-smoke.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-myanmar": "^5.2.8",

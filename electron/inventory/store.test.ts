@@ -151,7 +151,9 @@ describe("owner-authorized immutable inventory persistence", () => {
     const oldRates = rates.read();
     db.close();
     open();
-    expect(verifyMigrationHistory(db, APP_MIGRATIONS)).toBe(5);
+    expect(verifyMigrationHistory(db, APP_MIGRATIONS)).toBe(
+      APP_MIGRATIONS.length,
+    );
     const after = [
       db.get("SELECT * FROM rate_identity"),
       ...[
@@ -170,7 +172,9 @@ describe("owner-authorized immutable inventory persistence", () => {
     expect(rates.read().rates).toEqual(oldRates.rates);
     db.close();
     open();
-    expect(verifyMigrationHistory(db, APP_MIGRATIONS)).toBe(5);
+    expect(verifyMigrationHistory(db, APP_MIGRATIONS)).toBe(
+      APP_MIGRATIONS.length,
+    );
   });
   it("requires fresh owner authentication even for committed retries and binds the full payload", async () => {
     const input = request();
