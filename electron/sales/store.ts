@@ -42,6 +42,10 @@ import type {
   SqliteTransaction,
 } from "../storage/sqlite.js";
 import type { AuthenticatedContext } from "../../src/services/ports.js";
+import {
+  bookMoney,
+  type BookTransaction,
+} from "../../src/core/operations/dailyBooks.js";
 type Sync<T> = T extends PromiseLike<unknown> ? never : T;
 
 export interface SaleEvidenceProtection {
@@ -217,6 +221,43 @@ export class JewelrySaleStore {
         lastReference: last ? String(last.reference) : null,
         lastAtUtc: last ? String(last.at_utc) : null,
       };
+    });
+  }
+  /** Trusted transaction-scoped read model; never accepts renderer evidence. */
+  bookTransactions(
+    tx: SqliteExecutor = this.connection,
+  ): readonly BookTransaction[] {
+    this.#sequence(tx);
+    const identity = this.owner.identity(tx);
+    if (!identity) return saleFail("sale_storage_unavailable");
+    const rows = tx.all("SELECT * FROM jewelry_sales ORDER BY counter");
+    return rows.map((row) => {
+      const sale = this.#detail(
+        tx,
+        row,
+        String(identity.owner_id),
+        String(identity.branch_id),
+        String(identity.device_id),
+      );
+      const p = sale.command.payment,
+        cash = bookMoney(p.cash),
+        mmqr = bookMoney(p.mmqr),
+        bank = bookMoney(p.bank);
+      return freezeInventory({
+        id: sale.id,
+        recordId: sale.id,
+        reference: sale.reference,
+        atUtc: sale.atUtc,
+        customer: sale.command.customer.name,
+        item: sale.command.review.item.draft.title,
+        kind: "sale" as const,
+        cash,
+        mmqr,
+        bank,
+        total: (BigInt(cash) + BigInt(mmqr) + BigInt(bank)).toString(),
+        principal: "0",
+        interest: "0",
+      });
     });
   }
   #detail(

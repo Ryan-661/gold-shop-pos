@@ -41,6 +41,7 @@ import type {
   PawnRecovery,
   PawnWorkspace,
 } from "../../src/services/pawnDesk.js";
+import type { BookTransaction } from "../../src/core/operations/dailyBooks.js";
 import type { SaleEvidenceProtection } from "../sales/store.js";
 import type {
   SqliteConnection,
@@ -499,6 +500,44 @@ export class PawnStore {
       lastEventAtUtc: lastEvent ? text(lastEvent, "at_utc") : null,
       pendingCount: unresolved,
     });
+  }
+  /** Full validated event history; collateral returns have no financial entry. */
+  bookTransactions(
+    tx: SqliteExecutor = this.connection,
+  ): readonly BookTransaction[] {
+    this.verifyRecovery(tx);
+    const actor = this.#actor(tx);
+    return tx
+      .all("SELECT * FROM pawn_contracts ORDER BY counter")
+      .flatMap((row) => {
+        const loaded = this.#load(tx, text(row, "id"), actor),
+          contract = loaded.state.contract;
+        return loaded.events.flatMap((e) => {
+          if (e.command.operation === "return") return [];
+          const p = e.command.payment;
+          if (!p) return pawnFail("pawn_storage_unavailable");
+          return [
+            freezeInventory({
+              id: e.id,
+              recordId: contract.id,
+              reference: contract.reference,
+              atUtc: e.atUtc,
+              customer: contract.draft.customer.name,
+              item: contract.draft.description,
+              kind:
+                e.command.operation === "create"
+                  ? ("pawn_out" as const)
+                  : ("pawn_in" as const),
+              cash: p.cash,
+              mmqr: p.mmqr,
+              bank: p.bank,
+              total: e.financial.totalApplied,
+              principal: e.financial.principalApplied,
+              interest: e.financial.interestApplied,
+            }),
+          ];
+        });
+      });
   }
   #context() {
     return { policy: pawnPolicy(), standard: MY_GOLD_WEIGHT_STANDARD };

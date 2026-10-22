@@ -9,6 +9,7 @@ import { GoldRateStore, RateError } from "./store.js";
 import { JewelrySaleStore } from "../sales/store.js";
 import { windowsSaleProtection } from "../sales/protection.js";
 import { PawnStore } from "../pawn/store.js";
+import { DailyBooksStore } from "../books/store.js";
 
 export function rateProfilePath(
   development: boolean,
@@ -71,7 +72,24 @@ export function openRateRuntime(profile: string, salesLab = false) {
         "SELECT archive_id FROM recovery_control WHERE singleton=1",
       )?.archive_id === "string",
     );
-    return { store, inventory, sales, pawns, connection, enrollmentPath };
+    const books = new DailyBooksStore(
+      connection,
+      store.owner,
+      sales,
+      pawns,
+      windowsSaleProtection,
+      salesLab,
+      pawns.restoredReadOnly,
+    );
+    return {
+      store,
+      inventory,
+      sales,
+      pawns,
+      books,
+      connection,
+      enrollmentPath,
+    };
   } catch (error) {
     connection.close();
     throw error;

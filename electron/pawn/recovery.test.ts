@@ -164,8 +164,10 @@ it("verifies a legacy V1 archive at its original migration head before upgrading
   payload.version = "GOLD-PROTECTED-BACKUP-V1";
   payload.migrations = payload.migrations.slice(0, 4);
   delete payload.summary.pawn;
+  delete payload.summary.books;
   for (const name of Object.keys(payload.data))
-    if (name.startsWith("pawn_")) delete payload.data[name];
+    if (name.startsWith("pawn_") || name.startsWith("book_"))
+      delete payload.data[name];
   const legacy = path.join(root, "legacy.posbackup");
   await writeFile(legacy, await encryptArchive(JSON.stringify(payload), key));
   const original = readFileSync(legacy),
@@ -188,7 +190,7 @@ it("verifies a legacy V1 archive at its original migration head before upgrading
   const restored = new SqliteConnection(path.join(target, "rates-v1.sqlite"));
   dbs.push(restored);
   expect(restored.get("SELECT max(version) AS v FROM _pos_migrations")!.v).toBe(
-    5n,
+    BigInt(APP_MIGRATIONS.length),
   );
   expect(
     restored.all("SELECT checksum FROM _pos_migrations WHERE version<=4"),

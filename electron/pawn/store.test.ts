@@ -398,7 +398,9 @@ describe("trusted transactional Pawn Desk", () => {
         ),
       ).toEqual(before);
       expect(next.read().rates[1]).toEqual(quote);
-      expect(verifyMigrationHistory(upgraded, APP_MIGRATIONS)).toBe(5);
+      expect(verifyMigrationHistory(upgraded, APP_MIGRATIONS)).toBe(
+        APP_MIGRATIONS.length,
+      );
       expect(
         new PawnStore(upgraded, next.owner, protection, true).verifyRecovery()
           .nextCounter,
