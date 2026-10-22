@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { PageFrame } from "./PageFrame";
 import { exactRational } from "../core/common";
+import { normalizeWeightDigits } from "../core/gold/manualWeightInput";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
 import { formatSaleVoucherTime } from "../core/gold/saleVoucher";
 import {
@@ -34,13 +35,15 @@ function savePointer(id: string | null) {
     /* Main-process pending journal remains authoritative. */
   }
 }
-const money = (v: string) => formatExactPreviewValue(exactRational(v, "1"));
+const money = (v: string) =>
+  formatExactPreviewValue(exactRational(normalizeWeightDigits(v).trim(), "1"));
 export function DailyBooksPage() {
   const { t, i18n } = useTranslation(),
     api = window.dailyBooks;
   const [workspace, setWorkspace] = useState<BookWorkspace | null>(null),
     [pending, setPending] = useState<BookPrepared | null>(null),
     [outcome, setOutcome] = useState<BookOutcome | null>(null),
+    [cancelled, setCancelled] = useState(false),
     [uncertain, setUncertain] = useState(!!pointer()),
     [available, setAvailable] = useState(false),
     [secret, setSecret] = useState(""),
@@ -95,6 +98,7 @@ export function DailyBooksPage() {
         setWorkspace(v);
         setDate(v.day.snapshot.date);
         setReviewed(false);
+        setCancelled(v.pending?.status === "abandoned");
         if (v.pending?.status === "committed") {
           setOutcome(v.pending.outcome);
           setPending(null);
@@ -107,6 +111,7 @@ export function DailyBooksPage() {
           savePointer(v.pending.prepared.id);
         } else {
           setPending(null);
+          setOutcome(null);
           setUncertain(false);
           savePointer(null);
         }
@@ -140,6 +145,7 @@ export function DailyBooksPage() {
         setUncertain(false);
         setReviewed(false);
         setOutcome(null);
+        setCancelled(false);
       },
       true,
       true,
@@ -161,6 +167,14 @@ export function DailyBooksPage() {
           setWorkspace(null);
           savePointer(null);
           setUncertain(false);
+          setCancelled(false);
+        } else if (v.status === "abandoned") {
+          setOutcome(null);
+          setPending(null);
+          setWorkspace(null);
+          savePointer(null);
+          setUncertain(false);
+          setCancelled(true);
         } else {
           setPending(v.prepared);
           setAvailable(v.available);
@@ -175,6 +189,7 @@ export function DailyBooksPage() {
       (pass) => api.commit(pending.id, true, pass),
       (v) => {
         setOutcome(v);
+        setCancelled(false);
         setPending(null);
         setWorkspace(null);
         savePointer(null);
@@ -196,7 +211,10 @@ export function DailyBooksPage() {
         savePointer(null);
         setUncertain(false);
         setReviewed(false);
+        setOutcome(null);
+        setCancelled(true);
       },
+      true,
     );
   }
   const s = workspace?.day.snapshot,
@@ -258,6 +276,7 @@ export function DailyBooksPage() {
             </form>
             {error && <p role="alert">{t(`books.errors.${error}`)}</p>}
             {uncertain && <p role="alert">{t("books.uncertain")}</p>}
+            {cancelled && <p role="status">{t("books.cancelled")}</p>}
             {outcome && (
               <section aria-live="polite" data-book-outcome>
                 <h2>

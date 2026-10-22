@@ -11,7 +11,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { DailyBooksPage } from "./DailyBooksPage";
 import { i18n } from "../locales/i18n";
-import { totalBookTransactions } from "../core/operations/dailyBooks";
+import {
+  totalBookTransactions,
+  type BookTransaction,
+} from "../core/operations/dailyBooks";
 import type {
   BookPrepared,
   BookWorkspace,
@@ -89,6 +92,50 @@ beforeEach(async () => {
   recover.mockResolvedValue({ ok: false, error: "authorization_denied" });
 });
 afterEach(cleanup);
+it.each(["pawn_out", "pawn_in"] as const)(
+  "renders preserved Myanmar/mixed-digit %s allocations in both languages",
+  async (kind) => {
+    const entry: BookTransaction = Object.freeze({
+      id: "synthetic-payment",
+      recordId: prepared.id,
+      reference: "PAWN-000001",
+      atUtc: "2026-01-01T05:00:00Z",
+      customer: "TEST customer",
+      item: "TEST ring",
+      kind,
+      cash: "၁000000",
+      mmqr: "၂၀000",
+      bank: "၃0000",
+      total: "၁050000",
+      principal: "၁050000",
+      interest: "0",
+    });
+    const original = JSON.stringify(entry);
+    read.mockResolvedValue({
+      ok: true,
+      value: {
+        ...workspace,
+        day: {
+          ...workspace.day,
+          snapshot: { ...snapshot, totals: totalBookTransactions([entry]) },
+          entries: [entry],
+          entryCount: 1,
+        },
+      },
+    });
+    mount();
+    await load();
+    for (const language of ["en", "my"]) {
+      await act(() => i18n.changeLanguage(language));
+      const row = screen
+        .getByRole("link", { name: entry.reference })
+        .closest("li")!;
+      for (const amount of ["1,050,000", "1,000,000", "20,000", "30,000"])
+        expect(row.textContent).toContain(amount);
+    }
+    expect(JSON.stringify(entry)).toBe(original);
+  },
+);
 it("ignores an invalid browser pointer and recovers the authoritative encrypted pending journal", async () => {
   localStorage.setItem("pos-daily-books-pending-v1", "invalid pointer");
   read.mockResolvedValue({
@@ -105,6 +152,78 @@ it("ignores an invalid browser pointer and recovers the authoritative encrypted 
   expect(read.mock.calls[0]![0].pendingId).toBeNull();
   expect(localStorage.getItem("pos-daily-books-pending-v1")).toBe(prepared.id);
 });
+it.each(["read", "recover"] as const)(
+  "clears a lost-cancellation pointer only after authenticated %s verifies abandonment on restart",
+  async (method) => {
+    read.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        ...workspace,
+        pending: { status: "prepared", prepared, available: true },
+      },
+    });
+    mount();
+    input("book-passphrase", "synthetic-owner-password");
+    click("book-load");
+    await screen.findByText("Review the original request");
+    abandon.mockRejectedValueOnce(new Error("synthetic_lost_cancel_response"));
+    input("book-passphrase", "synthetic-owner-password");
+    click("book-abandon");
+    await screen.findByText(/Outcome unknown/);
+    expect(localStorage.getItem("pos-daily-books-pending-v1")).toBe(
+      prepared.id,
+    );
+    cleanup();
+    mount();
+    if (method === "read")
+      read.mockResolvedValueOnce({ ok: false, error: "authorization_denied" });
+    input("book-passphrase", "incorrect-synthetic-password");
+    click(method === "read" ? "book-load" : "book-recover");
+    await screen.findByText(i18n.t("books.errors.authorization_denied"));
+    expect(localStorage.getItem("pos-daily-books-pending-v1")).toBe(
+      prepared.id,
+    );
+    expect(document.getElementById("book-prepare")).toBeNull();
+    if (method === "read")
+      read.mockResolvedValueOnce({
+        ok: true,
+        value: { ...workspace, pending: { status: "abandoned" } },
+      });
+    else
+      recover.mockResolvedValueOnce({
+        ok: true,
+        value: { status: "abandoned" },
+      });
+    input("book-passphrase", "synthetic-owner-password");
+    click(method === "read" ? "book-load" : "book-recover");
+    await screen.findByText(i18n.t("books.cancelled"));
+    expect(localStorage.getItem("pos-daily-books-pending-v1")).toBeNull();
+    expect(document.getElementById("book-recover")).toBeNull();
+    expect(document.querySelector("[data-book-review]")).toBeNull();
+    expect(commit).not.toHaveBeenCalled();
+    if (method === "recover") await load();
+    expect(document.getElementById("book-prepare")).not.toBeNull();
+  },
+);
+it.each(["book_unavailable", "book_storage_unavailable"] as const)(
+  "keeps missing or contradictory recovery evidence locked through %s",
+  async (error) => {
+    localStorage.setItem("pos-daily-books-pending-v1", prepared.id);
+    recover.mockResolvedValue({ ok: false, error });
+    read.mockResolvedValue({ ok: false, error });
+    mount();
+    for (const action of ["book-recover", "book-load"]) {
+      input("book-passphrase", "synthetic-owner-password");
+      click(action);
+      await screen.findByText(i18n.t(`books.errors.${error}`));
+      expect(localStorage.getItem("pos-daily-books-pending-v1")).toBe(
+        prepared.id,
+      );
+      expect(document.getElementById("book-prepare")).toBeNull();
+    }
+    expect(commit).not.toHaveBeenCalled();
+  },
+);
 it("requires fresh owner input, captures complete request and requires review after prepare", async () => {
   mount();
   expect(

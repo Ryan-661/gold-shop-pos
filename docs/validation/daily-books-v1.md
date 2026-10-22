@@ -2,7 +2,27 @@
 
 Implementation review and human acceptance pending. Baseline: clean synchronized `master` at `794b626206fbc335b24ae793b6e0a08bc31c0dcd`; branch `review/daily-books-v1`. PR #30 remains separate. No existing owner/lab profile is used for validation. All new writes are isolated synthetic lab operations; live posting remains disabled.
 
-## Fresh repository evidence
+## PR #41 review follow-up to `2e68990`
+
+Both findings were reproduced before changing production code. `npm test -- src/app/DailyBooksPage.test.tsx electron/books/store.test.ts --maxWorkers=2 --testTimeout=30000 -t 'renders preserved|recovers a verified cancellation'` failed all **three new regressions**: payout and repayment row rendering raised `invalid_exact_rational` (two uncaught React render errors), and recovery of a committed cancellation returned `book_unavailable`. The identical command passed all three after the fix; 17 unrelated tests were skipped in that targeted reproduction.
+
+Formatting now normalizes only presentation strings through the existing guarded digit normalizer. Stored pawn commands/allocations, exact arithmetic, historical source digests and encrypted evidence are unchanged. Both-language tests cover mixed/Myanmar digits in totals and Cash/MMQR/Bank rows; a real pawn payout/settlement plus book close/reopen verifies unchanged original text, source binding and encrypted pawn-event bytes.
+
+Authenticated recovery now returns a distinct `abandoned` outcome after checking the original protected request, payload/snapshot, owner binding and resolution chronology. Read and recovery share this validation, including protected-archive verification. The renderer clears its pointer/lock only on verified success and announces cancellation in both languages. Lost cancellation responses, denied recovery and missing/contradictory evidence retain the original lock through restart. Attempting to commit a cancelled request fails without financial effects. No migration or historical record is rewritten.
+
+Fresh commands/results for this correction:
+
+- `npm test -- src/app/DailyBooksPage.test.tsx electron/books/store.test.ts electron/books/ipc.test.ts src/core/operations/dailyBooks.test.ts src/locales/i18n.test.ts --maxWorkers=2 --testTimeout=30000`: **39 passed in 5 files** (100.99 seconds).
+- `npm test -- --maxWorkers=2 --testTimeout=30000`: **2,064 passed in 75 files** (191.00 seconds). All 12 added cases and existing financial/security/recovery coverage passed without changing timeouts in repository configuration.
+- `npm run typecheck`, `npm run lint`, `npm run build`: passed.
+- `npm run books:smoke`: passed all three phases plus the existing dedicated restore worker. It builds both application and Electron assets. Native fixture payout/repayment allocations now include Myanmar digits, while accounting remains unchanged. The actual UI/preload/IPC cancellation commits, deliberately loses its response, replaces the renderer document, retains the pointer through denied recovery, then authenticates a verified cancellation without another event. Protected restore and selected-profile process restart preserve that cancelled outcome. Existing commit-loss recovery and subsequent original pending completion remain covered: four source events/one unresolved request; five target/reopened events/no unresolved requests.
+- Native evidence: `C:\Users\R\AppData\Local\Temp\pos-books-smoke-3jxtjr`. Windows x64 Electron **44.7.0**, bundled Node **24.21.0**, SQLite **3.53.4**; repository Node **24.20.0**, npm **11.19.0**. Profiles are newly created synthetic fixtures, with renderer networking disabled and existing profiles untouched.
+- Repository `npm run format:check`: **failed on the same 116 unchanged files**. A fresh read-only comparison against HEAD and Prettier returned `warnings=116`, `allUnchangedAndCrlfOnly=true`, `exceptions=[]`. No unrelated normalization or PR #30 changes.
+- Scoped `npx --no-install prettier --check TASKS.md docs/daily-books-v1.md docs/validation/daily-books-v1.md electron/books-smoke.ts electron/books/store.ts electron/books/store.test.ts src/app/DailyBooksPage.tsx src/app/DailyBooksPage.test.tsx src/services/dailyBooks.ts src/locales/en.json src/locales/my.json`, `git diff --check` and `git diff --cached --check`: passed.
+
+Earlier evidence below remains historical to the original implementation. No new human Burmese/IME/shop-workflow, different-account or replacement-machine acceptance is claimed. Generic desktop/database/pawn/recovery smokes and audit were not rerun for these localized changes; dependencies and host configuration are unchanged. Technical acceptance remains pending and PR #41 stays draft/unmerged. Live posting remains disabled.
+
+## Original implementation evidence
 
 Windows x64 with repository Node **24.20.0**, npm **11.19.0**, pinned Electron **44.7.0** (bundled Node **24.21.0**, SQLite **3.53.4**).
 

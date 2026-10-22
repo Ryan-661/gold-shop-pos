@@ -614,6 +614,7 @@
     "reviewed": "I reviewed the date, action, amount, reason and expected cash",
     "commit": "Owner: confirm and save",
     "abandon": "Owner: cancel verified uncommitted request",
+    "cancelled": "Verified request cancelled. No cash-book event was posted.",
     "recover": "Owner: recover original request",
     "actions": {
       "open": "Record opening cash",

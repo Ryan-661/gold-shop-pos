@@ -340,7 +340,20 @@ export class DailyBooksStore {
       r = tx.get("SELECT * FROM book_resolutions WHERE id=?", [id]);
     this.#validatePrepared(tx, p, events, entries);
     if (r) {
-      if (r.operation !== "committed") return bookFail("book_unavailable");
+      const pending = tx.get("SELECT * FROM book_pending WHERE id=?", [id])!,
+        resolvedAt = instant(text(r, "at_utc"));
+      if (
+        r.actor_id !== pending.actor_id ||
+        later(instant(text(pending, "at_utc")), resolvedAt) ||
+        later(resolvedAt, instant(this.owner.identity(tx)?.clock_highwater))
+      )
+        return bookFail("book_storage_unavailable");
+      if (r.operation === "abandoned") {
+        if (r.event_id !== null) return bookFail("book_storage_unavailable");
+        return freezeInventory({ status: "abandoned" });
+      }
+      if (r.operation !== "committed")
+        return bookFail("book_storage_unavailable");
       const event = events.find((e) => e.id === r.event_id);
       if (
         !event ||
@@ -383,16 +396,7 @@ export class DailyBooksStore {
         unresolved++;
         continue;
       }
-      if (
-        r.actor_id !== row.actor_id ||
-        later(instant(text(row, "at_utc")), instant(text(r, "at_utc"))) ||
-        later(instant(text(r, "at_utc")), highwater)
-      )
-        return bookFail("book_storage_unavailable");
-      if (r.operation === "committed")
-        this.#recovery(tx, p.id, events, entries, text(r, "at_utc"));
-      else if (r.operation !== "abandoned" || r.event_id !== null)
-        return bookFail("book_storage_unavailable");
+      this.#recovery(tx, p.id, events, entries, text(r, "at_utc"));
     }
     if (
       unresolved > 1 ||
@@ -549,6 +553,8 @@ export class DailyBooksStore {
           events = this.#history(tx, entries),
           recovery = this.#recovery(tx, id, events, entries, at);
         if (recovery.status === "committed") return recovery.outcome;
+        if (recovery.status === "abandoned")
+          return bookFail("book_unavailable");
         if (!recovery.available) return bookFail("book_stale");
         const { command, snapshot } = recovery.prepared;
         const event: BookEvent = freezeInventory({

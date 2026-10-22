@@ -77,8 +77,8 @@ async function run() {
           retryId: randomUUID(),
           contractId: randomUUID(),
           payment: {
-            cash: "600000",
-            tender: "600000",
+            cash: "၆00000",
+            tender: "၆00000",
             mmqr: "300000",
             bank: "100000",
             electronicVerified: true,
@@ -92,8 +92,8 @@ async function run() {
         retryId: randomUUID(),
         contractId: c.contractId,
         payment: {
-          cash: "400000",
-          tender: "500000",
+          cash: "၄00000",
+          tender: "၅00000",
           mmqr: "500000",
           bank: "120000",
           electronicVerified: true,
@@ -168,6 +168,16 @@ async function run() {
       }
       return result;
     };
+    let loseCancellation = false;
+    const originalAbandon = books.abandon.bind(books);
+    books.abandon = async (...args) => {
+      const result = await originalAbandon(...args);
+      if (loseCancellation) {
+        loseCancellation = false;
+        throw new BookError("book_storage_unavailable");
+      }
+      return result;
+    };
     session
       .fromPartition("persist:pos-preview")
       .enableNetworkEmulation({ offline: true });
@@ -236,6 +246,12 @@ async function run() {
       );
       stage = "authenticated-load";
       await load();
+      assert.equal(
+        await evaluate(
+          "Array.from(document.querySelectorAll('.record-list li')).some(e=>e.textContent.includes('PAWN-000001')&&e.textContent.includes('600,000'))",
+        ),
+        true,
+      );
       if (phase === "source") {
         stage = "cash-book-workflow";
         await plan("open", "2000000");
@@ -309,6 +325,46 @@ async function run() {
         await evaluate(
           "Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='English')?.click()",
         );
+        stage = "lost-cancellation-response";
+        await plan("cash_in", "999", "synthetic cancelled request");
+        const cancelledId = (await evaluate(
+          "localStorage.getItem('pos-daily-books-pending-v1')",
+        )) as string;
+        loseCancellation = true;
+        await auth("book-abandon");
+        await wait(
+          "document.getElementById('book-recover') && !document.getElementById('book-prepare')",
+        );
+        assert.equal(db.get("SELECT count(*) AS n FROM book_events")?.n, 4n);
+        assert.equal(
+          db.get("SELECT operation FROM book_resolutions WHERE id=?", [
+            cancelledId,
+          ])?.operation,
+          "abandoned",
+        );
+        // Replace the renderer document; recover the browser's retained pointer.
+        await new Promise<void>((resolve) => {
+          wc.once("did-finish-load", () => resolve());
+          wc.reload();
+        });
+        await wait("document.getElementById('book-recover')");
+        await change("book-passphrase", "wrong-synthetic-password");
+        await click("book-recover");
+        await wait("!document.getElementById('book-passphrase').disabled");
+        assert.equal(
+          await evaluate("localStorage.getItem('pos-daily-books-pending-v1')"),
+          cancelledId,
+        );
+        await load();
+        assert.equal(
+          await evaluate("localStorage.getItem('pos-daily-books-pending-v1')"),
+          null,
+        );
+        assert.equal(
+          await evaluate("!!document.getElementById('book-prepare')"),
+          true,
+        );
+        assert.equal(db.get("SELECT count(*) AS n FROM book_events")?.n, 4n);
         await plan("cash_in", "1000", "pending after restart");
         const summary = await recovery.backup(
           archive,
@@ -386,6 +442,13 @@ async function run() {
         activateRestoredProfile(selector, target);
       } else {
         stage = "selected-profile-restart";
+        const cancelled = db.get(
+          "SELECT id FROM book_resolutions WHERE operation='abandoned'",
+        );
+        assert.ok(cancelled);
+        assert.deepEqual(await books.recover(cancelled.id, fixtureOwner), {
+          status: "abandoned",
+        });
         const view = await books.read(
           { date: null, search: "", pendingId: null },
           fixtureOwner,

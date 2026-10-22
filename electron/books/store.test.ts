@@ -100,6 +100,43 @@ describe("owner-authorized atomic daily books", { timeout: 30000 }, () => {
     db.close();
     rmSync(dir, { recursive: true, force: true });
   });
+  it("recovers a verified cancellation after a lost response and restart without posting or stranding the day", async () => {
+    const c = await command("open", "1000");
+    await books.prepare(c, password);
+    tick();
+    // Cancellation commits; the caller never receives its response.
+    await books.abandon(c.retryId, password);
+    const before = counts();
+    expect(before).toEqual([0n, 0n, 1n, 1n]);
+    for (const reopened of [false, true]) {
+      if (reopened) {
+        db.close();
+        open();
+      }
+      tick();
+      await expect(
+        books.recover(c.retryId, "incorrect-test-password"),
+      ).rejects.toThrow("authorization_denied");
+      tick();
+      expect(await books.recover(c.retryId, password)).toEqual({
+        status: "abandoned",
+      });
+      tick();
+      const w = await books.read(
+        { date: null, search: "", pendingId: c.retryId },
+        password,
+      );
+      expect(w.pending).toEqual({ status: "abandoned" });
+      expect(w.day.snapshot.opening).toBeNull();
+      tick();
+      await expect(books.commit(c.retryId, true, password)).rejects.toThrow(
+        "book_unavailable",
+      );
+      expect(counts()).toEqual(before);
+    }
+    await save("open", "2000");
+    expect((await read()).day.snapshot.opening).toBe("2000");
+  });
   it("saves explicit zero opening, movements/reasons, signed discrepancy and immutable repeated closes", async () => {
     expect((await read()).day.snapshot.expected).toBeNull();
     await save("open", "0");
@@ -120,6 +157,110 @@ describe("owner-authorized atomic daily books", { timeout: 30000 }, () => {
         ?.n,
     ).toBe(2n);
     expect(() => db.run("UPDATE book_events SET date='2026-01-02'")).toThrow();
+  });
+  it.each([
+    "missing",
+    "changed_payload",
+    "before_prepare",
+    "after_highwater",
+  ] as const)(
+    "rejects %s cancellation evidence without releasing or posting the request",
+    async (damage) => {
+      const c = await command("open", "1000");
+      await books.prepare(c, password);
+      tick();
+      await books.abandon(c.retryId, password);
+      // Deliberate corruption in this owned synthetic database only.
+      db.transaction((tx) => {
+        if (damage === "missing") {
+          tx.executeScript(
+            "DROP TRIGGER book_resolutions_no_delete; DROP TRIGGER book_pending_no_delete;",
+          );
+          tx.run("DELETE FROM book_resolutions WHERE id=?", [c.retryId]);
+          tx.run("DELETE FROM book_pending WHERE id=?", [c.retryId]);
+        } else if (damage === "changed_payload") {
+          tx.executeScript("DROP TRIGGER book_pending_no_update;");
+          const row = tx.get("SELECT evidence FROM book_pending WHERE id=?", [
+            c.retryId,
+          ])!;
+          const p = JSON.parse(protection.open(row.evidence as Uint8Array)) as {
+            command: BookCommand;
+          };
+          p.command = { ...p.command, amount: "2000" };
+          tx.run("UPDATE book_pending SET evidence=? WHERE id=?", [
+            protection.seal(JSON.stringify(p)),
+            c.retryId,
+          ]);
+        } else {
+          tx.executeScript("DROP TRIGGER book_resolutions_no_update;");
+          tx.run("UPDATE book_resolutions SET at_utc=? WHERE id=?", [
+            damage === "before_prepare"
+              ? "2025-12-31T00:00:00Z"
+              : "2027-01-01T00:00:00Z",
+            c.retryId,
+          ]);
+        }
+      });
+      const before = counts();
+      db.close();
+      open();
+      const error =
+        damage === "missing" ? "book_unavailable" : "book_storage_unavailable";
+      tick();
+      await expect(books.recover(c.retryId, password)).rejects.toThrow(error);
+      tick();
+      await expect(
+        books.read({ date: null, search: "", pendingId: c.retryId }, password),
+      ).rejects.toThrow(error);
+      expect(counts()).toEqual(before);
+    },
+  );
+  it("preserves original Myanmar-digit pawn evidence and historical book source checks through reopen", async () => {
+    const c = {
+      ...pawnFixtureCommand(),
+      payment: {
+        cash: "၁000000",
+        tender: "၁000000",
+        mmqr: "0",
+        bank: "0",
+        electronicVerified: false,
+      },
+    };
+    await pawns.prepare(c, password);
+    tick();
+    await pawns.commit(c.retryId, true, password);
+    tick();
+    const r = {
+      ...pawnFixtureCommand("redeem", 0, "1", "1020000"),
+      retryId: randomUUID(),
+      payment: {
+        cash: "၁020000",
+        tender: "၁020000",
+        mmqr: "0",
+        bank: "0",
+        electronicVerified: false,
+      },
+    };
+    await pawns.prepare(r, password);
+    tick();
+    await pawns.commit(r.retryId, true, password);
+    await save("open", "2000000");
+    await save("close", "2020000");
+    const before = await read();
+    expect(before.day.entries.map((e) => e.cash)).toEqual([
+      "၁000000",
+      "၁020000",
+    ]);
+    expect(before.day.snapshot.expected).toBe("2020000");
+    const evidence = db.all("SELECT * FROM pawn_events ORDER BY rowid");
+    db.close();
+    open();
+    const after = await read();
+    expect(after.day).toEqual(before.day);
+    expect(books.verifyRecovery().events).toBe(2);
+    expect(db.all("SELECT * FROM pawn_events ORDER BY rowid")).toEqual(
+      evidence,
+    );
   });
   it("rejects unauthorized, malformed, duplicate opening and missing-opening actions without effects", async () => {
     const c = await command("open", "100");

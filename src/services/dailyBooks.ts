@@ -46,6 +46,7 @@ export interface BookOutcome {
 }
 export type BookRecovery =
   | { readonly status: "committed"; readonly outcome: BookOutcome }
+  | { readonly status: "abandoned" }
   | {
       readonly status: "prepared";
       readonly prepared: BookPrepared;
