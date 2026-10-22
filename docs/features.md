@@ -1,5 +1,7 @@
 # Feature scope
 
+Current bounded addition: [Daily Books v1](daily-books-v1.md) provides owner-authorized opening cash, reasoned cash-in/out, saved actual/expected closing counts and discrepancies, exact daily sale/pawn totals, customer/reference lookup and immutable history. Bilingual desktop UI, restart, encrypted pending recovery and protected backup coverage are included for lab validation. Technical review and human wording/IME acceptance remain pending; live posting stays disabled.
+
 Current bounded addition: [Pawn Desk v1](pawn-desk-v1.md) connects owner-authorized synthetic loan payout, customer-owned collateral, PAWN numbering, bilingual tickets/ledger/history, interest/principal payments, 180-day extensions, debt settlement and separate physical return. Encrypted pending recovery, restart persistence and protected backup coverage are included. Technical review, Burmese wording/IME/printer and deployment acceptance remain pending; live posting and exceptional ownership/release transitions remain disabled. Historical roadmap entries below are not claims that this lab implementation is absent.
 
 The checkboxes and release phases in `../TASKS.md` control implementation order. This document describes intended behavior, not completed functionality.

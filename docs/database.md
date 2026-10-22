@@ -10,6 +10,10 @@ Use SQLite for the first workstation. Later mirror the same domain concepts in P
 
 **Historical infrastructure milestone:** the originally disconnected SQLite adapter/migration harness under `electron/storage/` exposed no renderer API and used only metadata/synthetic fixtures. The later explicit rate and inventory integrations above now open the private local database; the type-only `LocalPersistencePort` remains unimplemented. Other table names below describe future concepts: `gold_rates`, `products`, `pawn_items`, `audit_logs`, and `sync_queue` map to quote, inventory, collateral, audit-event and later outbox concepts. Their remaining schemas are deferred outside the reviewed capability-specific tables.
 
+## Daily Books schema reconciliation — review pending
+
+[Daily Books v1](daily-books-v1.md#schema-consistency-and-recovery--engineering-decisions) appends migration 6 without changing migrations 1–5. Four protected/immutable tables bind pending commands, events, audit and resolutions to the existing owner/branch/device. Whole-MMK strings, captured source identities, revision/digest checks, foreign keys, uniqueness, bounded envelopes and manual reasons reconcile this capability's gate only. No general expense schema or correction authority is chosen. Protected archive V3 includes book evidence; V1/V2 inputs are verified before upgrading a fresh target. Unrelated schema/privacy prerequisites remain OPEN; live posting stays disabled.
+
 ## Implemented infrastructure API — review accepted
 
 - `new SqliteConnection(path)` explicitly opens one trusted main-process connection; it selects defensive mode, disables extension loading/double-quoted string literals, enables and verifies foreign keys before any transaction, and uses a 1,000 ms lock timeout. There is no default application database path or startup import.

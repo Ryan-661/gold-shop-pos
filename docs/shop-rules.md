@@ -9,6 +9,12 @@
 
 This is the primary source for confirmed real-shop rules. The owner's latest decisions are reconciled here and summarized in `business-rules.md` and `open-questions.md`. **SUPERSEDED** notes preserve earlier planning context and are not active rules. Confirmation of a rule does not mean a live application workflow has been implemented.
 
+## Daily Books v1 — CONFIRMED
+
+Owner-only opening, additional cash-in/out and closing counts. The owner enters opening cash and actual closing cash. Expected cash is opening + applied cash sales + cash pawn repayments − cash loan payouts + recorded cash-in − recorded cash-out. Applied cash excludes change; MMQR and bank totals remain separate. Every additional cash-in/out needs an amount and reason. Save discrepancies visibly; never adjust transactions automatically to match a count. Pawn principal is not income; unknown costs do not establish profit.
+
+Books use Gregorian calendar dates in Asia/Yangon, midnight to midnight, with no automatic opening carry-forward. Later transactions remain allowed after a close; retain the original close and visibly mark it out of date until another owner reconciliation. [Bounded implementation and limitations](daily-books-v1.md). Broader permissions, expense, recovery and deployment decisions remain unchanged.
+
 ## Protected backup and restore v1 — CONFIRMED direction
 
 The owner authorizes Back up now to a folder/removable drive chosen through the native dialog. Create a new protected archive; never overwrite an existing backup. Keep a dedicated backup passphrase, separate from the owner login and Windows encryption, offline in the shop safe. Losing that key prevents archive recovery; anyone holding both archive and key can decrypt it.

@@ -1,5 +1,9 @@
 # Gold Shop POS
 
+## Daily Books v1 — isolated lab, review pending
+
+Open **Daily Books** (`/daily-books`) in the separately enrolled `npm run sales:lab` profile. Authenticate to inspect daily transactions, record explicit opening cash, review/save additional cash-in/out with reasons and reconcile actual closing cash. Totals use applied cash after change, separate MMQR/bank flows and distinguish pawn principal from interest. Later activity leaves the original close unchanged and visibly out of date. Encrypted prepared requests and history survive restart. [Capability/limits](docs/daily-books-v1.md), [fresh validation](docs/validation/daily-books-v1.md). `npm run books:smoke` uses isolated synthetic profiles; live posting remains disabled.
+
 ## Pawn Desk v1 — isolated lab, review pending
 
 After enrolling a **separate synthetic sales-lab profile**, `npm run sales:lab` opens the bounded Pawn Desk at `/pawn`. Use the existing lab owner's passphrase to open/search the ledger, prepare and review a new customer/collateral loan, then freshly authorize saving and `PAWN-…` assignment. Payments, fixed-cycle extensions, debt settlement and separately verified physical return append immutable history. Cash/MMQR/Bank/Mixed allocations remain exact. Print saved bilingual A5 tickets after commit. An encrypted prepared request survives restart; authenticate recovery and review the original evidence before completion, without creating another operation.

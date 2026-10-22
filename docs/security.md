@@ -1,5 +1,9 @@
 # Security, approvals and recovery
 
+## Daily Books v1 boundary — implementation review pending
+
+Fresh existing-owner passphrase verification protects reads, preparation, saves and retry recovery. Fixed preload/IPC calls validate the local main frame and own-data payloads. One synchronous SQLite transaction revalidates owner/state/date and saves book event/audit/retry evidence atomically. Lost responses preserve the encrypted original request and editing lock. New writes are lab-only and share the restore continuity lock. No cashier delegation, discrepancy-adjustment authority or live posting is enabled. [Scope and limitations](daily-books-v1.md).
+
 ## Pawn Desk v1 boundary — implementation review pending
 
 The bounded [Pawn Desk](pawn-desk-v1.md#schema-retry-and-recovery-engineering-decisions) reuses the existing owner credential and final transaction-scoped owner/session/device checks for every pawn action, including historical retries. It adds fixed main-frame/origin-guarded IPC methods, not renderer authority or a second account. Customer/collateral and payment evidence remain encrypted in SQLite; browser storage holds only an opaque retry pointer. Authenticated preparation/recovery never posts money, and uncertainty locks survive denials/restarts. Separate owner-confirmed original-ticket/customer verification is required for physical return after debt settlement; no lost-ticket, third-party, forfeiture or disposal path exists. Protected backup includes the complete pawn journal, with continuity reconciliation and the shared write lock. Only isolated sales-lab development enables posting; live posting remains disabled. New legal/privacy, human wording/IME/printer and replacement-machine acceptance are not established by automated tests.
