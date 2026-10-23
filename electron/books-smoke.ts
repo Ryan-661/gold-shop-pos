@@ -66,7 +66,13 @@ async function run() {
       sales: JewelrySaleStore,
       clock: () => string;
     if (phase === "source") {
-      const f = await recoveryFixture(source, windowsSaleProtection);
+      const f = await recoveryFixture(
+        source,
+        windowsSaleProtection,
+        false,
+        APP_MIGRATIONS,
+        Date.now(),
+      );
       ({ db, rates, sales, clock } = f);
       const command = await f.command();
       await sales.finalize(sales.protect(command), fixtureOwner);

@@ -459,6 +459,11 @@ export function PawnDeskPage() {
               {selected && (
                 <article className="sale-voucher" data-pawn-detail>
                   <h2>{selected.state.contract.reference}</h2>
+                  <a
+                    href={`/corrections?kind=pawn&reference=${encodeURIComponent(selected.state.contract.reference)}`}
+                  >
+                    {t("corrections.title")}
+                  </a>
                   <p>{t("pawnDesk.customerOwned")}</p>
                   {pawnTicketSections(selected, language).map((s) => (
                     <section key={s.id}>

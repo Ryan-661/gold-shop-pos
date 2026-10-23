@@ -157,7 +157,8 @@
     "reports": "Reports",
     "staff": "Staff",
     "settings": "Settings",
-    "dailyBooks": "Daily Books & Owner Reconciliation"
+    "dailyBooks": "Daily Books & Owner Reconciliation",
+    "corrections": "Owner corrections"
   },
   "status": {
     "preview": "Foundation preview",
@@ -569,7 +570,16 @@
     },
     "ticketPurity": "Gold purity",
     "verifiedYes": "Verified",
-    "verifiedNo": "Not verified"
+    "verifiedNo": "Not verified",
+    "paymentReversed": "Payment reversed — original retained",
+    "originalPayment": "Original payment event",
+    "reversedBy": "Linked reversal record",
+    "historicalPrincipal": "Principal after original event (historical)",
+    "refundCash": "Cash refunded (MMK)",
+    "refundPrincipal": "Principal refunded (MMK)",
+    "refundInterest": "Interest refunded (MMK)",
+    "principalAfterReversal": "Principal after reversal",
+    "correctionReason": "Correction reason"
   },
   "books": {
     "title": "Daily Books & Owner Reconciliation",
@@ -585,7 +595,7 @@
     "discrepancy": "Cash discrepancy (actual minus expected)",
     "locked": "Recovery continuity is not confirmed. New writes remain locked.",
     "today": "Current Myanmar date",
-    "formula": "Expected cash = opening + cash sales + cash pawn repayments - cash loan payouts + recorded cash-in - recorded cash-out. Applied cash excludes change.",
+    "formula": "Expected cash = opening + cash sales + cash pawn repayments - cash loan payouts + recorded cash-in - recorded cash-out. Applied cash excludes change. Cash correction refunds are subtracted separately.",
     "opening": "Opening cash (MMK)",
     "cashIn": "Additional cash-in (MMK)",
     "cashOut": "Additional cash-out (MMK)",
@@ -625,7 +635,9 @@
     "kinds": {
       "sale": "Sale",
       "pawn_out": "Pawn loan payout",
-      "pawn_in": "Pawn repayment"
+      "pawn_in": "Pawn repayment",
+      "sale_refund": "Sale refund",
+      "pawn_refund": "Pawn payment refund"
     },
     "totals": {
       "cashSales": "Cash sales (MMK)",
@@ -638,7 +650,11 @@
       "mmqrIn": "MMQR received (MMK)",
       "mmqrOut": "MMQR loan payouts (MMK)",
       "bankIn": "Bank received (MMK)",
-      "bankOut": "Bank loan payouts (MMK)"
+      "bankOut": "Bank loan payouts (MMK)",
+      "cashSaleRefunds": "Cash sale refunds (MMK)",
+      "cashPawnRefunds": "Cash pawn payment refunds (MMK)",
+      "principalRefunded": "Pawn principal refunded (not expense/income)",
+      "interestRefunded": "Pawn interest refunded (MMK)"
     },
     "errors": {
       "invalid_book_input": "Enter valid whole-MMK amounts, a valid date and a reason for cash-in/out.",
@@ -657,5 +673,69 @@
     "knownEvents": "Known cash-book event count",
     "currency": "MMK",
     "mmqr": "MMQR"
+  },
+  "corrections": {
+    "title": "Owner corrections",
+    "notice": "Isolated test lab only. Live posting is disabled. Original records and numbers are never erased or reassigned.",
+    "limits": "Cash-only full sale reversals and latest pawn payment reversals only. Later dependent activity, partial/electronic refunds, pawn creation cancellation and principal/weight/extension changes are unavailable.",
+    "desktop": "Open the isolated desktop sales lab to use this capability.",
+    "kind": "Record kind",
+    "sale": "Sales receipt",
+    "pawn": "Pawn ticket",
+    "reference": "Original receipt / ticket reference",
+    "load": "Owner: inspect record / recover pending",
+    "originalRecord": "Open original historical record",
+    "original": "Original sale retained",
+    "reversed": "Sale reversed; original record retained",
+    "status": "Current correction status",
+    "applied": "Original cash applied (excluding tender/change)",
+    "principal": "Resulting pawn principal (MMK)",
+    "interest": "Interest payable today after correction (MMK)",
+    "new": "Prepare a linked correction",
+    "action": "Correction action",
+    "operations": {
+      "describe": "Append descriptive correction",
+      "reverse": "Reverse full cash sale / latest cash pawn payment"
+    },
+    "field": "Descriptive field",
+    "replacement": "Corrected text (original remains retained)",
+    "reason": "Required correction reason",
+    "sameCustomer": "This is a correction for the same recorded customer, not a transfer to another person.",
+    "cashRule": "The original must be entirely cash. Refund only its applied amount. Never refund tender/change.",
+    "cashHandover": "I confirm the actual refund cash has been handed over (simulated in this lab).",
+    "itemReceived": "I received and verified the original unchanged item back into the shop (simulated in this lab).",
+    "prepare": "Owner: prepare original request",
+    "review": "Review original record, refund and resulting debt",
+    "reviewed": "I reviewed the original reference, reason, exact refund, resulting debt and physical confirmations.",
+    "commit": "Owner: confirm and save correction",
+    "abandon": "Owner: cancel verified uncommitted request",
+    "recover": "Owner: recover original request",
+    "refund": "Cash refund (MMK)",
+    "stockRestored": "The original verified item returns to available shop stock.",
+    "unrecorded": "Unrecorded",
+    "history": "Linked append-only corrections",
+    "saved": "Correction saved. Original evidence is unchanged.",
+    "recovered": "Original saved correction recovered; no additional refund or stock effect.",
+    "cancelled": "Verified uncommitted correction cancelled. No financial effect.",
+    "stale": "The record or date changed. Recover/cancel the original request; never silently rebase it.",
+    "uncertain": "Outcome unknown. Editing is locked through restart. Authenticate recovery of this same request; do not hand over cash or receive stock again for a retry.",
+    "fields": {
+      "customer_name": "Original customer name",
+      "customer_address": "Original customer address",
+      "customer_phone": "Original customer phone",
+      "item_description": "Original item description"
+    },
+    "errors": {
+      "invalid_correction": "Review the required reason, supported fields and explicit confirmations.",
+      "correction_unavailable": "This correction is unavailable: inspect cash eligibility, later activity, pending requests and source history.",
+      "correction_stale": "The source, date or retry payload changed. Recover the original request without rebasing.",
+      "correction_storage_unavailable": "Storage/response unavailable. Completion may be uncertain; preserve and recover the original request.",
+      "authorization_denied": "Owner authorization denied or temporarily throttled. Existing uncertain evidence stays locked."
+    },
+    "knownEvents": "Independently reconciled correction count",
+    "lastAtUtc": "Latest correction UTC instant",
+    "reconcileRecovery": "Reconcile correction/refund history before unlocking restored writes",
+    "pendingCount": "Unresolved correction requests",
+    "paymentReference": "Original pawn payment event ID"
   }
 }

@@ -69,7 +69,8 @@ export interface BookTransaction {
   readonly atUtc: string;
   readonly customer: string;
   readonly item: string;
-  readonly kind: "sale" | "pawn_out" | "pawn_in";
+  readonly kind:
+    "sale" | "pawn_out" | "pawn_in" | "sale_refund" | "pawn_refund";
   readonly cash: string;
   readonly mmqr: string;
   readonly bank: string;
@@ -78,6 +79,10 @@ export interface BookTransaction {
   readonly interest: string;
 }
 export interface BookTotals {
+  readonly cashSaleRefunds?: string;
+  readonly cashPawnRefunds?: string;
+  readonly principalRefunded?: string;
+  readonly interestRefunded?: string;
   readonly cashSales: string;
   readonly cashPawnRepayments: string;
   readonly cashLoanPayouts: string;
@@ -108,6 +113,11 @@ export function totalBookTransactions(
     bankOut: 0n,
   };
   const ids = new Set<string>();
+  let saleRefunds = 0n,
+    pawnRefunds = 0n,
+    principalRefunded = 0n,
+    interestRefunded = 0n,
+    hasRefund = false;
   for (const e of entries) {
     if (ids.has(e.id)) return bookFail("book_storage_unavailable");
     ids.add(e.id);
@@ -120,7 +130,26 @@ export function totalBookTransactions(
       interest = BigInt(bookMoney(e.interest));
     if (cash + mmqr + bank !== total)
       return bookFail("book_storage_unavailable");
-    if (e.kind === "sale") {
+    if (e.kind === "sale_refund" || e.kind === "pawn_refund") {
+      if (
+        mmqr ||
+        bank ||
+        cash !== total ||
+        total <= 0n ||
+        (e.kind === "sale_refund"
+          ? principal !== 0n || interest !== 0n
+          : principal + interest !== total)
+      )
+        return bookFail("book_storage_unavailable");
+      hasRefund = true;
+      if (e.kind === "sale_refund") saleRefunds += cash;
+      else {
+        pawnRefunds += cash;
+        principalRefunded += principal;
+        interestRefunded += interest;
+      }
+      continue;
+    } else if (e.kind === "sale") {
       if (principal || interest) return bookFail("book_storage_unavailable");
       sums.cashSales += cash;
       sums.sales += total;
@@ -144,11 +173,19 @@ export function totalBookTransactions(
       sums.bankIn += bank;
     }
   }
-  return freezeInventory(
-    Object.fromEntries(
+  return freezeInventory({
+    ...Object.fromEntries(
       Object.entries(sums).map(([k, v]) => [k, v.toString()]),
-    ) as unknown as BookTotals,
-  );
+    ),
+    ...(hasRefund
+      ? {
+          cashSaleRefunds: saleRefunds.toString(),
+          cashPawnRefunds: pawnRefunds.toString(),
+          principalRefunded: principalRefunded.toString(),
+          interestRefunded: interestRefunded.toString(),
+        }
+      : {}),
+  } as unknown as BookTotals);
 }
 export function expectedBookCash(
   opening: string,
@@ -162,7 +199,9 @@ export function expectedBookCash(
     BigInt(totals.cashPawnRepayments) -
     BigInt(totals.cashLoanPayouts) +
     BigInt(cashIn) -
-    BigInt(cashOut)
+    BigInt(cashOut) -
+    BigInt(totals.cashSaleRefunds ?? "0") -
+    BigInt(totals.cashPawnRefunds ?? "0")
   ).toString();
 }
 export function bookDiscrepancy(actual: string, expected: string): string {

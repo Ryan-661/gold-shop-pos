@@ -1,5 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+  correctionRecords,
+  verifyCorrectionContext,
+} from "../corrections/evidence.js";
+import type { CorrectionContext } from "../../src/core/operations/ownerCorrections.js";
+import {
   captureInventoryRegistration,
   freezeInventory,
 } from "../../src/core/gold/inventoryRegistration.js";
@@ -96,13 +101,83 @@ export class JewelrySaleStore {
     );
   }
   #available(tx: SqliteExecutor, itemId: string) {
-    if (
-      tx.get(
-        "SELECT id FROM jewelry_sales WHERE item_id=? UNION ALL SELECT sale_id AS id FROM jewelry_sale_movements WHERE item_id=?",
-        [itemId, itemId],
-      )
-    )
-      return saleFail("sale_unavailable");
+    if (this.currentItemSale(tx, itemId)) return saleFail("sale_unavailable");
+  }
+  /** Original immutable sale plus a validated correction prefix; no timestamp-based selection. */
+  correctionContext(
+    tx: SqliteExecutor,
+    id: string,
+    through?: string,
+  ): Extract<CorrectionContext, { kind: "sale" }> {
+    const identity = this.owner.identity(tx),
+      row = tx.get("SELECT * FROM jewelry_sales WHERE id=?", [id]);
+    if (!identity || !row) return saleFail("sale_unavailable");
+    const sale = this.#detail(
+      tx,
+      row,
+      String(identity.owner_id),
+      String(identity.branch_id),
+      String(identity.device_id),
+    );
+    let context: Extract<CorrectionContext, { kind: "sale" }> = {
+        kind: "sale",
+        targetId: id,
+        reference: sale.reference,
+        revision: "0",
+        lastCorrectionId: null,
+        sale,
+        reversed: false,
+      },
+      previous = sale.atUtc;
+    for (const r of correctionRecords(tx, this.protection, "sale", id)) {
+      if (through !== undefined && BigInt(context.revision) >= BigInt(through))
+        break;
+      if (later(instant(previous), instant(r.atUtc)))
+        return saleFail("sale_storage_unavailable");
+      verifyCorrectionContext(r, context);
+      context = {
+        ...context,
+        revision: r.plan.revision,
+        lastCorrectionId: r.id,
+        reversed: context.reversed || r.plan.stockRestored,
+      };
+      previous = r.atUtc;
+    }
+    if (through !== undefined && context.revision !== through)
+      return saleFail("sale_storage_unavailable");
+    return freezeInventory(context);
+  }
+  currentItemSale(tx: SqliteExecutor, itemId: string) {
+    const rows = tx.all(
+      "SELECT * FROM jewelry_sales WHERE item_id=? ORDER BY length(counter),counter",
+      [itemId],
+    );
+    let previous: ReturnType<JewelrySaleStore["correctionContext"]> | null =
+      null;
+    for (const row of rows) {
+      if (previous) {
+        const reversal = correctionRecords(
+          tx,
+          this.protection,
+          "sale",
+          previous.targetId,
+        ).find((r) => r.plan.stockRestored);
+        if (
+          !previous.reversed ||
+          !reversal ||
+          later(instant(reversal.atUtc), instant(row.at_utc))
+        )
+          return saleFail("sale_storage_unavailable");
+      }
+      previous = this.correctionContext(tx, String(row.id));
+    }
+    return previous && !previous.reversed
+      ? {
+          id: previous.sale.id,
+          reference: previous.sale.reference,
+          at_utc: previous.sale.atUtc,
+        }
+      : undefined;
   }
   #sequence(tx: SqliteExecutor): bigint {
     const row = tx.get(
@@ -202,6 +277,7 @@ export class JewelrySaleStore {
           )
         )
           return saleFail("sale_storage_unavailable");
+        this.currentItemSale(tx, String(row.item_id));
       }
       for (const table of [
         "jewelry_sale_retries",
@@ -231,7 +307,7 @@ export class JewelrySaleStore {
     const identity = this.owner.identity(tx);
     if (!identity) return saleFail("sale_storage_unavailable");
     const rows = tx.all("SELECT * FROM jewelry_sales ORDER BY counter");
-    return rows.map((row) => {
+    return rows.flatMap((row) => {
       const sale = this.#detail(
         tx,
         row,
@@ -243,7 +319,7 @@ export class JewelrySaleStore {
         cash = bookMoney(p.cash),
         mmqr = bookMoney(p.mmqr),
         bank = bookMoney(p.bank);
-      return freezeInventory({
+      const original: BookTransaction = freezeInventory({
         id: sale.id,
         recordId: sale.id,
         reference: sale.reference,
@@ -258,6 +334,24 @@ export class JewelrySaleStore {
         principal: "0",
         interest: "0",
       });
+      this.correctionContext(tx, sale.id);
+      return [
+        original,
+        ...correctionRecords(tx, this.protection, "sale", sale.id)
+          .filter((r) => r.command.operation === "reverse")
+          .map((r) =>
+            freezeInventory({
+              ...original,
+              id: r.id,
+              atUtc: r.atUtc,
+              kind: "sale_refund" as const,
+              cash: r.plan.refund,
+              mmqr: "0",
+              bank: "0",
+              total: r.plan.refund,
+            }),
+          ),
+      ];
     });
   }
   #detail(

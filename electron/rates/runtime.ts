@@ -1,3 +1,4 @@
+import { OwnerCorrectionsStore } from "../corrections/store.js";
 import { app } from "electron";
 import path from "node:path";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -52,7 +53,9 @@ export function openRateRuntime(profile: string, salesLab = false) {
     const store = new GoldRateStore(connection, undefined, APP_MIGRATIONS);
     if (store.read().enrolled !== existsSync(enrollmentPath))
       throw new RateError("rate_storage_unavailable");
-    const inventory = new InventoryStore(connection, store.owner);
+    const inventory = new InventoryStore(connection, store.owner, (tx, id) =>
+      sales.currentItemSale(tx, id),
+    );
     const sales = new JewelrySaleStore(
       connection,
       store.owner,
@@ -87,6 +90,15 @@ export function openRateRuntime(profile: string, salesLab = false) {
       sales,
       pawns,
       books,
+      corrections: new OwnerCorrectionsStore(
+        connection,
+        store.owner,
+        sales,
+        pawns,
+        windowsSaleProtection,
+        salesLab,
+        pawns.restoredReadOnly,
+      ),
       connection,
       enrollmentPath,
     };

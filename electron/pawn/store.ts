@@ -1,4 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
+import { canonicalEvidence } from "../../src/core/operations/canonicalEvidence.js";
+import {
+  correctionRecords,
+  verifyCorrectionContext,
+} from "../corrections/evidence.js";
+import type { CorrectionContext } from "../../src/core/operations/ownerCorrections.js";
 import {
   assessPawn,
   capturePawnCommand,
@@ -36,6 +42,7 @@ import type { AuthenticatedContext } from "../../src/services/ports.js";
 import type {
   PawnDetail,
   PawnEvent,
+  PawnPaymentReversal,
   PawnOutcome,
   PawnPrepared,
   PawnRecovery,
@@ -52,17 +59,7 @@ import type {
 
 /** Internal canonical serialization of captured/generated data, including exact arrays. */
 export function pawnSerialize(value: unknown): string {
-  function canonical(v: unknown): unknown {
-    if (Array.isArray(v)) return v.map(canonical);
-    if (v && typeof v === "object")
-      return Object.fromEntries(
-        Object.keys(v)
-          .sort()
-          .map((k) => [k, canonical((v as Record<string, unknown>)[k])]),
-      );
-    return v;
-  }
-  const text = JSON.stringify(canonical(value));
+  const text = canonicalEvidence(value);
   if (typeof text !== "string" || Buffer.byteLength(text) > 262144)
     return pawnFail("pawn_storage_unavailable");
   return text;
@@ -190,12 +187,20 @@ export class PawnStore {
     id: string,
     actor: AuthenticatedContext,
     through?: string,
-  ): { state: PawnState; events: PawnEvent[] } {
+  ): {
+    state: PawnState;
+    events: PawnEvent[];
+    paymentReversals: PawnPaymentReversal[];
+    beforePayment: PawnState | null;
+    latestAtUtc: string;
+  } {
     const row = tx.get("SELECT * FROM pawn_contracts WHERE id=?", [id]);
     if (!row) return pawnFail("pawn_unavailable");
     const contract = this.#contract(row, actor),
-      events: PawnEvent[] = [];
+      events: PawnEvent[] = [],
+      paymentReversals: PawnPaymentReversal[] = [];
     let state = initialPawnState(contract),
+      beforePayment: PawnState | null = null,
       previous = contract.atUtc;
     const rows = tx.all(
       "SELECT * FROM pawn_events WHERE contract_id=? ORDER BY revision",
@@ -203,7 +208,65 @@ export class PawnStore {
     );
     if (rows.length === 0 || rows.length > 10000)
       return pawnFail("pawn_storage_unavailable");
-    for (const eventRow of rows) {
+    const corrections = correctionRecords(tx, this.protection, "pawn", id);
+    const timeline = [
+      ...rows.map((eventRow) => ({
+        revision: eventRow.revision as bigint,
+        eventRow,
+        correction: undefined,
+      })),
+      ...corrections.map((correction) => ({
+        revision: BigInt(correction.plan.revision),
+        eventRow: undefined,
+        correction,
+      })),
+    ].sort((a, b) =>
+      a.revision < b.revision ? -1 : a.revision > b.revision ? 1 : 0,
+    );
+    for (const entry of timeline) {
+      if (through !== undefined && BigInt(state.revision) >= BigInt(through))
+        break;
+      if (entry.correction) {
+        const r = entry.correction,
+          lastEvent = events.at(-1);
+        if (
+          !lastEvent ||
+          entry.revision !== BigInt(state.revision) + 1n ||
+          later(instant(previous), instant(r.atUtc))
+        )
+          return pawnFail("pawn_storage_unavailable");
+        const context: CorrectionContext = {
+          kind: "pawn",
+          targetId: id,
+          reference: contract.reference,
+          revision: state.revision,
+          state,
+          lastEvent,
+          beforePayment:
+            state.revision === lastEvent.revision ? beforePayment : null,
+        };
+        verifyCorrectionContext(r, context);
+        if (!r.plan.pawnAfter) return pawnFail("pawn_storage_unavailable");
+        if (r.command.operation === "reverse")
+          paymentReversals.push(
+            freezeInventory({
+              id: r.id,
+              paymentEventId: lastEvent.id,
+              revision: r.plan.revision,
+              atUtc: r.atUtc,
+              reason: r.command.reason,
+              refund: r.plan.refund,
+              principalRefunded: r.plan.principal,
+              interestRefunded: r.plan.interest,
+              principalAfter: r.plan.pawnAfter.principal,
+              dueDateAfter: r.plan.pawnAfter.dueDate,
+            }),
+          );
+        state = r.plan.pawnAfter;
+        previous = r.atUtc;
+        continue;
+      }
+      const eventRow = entry.eventRow!;
       const raw = this.#open(eventRow.evidence),
         command = capturePawnCommand(raw.command),
         at = text(eventRow, "at_utc");
@@ -275,13 +338,41 @@ export class PawnStore {
         )
           return pawnFail("pawn_storage_unavailable");
       } else if (custody) return pawnFail("pawn_storage_unavailable");
+      beforePayment = state;
       state = plan.state;
       previous = at;
       events.push(freezeInventory(event));
     }
     if (through !== undefined && state.revision !== through)
       return pawnFail("pawn_stale");
-    return { state, events };
+    return {
+      state,
+      events,
+      paymentReversals,
+      beforePayment,
+      latestAtUtc: previous,
+    };
+  }
+  /** Trusted historical/current projection for the correction service, never renderer-supplied state. */
+  correctionContext(
+    tx: SqliteExecutor,
+    id: string,
+    through?: string,
+  ): CorrectionContext {
+    const loaded = this.#load(tx, id, this.#actor(tx), through),
+      lastEvent = loaded.events.at(-1)!;
+    return freezeInventory({
+      kind: "pawn",
+      targetId: id,
+      reference: loaded.state.contract.reference,
+      revision: loaded.state.revision,
+      state: loaded.state,
+      lastEvent,
+      beforePayment:
+        loaded.state.revision === lastEvent.revision
+          ? loaded.beforePayment
+          : null,
+    });
   }
   #sequence(tx: SqliteExecutor) {
     const next = tx.get(
@@ -355,7 +446,7 @@ export class PawnStore {
         actor,
         historical ? command.expectedRevision : undefined,
       );
-      if (later(instant(prior.events.at(-1)!.atUtc), instant(at)))
+      if (later(instant(prior.latestAtUtc), instant(at)))
         return pawnFail("pawn_storage_unavailable");
       state = prior.state;
     }
@@ -512,7 +603,7 @@ export class PawnStore {
       .flatMap((row) => {
         const loaded = this.#load(tx, text(row, "id"), actor),
           contract = loaded.state.contract;
-        return loaded.events.flatMap((e) => {
+        const entries = loaded.events.flatMap((e) => {
           if (e.command.operation === "return") return [];
           const p = e.command.payment;
           if (!p) return pawnFail("pawn_storage_unavailable");
@@ -537,6 +628,28 @@ export class PawnStore {
             }),
           ];
         });
+        return [
+          ...entries,
+          ...correctionRecords(tx, this.protection, "pawn", contract.id)
+            .filter((r) => r.command.operation === "reverse")
+            .map((r) =>
+              freezeInventory({
+                id: r.id,
+                recordId: contract.id,
+                reference: contract.reference,
+                atUtc: r.atUtc,
+                customer: contract.draft.customer.name,
+                item: contract.draft.description,
+                kind: "pawn_refund" as const,
+                cash: r.plan.refund,
+                mmqr: "0",
+                bank: "0",
+                total: r.plan.refund,
+                principal: r.plan.principal,
+                interest: r.plan.interest,
+              }),
+            ),
+        ];
       });
   }
   #context() {
@@ -624,7 +737,11 @@ export class PawnStore {
       event: found,
       contract: detail.state.contract,
       detail: {
-        ...historical,
+        state: historical.state,
+        events: historical.events,
+        ...(historical.paymentReversals.length
+          ? { paymentReversals: historical.paymentReversals }
+          : {}),
         assessment: assessPawn(historical.state, found.command.date),
       },
     });
@@ -775,13 +892,18 @@ export class PawnStore {
           "INSERT INTO pawn_pending_resolutions VALUES(?,'committed',?,?,?)",
           [id, event.id, actor.staffId, at],
         );
+        const loaded = this.#load(tx, contract.id, actor);
         return freezeInventory({
           scope: "committed_pawn_action" as const,
           replayed: false,
           event,
           contract,
           detail: {
-            ...this.#load(tx, contract.id, actor),
+            state: plan.state,
+            events: loaded.events,
+            ...(loaded.paymentReversals.length
+              ? { paymentReversals: loaded.paymentReversals }
+              : {}),
             assessment: assessPawn(plan.state, p.command.date),
           },
         });
@@ -825,7 +947,11 @@ export class PawnStore {
         this.verifyRecovery(tx);
         const d = this.#load(tx, id, actor);
         return freezeInventory({
-          ...d,
+          state: d.state,
+          events: d.events,
+          ...(d.paymentReversals.length
+            ? { paymentReversals: d.paymentReversals }
+            : {}),
           assessment: assessPawn(d.state, myanmarRateDate(at)),
         });
       },
@@ -858,7 +984,11 @@ export class PawnStore {
           )
             result.push(
               freezeInventory({
-                ...d,
+                state: d.state,
+                events: d.events,
+                ...(d.paymentReversals.length
+                  ? { paymentReversals: d.paymentReversals }
+                  : {}),
                 assessment: assessPawn(d.state, myanmarRateDate(at)),
               }),
             );

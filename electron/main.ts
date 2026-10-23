@@ -1,3 +1,4 @@
+import { attachCorrectionIpc } from "./corrections/ipc.js";
 import { app } from "electron";
 import { launchDesktop } from "./host.js";
 import { fileURLToPath } from "node:url";
@@ -67,6 +68,7 @@ async function start() {
         baseProfile,
       );
       detach = () => {
+        detachCorrections();
         detachBooks();
         detachPawns();
         detachSales();
@@ -76,6 +78,11 @@ async function start() {
       };
       const detachSales = attachSaleIpc(window, runtime.sales, development);
       const detachPawns = attachPawnIpc(window, runtime.pawns, development);
+      const detachCorrections = attachCorrectionIpc(
+        window,
+        runtime.corrections,
+        development,
+      );
       const detachBooks = attachBookIpc(window, runtime.books, development);
     },
   });

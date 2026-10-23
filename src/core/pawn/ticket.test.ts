@@ -1,11 +1,81 @@
 import { expect, it } from "vitest";
 import { pawnPreparedRows, pawnTicketHtml, pawnTicketSections } from "./ticket";
-import { pawnFixtureCommand, pawnFixtureState } from "./desk.test-support";
+import {
+  pawnFixtureAt,
+  pawnFixtureCommand,
+  pawnFixtureState,
+} from "./desk.test-support";
 import { assessPawn, initialPawnState, planPawnAction } from "./desk";
 import { exactRational } from "../common";
 import en from "../../locales/en.json";
 import my from "../../locales/my.json";
-import type { PawnDetail } from "../../services/pawnDesk";
+import type { PawnDetail, PawnEvent } from "../../services/pawnDesk";
+it.each(["en", "my"] as const)(
+  "identifies the linked payment reversal without changing historical balances (%s)",
+  (language) => {
+    const before = pawnFixtureState(),
+      command = {
+        ...pawnFixtureCommand("payment", 0, "1", "220000"),
+        principalIntent: "200000",
+      },
+      paid = planPawnAction(before, command, pawnFixtureAt(0)),
+      event: PawnEvent = {
+        id: "00000000-0000-0000-0000-000000000002",
+        contractId: command.contractId,
+        revision: paid.state.revision,
+        actorId: command.contractId,
+        branchId: command.contractId,
+        deviceId: command.contractId,
+        atUtc: pawnFixtureAt(0),
+        command,
+        financial: paid.financial,
+        dueDateAfter: paid.state.dueDate,
+        principalAfter: paid.state.principal,
+      },
+      reversal = {
+        id: "00000000-0000-0000-0000-000000000003",
+        paymentEventId: event.id,
+        revision: "3",
+        atUtc: "2026-01-01T05:01:00Z",
+        reason: "TEST mistaken payment <script>",
+        refund: "220000",
+        principalRefunded: "200000",
+        interestRefunded: "20000",
+        principalAfter: "1000000",
+        dueDateAfter: before.dueDate,
+      },
+      detail = {
+        state: { ...before, revision: "3" },
+        assessment: assessPawn(before, "2026-01-01"),
+        events: [event],
+        paymentReversals: [reversal],
+      },
+      original = JSON.stringify(detail),
+      sections = pawnTicketSections(detail, language),
+      expected =
+        language === "en"
+          ? "Payment reversed — original retained"
+          : "ပေးချေမှု ပြန်လှန်ပြီး — မူရင်းကို ထိန်းသိမ်းထားသည်";
+    expect(sections.find((s) => s.id === "payments")?.title).toBe(expected);
+    const history = sections.find((s) => s.id === "history")!.rows;
+    expect(history).toHaveLength(2);
+    expect(history[0]!.join(" ")).toContain("800,000");
+    expect(history[0]!.join(" ")).toContain(reversal.id);
+    expect(history[1]!.join(" ")).toContain(event.id);
+    expect(history[1]!.join(" ")).toContain("220,000");
+    expect(history[1]!.join(" ")).toContain("1,000,000");
+    const html = pawnTicketHtml(
+      detail,
+      language,
+      "data:font/woff2;base64,AA==",
+    );
+    expect(html).toContain(expected);
+    expect(html).toContain(reversal.id);
+    expect(html).toContain("TEST mistaken payment &lt;script&gt;");
+    expect(html).not.toContain("<script>");
+    expect(JSON.stringify(detail)).toBe(original);
+  },
+);
 it.each(["en", "my"] as const)(
   "marks new creation unassigned and formats its captured fractional rate exactly (%s)",
   (language) => {

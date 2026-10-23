@@ -21,6 +21,11 @@ export function BackupControls() {
   const active = useRef(false);
   const [bookEvents, setBookEvents] = useState(""),
     [bookAt, setBookAt] = useState("");
+  const [correctionEvents, setCorrectionEvents] = useState(""),
+    [correctionAt, setCorrectionAt] = useState("");
+  const hasCorrections =
+    !!summary?.corrections &&
+    (summary.corrections.events > 0 || summary.corrections.pendingCount > 0);
   const hasBooks =
     !!summary?.books &&
     (summary.books.events > 0 || summary.books.pendingCount > 0);
@@ -51,6 +56,7 @@ export function BackupControls() {
         pendingReviewed &&
         !!counter &&
         (!hasBooks || !!bookEvents) &&
+        (!hasCorrections || !!correctionEvents) &&
         (!hasPawns || (!!pawnEvidence.counter && !!pawnEvidence.events))));
   async function submit() {
     if (!api || active.current || !valid || restored) return;
@@ -76,6 +82,12 @@ export function BackupControls() {
                     nextCounter: counter,
                     complete,
                     pendingReviewed,
+                    ...(hasCorrections
+                      ? {
+                          correctionEvents,
+                          correctionLastAtUtc: correctionAt || null,
+                        }
+                      : {}),
                     ...(hasBooks
                       ? { bookEvents, bookLastAtUtc: bookAt || null }
                       : {}),
@@ -169,6 +181,22 @@ export function BackupControls() {
               {t(summary.locked ? "recovery.locked" : "recovery.unlocked")}
             </dd>
           </div>
+          {summary.corrections && (
+            <>
+              <div>
+                <dt>{t("corrections.history")}</dt>
+                <dd>{summary.corrections.events}</dd>
+              </div>
+              <div>
+                <dt>{t("corrections.lastAtUtc")}</dt>
+                <dd>{summary.corrections.lastAtUtc ?? t("recovery.none")}</dd>
+              </div>
+              <div>
+                <dt>{t("corrections.pendingCount")}</dt>
+                <dd>{summary.corrections.pendingCount}</dd>
+              </div>
+            </>
+          )}
           {summary.books && (
             <>
               <div>
@@ -366,6 +394,29 @@ export function BackupControls() {
                         />
                       </div>
                     ))}
+                  </fieldset>
+                )}
+                {hasCorrections && (
+                  <fieldset>
+                    <legend>{t("corrections.reconcileRecovery")}</legend>
+                    <label htmlFor="recovery-correction-events">
+                      {t("corrections.knownEvents")}
+                    </label>
+                    <input
+                      id="recovery-correction-events"
+                      value={correctionEvents}
+                      maxLength={12}
+                      onChange={(e) => setCorrectionEvents(e.target.value)}
+                    />
+                    <label htmlFor="recovery-correction-time">
+                      {t("corrections.lastAtUtc")}
+                    </label>
+                    <input
+                      id="recovery-correction-time"
+                      value={correctionAt}
+                      maxLength={80}
+                      onChange={(e) => setCorrectionAt(e.target.value)}
+                    />
                   </fieldset>
                 )}
                 {hasBooks && (

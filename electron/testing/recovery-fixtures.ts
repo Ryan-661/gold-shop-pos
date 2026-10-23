@@ -16,6 +16,7 @@ import {
   JewelrySaleStore,
   type SaleEvidenceProtection,
 } from "../sales/store.js";
+import type { SqliteMigration } from "../storage/migrations.js";
 import { APP_MIGRATIONS } from "../appMigrations.js";
 import { fixtureInventoryDraft } from "../../src/core/gold/inventoryRegistration.test-support.js";
 import { captureSaleCommand } from "../../src/core/gold/jewelryCheckout.js";
@@ -50,8 +51,10 @@ export async function recoveryFixture(
   profile: string,
   protection: SaleEvidenceProtection,
   realTime = false,
+  catalog: readonly SqliteMigration[] = APP_MIGRATIONS,
+  initialMillis = Date.now() - 3600000,
 ) {
-  let millis = Date.now() - 3600000;
+  let millis = initialMillis;
   const clock = () =>
     realTime
       ? new Date().toISOString()
@@ -64,7 +67,7 @@ export async function recoveryFixture(
     setup.close();
   }
   const db = new SqliteConnection(filename);
-  const rates = new GoldRateStore(db, clock, APP_MIGRATIONS);
+  const rates = new GoldRateStore(db, clock, catalog);
   await rates.enrollOwner(fixtureOwner);
   writeFileSync(
     path.join(profile, "owner-enrolled-v1"),

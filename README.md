@@ -1,5 +1,9 @@
 # Gold Shop POS
 
+## Narrow Owner Corrections v1 — isolated lab, review pending
+
+Open **Owner corrections** (`/corrections`) in the synthetic sales lab. Fresh owner authorization and a reason are required for append-only descriptive annotations, full all-cash sale refunds with verified item return, or the latest eligible all-cash pawn-payment reversal. Original records/numbers remain immutable; protected retries and restore preserve exact effects. Daily Books shows refunds separately. [Capability, schema and limits](docs/owner-corrections-v1.md), [validation](docs/validation/owner-corrections-v1.md). `npm run corrections:smoke` uses fresh synthetic profiles only. Live posting remains disabled; general refunds, electronic/partial reversals and overrides are unavailable.
+
 ## Daily Books v1 — isolated lab, review pending
 
 Open **Daily Books** (`/daily-books`) in the separately enrolled `npm run sales:lab` profile. Authenticate to inspect daily transactions, record explicit opening cash, review/save additional cash-in/out with reasons and reconcile actual closing cash. Totals use applied cash after change, separate MMQR/bank flows and distinguish pawn principal from interest. Later activity leaves the original close unchanged and visibly out of date. Encrypted prepared requests and history survive restart. [Capability/limits](docs/daily-books-v1.md), [fresh validation](docs/validation/daily-books-v1.md). `npm run books:smoke` uses isolated synthetic profiles; live posting remains disabled.

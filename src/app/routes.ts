@@ -23,6 +23,7 @@ export const appRoutes = [
   { path: "/payments", labelKey: "payments" },
   { path: "/expenses", labelKey: "expenses" },
   { path: "/reports", labelKey: "reports" },
+  { path: "/corrections", labelKey: "corrections" },
   { path: "/daily-books", labelKey: "dailyBooks" },
   { path: "/staff", labelKey: "staff" },
   { path: "/settings", labelKey: "settings" },

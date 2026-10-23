@@ -30,7 +30,8 @@
     "sales:lab": "npm run desktop:build && node scripts/desktop-run.mjs --sales-lab",
     "recovery:smoke": "npm run desktop:build && node scripts/protected-recovery-smoke.mjs",
     "pawn:smoke": "npm run desktop:build && node scripts/pawn-smoke.mjs",
-    "books:smoke": "npm run desktop:build && node scripts/books-smoke.mjs"
+    "books:smoke": "npm run desktop:build && node scripts/books-smoke.mjs",
+    "corrections:smoke": "npm run desktop:build && node scripts/corrections-smoke.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-myanmar": "^5.2.8",

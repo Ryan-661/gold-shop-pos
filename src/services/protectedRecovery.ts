@@ -8,6 +8,11 @@ export interface RecoverySummary {
   readonly lastAtUtc: string | null;
   readonly pendingCount: number;
   readonly locked: boolean;
+  readonly corrections?: {
+    readonly events: number;
+    readonly pendingCount: number;
+    readonly lastAtUtc: string | null;
+  };
   readonly books?: {
     readonly events: number;
     readonly pendingCount: number;
@@ -34,6 +39,8 @@ export interface ContinuityConfirmation {
   readonly pawnNextCounter?: string;
   readonly pawnEvents?: string;
   readonly pawnLastEventAtUtc?: string | null;
+  readonly correctionEvents?: string;
+  readonly correctionLastAtUtc?: string | null;
   readonly bookEvents?: string;
   readonly bookLastAtUtc?: string | null;
 }
