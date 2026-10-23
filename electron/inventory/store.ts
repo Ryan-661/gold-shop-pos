@@ -87,7 +87,14 @@ export class InventoryStore {
   readonly #connection: SqliteConnection;
   readonly #owner: LocalOwnerAuthority;
   readonly #sales: boolean;
-  constructor(connection: SqliteConnection, owner: LocalOwnerAuthority) {
+  constructor(
+    connection: SqliteConnection,
+    owner: LocalOwnerAuthority,
+    readonly currentSale?: (
+      tx: SqliteExecutor,
+      itemId: string,
+    ) => { id: string; reference: string; at_utc: string } | undefined,
+  ) {
     this.#connection = connection;
     this.#owner = owner;
     this.#sales = !!connection.get(
@@ -147,12 +154,14 @@ export class InventoryStore {
       data.source !== item.draft.source
     )
       throw new InventoryError("inventory_storage_unavailable");
-    const sold = this.#sales
-      ? tx.get(
-          "SELECT id,reference,at_utc FROM jewelry_sales WHERE item_id=?",
-          [itemId],
-        )
-      : undefined;
+    const sold = this.currentSale
+      ? this.currentSale(tx, itemId)
+      : this.#sales
+        ? tx.get(
+            "SELECT id,reference,at_utc FROM jewelry_sales WHERE item_id=?",
+            [itemId],
+          )
+        : undefined;
     if (
       sold &&
       (typeof sold.id !== "string" ||
@@ -230,12 +239,15 @@ export class InventoryStore {
     const after = request.after === null ? "" : id(request.after);
     return this.#connection.transaction((tx) => {
       const rows = tx.all(
-        `SELECT * FROM inventory_items WHERE branch_id=(SELECT branch_id FROM rate_identity WHERE singleton=1) AND id>? AND instr(lower(lookup_code || ' ' || title),lower(?))>0 ${this.#sales ? "AND NOT EXISTS(SELECT 1 FROM jewelry_sales s WHERE s.item_id=inventory_items.id) AND NOT EXISTS(SELECT 1 FROM jewelry_sale_movements m WHERE m.item_id=inventory_items.id)" : ""} ORDER BY id LIMIT ?`,
+        `SELECT * FROM inventory_items WHERE branch_id=(SELECT branch_id FROM rate_identity WHERE singleton=1) AND id>? AND instr(lower(lookup_code || ' ' || title),lower(?))>0 ${this.#sales ? (this.currentSale ? "AND NOT EXISTS(SELECT 1 FROM jewelry_sales s WHERE s.item_id=inventory_items.id AND NOT EXISTS(SELECT 1 FROM correction_stock c WHERE c.sale_id=s.id))" : "AND NOT EXISTS(SELECT 1 FROM jewelry_sales s WHERE s.item_id=inventory_items.id) AND NOT EXISTS(SELECT 1 FROM jewelry_sale_movements m WHERE m.item_id=inventory_items.id)") : ""} ORDER BY id LIMIT ?`,
         [after, request.search as string, inventoryLimits.pageSize + 1],
       );
-      const items = rows
-        .slice(0, inventoryLimits.pageSize)
-        .map((row) => this.#item(row));
+      const items = rows.slice(0, inventoryLimits.pageSize).map((row) => {
+        const item = this.#item(row);
+        if (this.currentSale && this.currentSale(tx, item.id))
+          throw new InventoryError("inventory_storage_unavailable");
+        return item;
+      });
       return freezeInventory({
         items,
         nextAfter:

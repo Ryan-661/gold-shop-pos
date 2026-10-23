@@ -30,6 +30,8 @@ function text(value: unknown): string {
   return value;
 }
 export type LocalOwnerOperation =
+  | "read_corrections"
+  | "write_corrections"
   | "publish_shop_rate"
   | "reconfirm_shop_rate"
   | "register_inventory"
@@ -150,6 +152,8 @@ export class LocalOwnerAuthority {
   ): Promise<T> {
     if (
       ![
+        "read_corrections",
+        "write_corrections",
         "publish_shop_rate",
         "reconfirm_shop_rate",
         "register_inventory",
@@ -212,9 +216,26 @@ export class LocalOwnerAuthority {
             "commit_pawn",
             "abandon_pawn",
             "write_books",
+            "write_corrections",
           ].includes(operation)
         )
           this.assertWritable(tx);
+        if (
+          [
+            "register_inventory",
+            "finalize_jewelry_sale",
+            "prepare_pawn",
+            "commit_pawn",
+            "write_books",
+          ].includes(operation) &&
+          tx.get(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='correction_pending'",
+          ) &&
+          tx.get(
+            "SELECT p.id FROM correction_pending p LEFT JOIN correction_resolutions r ON r.id=p.id WHERE r.id IS NULL",
+          )
+        )
+          throw new AuthorizationDeniedError();
         const value = body(tx, actor, at);
         if (value && typeof value === "object" && "then" in value)
           throw new AuthorizationDeniedError();
@@ -230,6 +251,7 @@ export class LocalOwnerAuthority {
             "commit_pawn",
             "abandon_pawn",
             "write_books",
+            "write_corrections",
           ].includes(operation)
         )
           this.assertWritable(tx);

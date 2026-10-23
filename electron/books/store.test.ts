@@ -486,7 +486,7 @@ describe("owner-authorized atomic daily books", { timeout: 30000 }, () => {
     expect(matched.day.entryCount).toBe(2);
     expect(matched.day.snapshot).toEqual(w.day.snapshot);
   });
-  it("verifies a V2 archive at head 5 before upgrading its separate target to head 6", async () => {
+  it("verifies a V2 archive at head 5 before upgrading only its separate target", async () => {
     const service = new ProtectedRecoveryService(db, rates, protection, dir),
       archive = path.join(dir, "current.posbackup"),
       legacy = path.join(dir, "v2.posbackup"),
@@ -507,8 +507,10 @@ describe("owner-authorized atomic daily books", { timeout: 30000 }, () => {
     payload.version = "GOLD-PROTECTED-BACKUP-V2";
     payload.migrations = payload.migrations.slice(0, 5);
     delete payload.summary.books;
+    delete payload.summary.corrections;
     for (const name of Object.keys(payload.data))
-      if (name.startsWith("book_")) delete payload.data[name];
+      if (name.startsWith("book_") || name.startsWith("correction_"))
+        delete payload.data[name];
     writeFileSync(legacy, await encryptArchive(JSON.stringify(payload), key));
     const bytes = readFileSync(legacy);
     const s = await restoreProtectedArchive(

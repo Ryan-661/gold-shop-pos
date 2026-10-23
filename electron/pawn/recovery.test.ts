@@ -165,8 +165,13 @@ it("verifies a legacy V1 archive at its original migration head before upgrading
   payload.migrations = payload.migrations.slice(0, 4);
   delete payload.summary.pawn;
   delete payload.summary.books;
+  delete payload.summary.corrections;
   for (const name of Object.keys(payload.data))
-    if (name.startsWith("pawn_") || name.startsWith("book_"))
+    if (
+      name.startsWith("pawn_") ||
+      name.startsWith("book_") ||
+      name.startsWith("correction_")
+    )
       delete payload.data[name];
   const legacy = path.join(root, "legacy.posbackup");
   await writeFile(legacy, await encryptArchive(JSON.stringify(payload), key));

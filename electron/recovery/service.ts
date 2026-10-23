@@ -1,3 +1,4 @@
+import { OwnerCorrectionsStore } from "../corrections/store.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
   mkdtemp,
@@ -83,6 +84,11 @@ const tables = [
   "book_events",
   "book_audit",
   "book_resolutions",
+  "correction_pending",
+  "correction_records",
+  "correction_audit",
+  "correction_resolutions",
+  "correction_stock",
 ] as const;
 const protectedTables = new Set<string>([
   "jewelry_sales",
@@ -93,6 +99,8 @@ const protectedTables = new Set<string>([
   "pawn_pending",
   "book_pending",
   "book_events",
+  "correction_pending",
+  "correction_records",
 ]);
 export const pendingKeys = [
   "pos-jewelry-sale-pending-v1",
@@ -113,6 +121,7 @@ export interface RecoverySummary {
   readonly pendingCount: number;
   readonly locked: boolean;
   readonly pawn?: ReturnType<PawnStore["verifyRecovery"]>;
+  readonly corrections?: ReturnType<OwnerCorrectionsStore["verifyRecovery"]>;
   readonly books?: ReturnType<DailyBooksStore["verifyRecovery"]>;
 }
 type PortableCell =
@@ -180,6 +189,13 @@ const tableColumns: Record<(typeof tables)[number], string> = {
   pawn_retries: "id,event_id,actor_id,payload_hash",
   pawn_pending: "id,actor_id,branch_id,device_id,at_utc,payload_hash,evidence",
   pawn_pending_resolutions: "id,operation,event_id,actor_id,at_utc",
+  correction_pending:
+    "id,actor_id,branch_id,device_id,at_utc,payload_hash,evidence",
+  correction_records:
+    "id,retry_id,kind,target_id,revision,at_utc,actor_id,branch_id,device_id,evidence",
+  correction_audit: "id,retry_id,payload_hash",
+  correction_resolutions: "id,operation,record_id,actor_id,at_utc",
+  correction_stock: "record_id,sale_id,item_id",
   book_pending: "id,actor_id,device_id,branch_id,at_utc,payload_hash,evidence",
   book_events:
     "id,date,revision,operation,at_utc,actor_id,device_id,branch_id,evidence",
@@ -267,7 +283,8 @@ export function verifyRecoveryDatabase(
   const includedTables = tables.filter(
     (t) =>
       (catalog.length >= 5 || !t.startsWith("pawn_")) &&
-      (catalog.length >= 6 || !t.startsWith("book_")),
+      (catalog.length >= 6 || !t.startsWith("book_")) &&
+      (catalog.length >= 7 || !t.startsWith("correction_")),
   );
   const known = new Set(["_pos_migrations", ...includedTables]);
   for (const row of db.all(
@@ -297,6 +314,18 @@ export function verifyRecoveryDatabase(
     throw new RecoveryError();
   return {
     ...saleSummary,
+    ...(catalog.length >= 7
+      ? {
+          corrections: new OwnerCorrectionsStore(
+            db,
+            rates.owner,
+            sales,
+            new PawnStore(db, rates.owner, protection, true),
+            protection,
+            true,
+          ).verifyRecovery(),
+        }
+      : {}),
     ...(catalog.length >= 6
       ? {
           books: new DailyBooksStore(
@@ -432,7 +461,7 @@ export class ProtectedRecoveryService {
           );
         }
         payload = JSON.stringify({
-          version: "GOLD-PROTECTED-BACKUP-V3",
+          version: "GOLD-PROTECTED-BACKUP-V4",
           archiveId: randomUUID(),
           createdAtUtc: new Date().toISOString(),
           migrations: copy
@@ -610,6 +639,10 @@ export class ProtectedRecoveryService {
       inventory: capturedBrowser.inventory,
     };
     const pawnEvidenceSupplied = beforePawnInput(input);
+    const correctionEvidenceSupplied =
+      !!input &&
+      typeof input === "object" &&
+      Object.hasOwn(input, "correctionEvents");
     const bookEvidenceSupplied =
       !!input &&
       typeof input === "object" &&
@@ -620,6 +653,9 @@ export class ProtectedRecoveryService {
       "nextCounter",
       "complete",
       "pendingReviewed",
+      ...(correctionEvidenceSupplied
+        ? ["correctionEvents", "correctionLastAtUtc"]
+        : []),
       ...(bookEvidenceSupplied ? ["bookEvents", "bookLastAtUtc"] : []),
       ...(pawnEvidenceSupplied
         ? [
@@ -634,6 +670,12 @@ export class ProtectedRecoveryService {
     if (data.complete !== true || data.pendingReviewed !== true)
       throw new RecoveryError("recovery_continuity_required");
     const before = this.status();
+    if (
+      before.corrections &&
+      (before.corrections.events > 0 || before.corrections.pendingCount > 0) &&
+      !correctionEvidenceSupplied
+    )
+      throw new RecoveryError("recovery_continuity_required");
     if (
       before.books &&
       (before.books.events > 0 || before.books.pendingCount > 0) &&
@@ -655,6 +697,30 @@ export class ProtectedRecoveryService {
       "confirm_recovery_continuity",
       credential,
       (tx, actor, at) => {
+        if (before.corrections) {
+          const salesHere = new JewelrySaleStore(
+              this.db,
+              this.rates.owner,
+              this.rates,
+              this.protection,
+              true,
+            ),
+            current = new OwnerCorrectionsStore(
+              this.db,
+              this.rates.owner,
+              salesHere,
+              new PawnStore(this.db, this.rates.owner, this.protection, true),
+              this.protection,
+              true,
+            ).verifyRecovery(tx);
+          if (
+            !sameContent(current, before.corrections) ||
+            (correctionEvidenceSupplied &&
+              (data.correctionEvents !== String(current.events) ||
+                data.correctionLastAtUtc !== current.lastAtUtc))
+          )
+            throw new RecoveryError("recovery_continuity_required");
+        }
         if (before.books) {
           const salesHere = new JewelrySaleStore(
               this.db,
@@ -764,7 +830,8 @@ export async function restoreProtectedArchive(
   if (
     (content.version !== "GOLD-PROTECTED-BACKUP-V1" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V2" &&
-      content.version !== "GOLD-PROTECTED-BACKUP-V3") ||
+      content.version !== "GOLD-PROTECTED-BACKUP-V3" &&
+      content.version !== "GOLD-PROTECTED-BACKUP-V4") ||
     typeof content.archiveId !== "string" ||
     !/^[0-9a-f-]{36}$/.test(content.archiveId)
   )
@@ -775,12 +842,15 @@ export async function restoreProtectedArchive(
     ? 4
     : content.version === "GOLD-PROTECTED-BACKUP-V2"
       ? 5
-      : 6;
+      : content.version === "GOLD-PROTECTED-BACKUP-V3"
+        ? 6
+        : 7;
   const archiveCatalog = APP_MIGRATIONS.slice(0, head);
   const archiveTables = tables.filter(
     (t) =>
       (head >= 5 || !t.startsWith("pawn_")) &&
-      (head >= 6 || !t.startsWith("book_")),
+      (head >= 6 || !t.startsWith("book_")) &&
+      (head >= 7 || !t.startsWith("correction_")),
   );
   const data = archiveFields(content.data, archiveTables);
   const identity = data.rate_identity;
