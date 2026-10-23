@@ -69,6 +69,11 @@ export function SavedSaleVoucher({
           </section>
         ))}
       </article>
+      <Link
+        to={`/corrections?kind=sale&reference=${encodeURIComponent(sale.reference)}`}
+      >
+        {t("corrections.title")}
+      </Link>
       <form
         aria-label={t("checkout.print")}
         onSubmit={(event) => {

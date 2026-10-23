@@ -1,3 +1,4 @@
+import type { OwnerCorrectionsApi } from "../src/services/ownerCorrections.js";
 import { contextBridge, ipcRenderer } from "electron";
 import type { GoldRateApi } from "../src/services/goldRateManagement.js";
 import type { InventoryApi } from "../src/services/inventory.js";
@@ -94,3 +95,17 @@ const books: DailyBooksApi = {
     ipcRenderer.invoke("pos-books:abandon", { id, passphrase }),
 };
 contextBridge.exposeInMainWorld("dailyBooks", Object.freeze(books));
+
+const corrections: OwnerCorrectionsApi = {
+  read: (request, passphrase) =>
+    ipcRenderer.invoke("pos-corrections:read", { request, passphrase }),
+  prepare: (command, passphrase) =>
+    ipcRenderer.invoke("pos-corrections:prepare", { command, passphrase }),
+  commit: (id, reviewed, passphrase) =>
+    ipcRenderer.invoke("pos-corrections:commit", { id, reviewed, passphrase }),
+  recover: (id, passphrase) =>
+    ipcRenderer.invoke("pos-corrections:recover", { id, passphrase }),
+  abandon: (id, passphrase) =>
+    ipcRenderer.invoke("pos-corrections:abandon", { id, passphrase }),
+};
+contextBridge.exposeInMainWorld("ownerCorrections", Object.freeze(corrections));

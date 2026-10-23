@@ -12,7 +12,7 @@ import {
 } from "./desk";
 export const pawnDisplayMoney = (value: string) =>
   formatExactPreviewValue(exactRational(value, "1"));
-const monthlyRatePercent = (contract: PawnContract) =>
+export const monthlyRatePercent = (contract: PawnContract) =>
   formatExactPreviewValue(
     multiplyExact(
       contract.policy.monthlyInterestRate,
