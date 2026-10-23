@@ -420,7 +420,7 @@ export function DailyBooksPage() {
                     <li key={e.id}>
                       <Link
                         to={
-                          e.kind === "sale"
+                          e.kind === "sale" || e.kind === "sale_refund"
                             ? `/sale-history/${e.recordId}`
                             : "/pawn"
                         }

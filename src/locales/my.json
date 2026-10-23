@@ -570,7 +570,16 @@
     },
     "ticketPurity": "ရွှေရည်",
     "verifiedYes": "စစ်ဆေးပြီး",
-    "verifiedNo": "မစစ်ရသေး"
+    "verifiedNo": "မစစ်ရသေး",
+    "paymentReversed": "ပေးချေမှု ပြန်လှန်ပြီး — မူရင်းကို ထိန်းသိမ်းထားသည်",
+    "originalPayment": "မူရင်းပေးချေမှု မှတ်တမ်း",
+    "reversedBy": "ချိတ်ဆက် ပြန်လှန်မှတ်တမ်း",
+    "historicalPrincipal": "မူရင်းလုပ်ဆောင်ချက်ပြီး ငွေရင်း (သမိုင်းမှတ်တမ်း)",
+    "refundCash": "ပြန်အမ်းငွေသား (ကျပ်)",
+    "refundPrincipal": "ပြန်အမ်းငွေရင်း (ကျပ်)",
+    "refundInterest": "ပြန်အမ်းအတိုး (ကျပ်)",
+    "principalAfterReversal": "ပြန်လှန်ပြီး ငွေရင်း",
+    "correctionReason": "ပြင်ဆင်ရသည့်အကြောင်းရင်း"
   },
   "books": {
     "title": "နေ့စဉ်စာရင်းနှင့် ဆိုင်ရှင်ငွေစစ်ဆေးမှု",

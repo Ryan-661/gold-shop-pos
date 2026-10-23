@@ -570,7 +570,16 @@
     },
     "ticketPurity": "Gold purity",
     "verifiedYes": "Verified",
-    "verifiedNo": "Not verified"
+    "verifiedNo": "Not verified",
+    "paymentReversed": "Payment reversed — original retained",
+    "originalPayment": "Original payment event",
+    "reversedBy": "Linked reversal record",
+    "historicalPrincipal": "Principal after original event (historical)",
+    "refundCash": "Cash refunded (MMK)",
+    "refundPrincipal": "Principal refunded (MMK)",
+    "refundInterest": "Interest refunded (MMK)",
+    "principalAfterReversal": "Principal after reversal",
+    "correctionReason": "Correction reason"
   },
   "books": {
     "title": "Daily Books & Owner Reconciliation",

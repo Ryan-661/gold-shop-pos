@@ -20,6 +20,12 @@ import { CorrectionError } from "../src/core/operations/ownerCorrections.js";
 import { GoldRateStore } from "./rates/store.js";
 import { JewelrySaleStore } from "./sales/store.js";
 import { PawnStore } from "./pawn/store.js";
+import { attachPawnIpc } from "./pawn/ipc.js";
+import { savedPawnTicketWindow } from "./pawn/printing.js";
+import { DailyBooksStore } from "./books/store.js";
+import { attachBookIpc } from "./books/ipc.js";
+import en from "../src/locales/en.json";
+import my from "../src/locales/my.json";
 import { InventoryStore } from "./inventory/store.js";
 import { SqliteConnection } from "./storage/sqlite.js";
 import { APP_MIGRATIONS } from "./appMigrations.js";
@@ -176,7 +182,47 @@ async function run() {
     const window = await launchDesktop(false, true, {
         preload: fileURLToPath(new URL("./preload.cjs", import.meta.url)),
         attach: (w) => {
-          detach = attachCorrectionIpc(w, store, false);
+          const correction = attachCorrectionIpc(w, store, false),
+            books = attachBookIpc(
+              w,
+              new DailyBooksStore(
+                db,
+                rates.owner,
+                sales,
+                pawns,
+                windowsSaleProtection,
+                true,
+              ),
+              false,
+            ),
+            pawn = attachPawnIpc(w, pawns, false, async (detail, language) => {
+              const print = await savedPawnTicketWindow(detail, language);
+              try {
+                const t = (language === "my" ? my : en).pawnDesk;
+                assert.equal(
+                  await print.webContents.executeJavaScript(
+                    `document.body.textContent.includes(${JSON.stringify(t.paymentReversed)}) && document.body.textContent.includes('220,000') && document.body.textContent.includes('800,000') && document.body.textContent.includes('1,000,000')`,
+                  ),
+                  true,
+                );
+                writeFileSync(
+                  path.join(root, `reversed-pawn-${language}.pdf`),
+                  await print.webContents.printToPDF({
+                    pageSize: "A5",
+                    printBackground: true,
+                    preferCSSPageSize: true,
+                  }),
+                );
+                return true;
+              } finally {
+                print.destroy();
+              }
+            });
+          detach = () => {
+            correction();
+            books();
+            pawn();
+          };
         },
       }),
       wc = window.webContents;
@@ -274,6 +320,60 @@ async function run() {
           (await pawns.detail(notes.pawnId, fixtureOwner)).state.principal,
           "1000000",
         );
+        stage = "refund-book-link";
+        await evaluate(
+          "history.pushState({},'', '/daily-books');dispatchEvent(new PopStateEvent('popstate'))",
+        );
+        await wait("document.getElementById('book-load')");
+        await change("book-passphrase", fixtureOwner);
+        await click("book-load");
+        await wait("document.querySelector('.record-list li')");
+        assert.equal(
+          await evaluate(
+            `(()=>{const rows=Array.from(document.querySelectorAll('.record-list li')).filter(e=>e.textContent.includes(${JSON.stringify(en.books.kinds.sale_refund)}));return rows.length===1 && rows[0].querySelector('a').getAttribute('href')===${JSON.stringify(`/sale-history/${notes.saleId}`)};})()`,
+          ),
+          true,
+        );
+        stage = "pawn-current-history-and-print";
+        await evaluate(
+          "history.pushState({},'', '/pawn');dispatchEvent(new PopStateEvent('popstate'))",
+        );
+        await wait("document.getElementById('pawn-load')");
+        await change("pawn-passphrase", fixtureOwner);
+        await click("pawn-load");
+        await wait(
+          "document.querySelector('.pawn-ledger-row') && !document.getElementById('pawn-passphrase').disabled",
+        );
+        await evaluate("document.querySelector('.pawn-ledger-row').click()");
+        await wait("document.querySelector('[data-pawn-detail]')");
+        for (const language of ["en", "my"] as const) {
+          const t = (language === "my" ? my : en).pawnDesk;
+          await evaluate(
+            `Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===${JSON.stringify(language === "my" ? "မြန်မာ" : "English")})?.click()`,
+          );
+          await wait(
+            `document.querySelector('[data-pawn-detail]').textContent.includes(${JSON.stringify(t.paymentReversed)})`,
+          );
+          assert.equal(
+            await evaluate(
+              `document.querySelector('[data-pawn-detail]').textContent.includes(${JSON.stringify(t.historicalPrincipal)})`,
+            ),
+            true,
+          );
+          await change("pawn-passphrase", fixtureOwner);
+          await click("pawn-print");
+          await wait("!document.getElementById('pawn-passphrase').disabled");
+          assert.equal(
+            await evaluate(
+              `document.querySelector('[role=status]')?.textContent===${JSON.stringify(t.printed)}`,
+            ),
+            true,
+          );
+        }
+        await evaluate(
+          "history.pushState({},'', '/corrections');dispatchEvent(new PopStateEvent('popstate'))",
+        );
+        await wait("document.getElementById('correction-load')");
         stage = "bilingual-pending-layouts";
         await plan("sale", notes.saleReference, true);
         notes.pendingId = String(
@@ -377,6 +477,11 @@ async function run() {
           "1000000",
         );
         assert.equal(inventory.detail(notes.itemId).sale, null);
+        assert.equal(
+          (await pawns.detail(notes.pawnId, fixtureOwner)).paymentReversals
+            ?.length,
+          1,
+        );
       }
       stage = "security";
       assert.equal(await evaluate("typeof require"), "undefined");

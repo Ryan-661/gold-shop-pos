@@ -20,10 +20,24 @@ export interface PawnEvent {
   readonly dueDateAfter: string;
   readonly principalAfter: string;
 }
+/** Read-only projection of a validated linked correction; never a replacement financial event. */
+export interface PawnPaymentReversal {
+  readonly id: string;
+  readonly paymentEventId: string;
+  readonly revision: string;
+  readonly atUtc: string;
+  readonly reason: string;
+  readonly refund: string;
+  readonly principalRefunded: string;
+  readonly interestRefunded: string;
+  readonly principalAfter: string;
+  readonly dueDateAfter: string;
+}
 export interface PawnDetail {
   readonly state: PawnState;
   readonly assessment: PawnAssessment;
   readonly events: readonly PawnEvent[];
+  readonly paymentReversals?: readonly PawnPaymentReversal[];
 }
 export interface PawnOutcome {
   readonly scope: "committed_pawn_action";

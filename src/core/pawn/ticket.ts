@@ -117,6 +117,34 @@ export function pawnTicketSections(
   const last = [...detail.events]
     .reverse()
     .find((e) => e.command.operation !== "return");
+  const reversals = detail.paymentReversals ?? [],
+    reversed = new Map(reversals.map((r) => [r.paymentEventId, r])),
+    lastReversal = last ? reversed.get(last.id) : undefined;
+  const history = [
+    ...detail.events.map((e) => {
+      const r = reversed.get(e.id);
+      return {
+        revision: e.revision,
+        row: [
+          `${t.eventLabels[e.command.operation]}${r ? ` — ${t.paymentReversed}` : ""} — ${formatSaleVoucherTime(e.atUtc, language)}`,
+          `${t.totalApplied}: ${pawnDisplayMoney(e.financial.totalApplied)}; ${r ? t.historicalPrincipal : t.outstanding}: ${pawnDisplayMoney(e.principalAfter)}; ${t.dueDate}: ${e.dueDateAfter}${r ? `; ${t.reversedBy}: ${r.id}` : ""}`,
+        ] as const,
+      };
+    }),
+    ...reversals.map((r) => ({
+      revision: r.revision,
+      row: [
+        `${t.paymentReversed} — ${formatSaleVoucherTime(r.atUtc, language)}`,
+        `${t.reversedBy}: ${r.id}; ${t.originalPayment}: ${r.paymentEventId}; ${t.refundCash}: ${pawnDisplayMoney(r.refund)}; ${t.refundPrincipal}: ${pawnDisplayMoney(r.principalRefunded)}; ${t.refundInterest}: ${pawnDisplayMoney(r.interestRefunded)}; ${t.principalAfterReversal}: ${pawnDisplayMoney(r.principalAfter)}; ${t.dueDate}: ${r.dueDateAfter}; ${t.correctionReason}: ${r.reason}`,
+      ] as const,
+    })),
+  ].sort((a, b) =>
+    BigInt(a.revision) < BigInt(b.revision)
+      ? -1
+      : BigInt(a.revision) > BigInt(b.revision)
+        ? 1
+        : 0,
+  );
   return [
     {
       id: "metadata",
@@ -168,21 +196,25 @@ export function pawnTicketSections(
     },
     {
       id: "payments",
-      title: last ? t.eventLabels[last.command.operation] : t.history,
+      title: lastReversal
+        ? t.paymentReversed
+        : last
+          ? t.eventLabels[last.command.operation]
+          : t.history,
       rows: last
         ? [
             ...pawnFinancialRows(last.financial, language),
             ...pawnPaymentRows(last.command.payment, language),
+            ...(lastReversal
+              ? [[t.refundCash, pawnDisplayMoney(lastReversal.refund)] as const]
+              : []),
           ]
         : [],
     },
     {
       id: "history",
       title: t.history,
-      rows: detail.events.map((e) => [
-        `${t.eventLabels[e.command.operation]} — ${formatSaleVoucherTime(e.atUtc, language)}`,
-        `${t.totalApplied}: ${pawnDisplayMoney(e.financial.totalApplied)}; ${t.outstanding}: ${pawnDisplayMoney(e.principalAfter)}; ${t.dueDate}: ${e.dueDateAfter}`,
-      ]),
+      rows: history.map((e) => e.row),
     },
   ];
 }

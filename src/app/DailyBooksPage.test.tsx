@@ -92,6 +92,47 @@ beforeEach(async () => {
   recover.mockResolvedValue({ ok: false, error: "authorization_denied" });
 });
 afterEach(cleanup);
+it("links cash sale refunds to their original sale and retains pawn destinations in both languages", async () => {
+  const entries: BookTransaction[] = (
+    ["sale", "sale_refund", "pawn_in", "pawn_refund"] as const
+  ).map((kind) => ({
+    id: kind,
+    recordId: prepared.id,
+    reference: kind,
+    atUtc: "2026-01-01T05:00:00Z",
+    customer: "TEST customer",
+    item: "TEST ring",
+    kind,
+    cash: "220000",
+    mmqr: "0",
+    bank: "0",
+    total: "220000",
+    principal: kind.startsWith("pawn") ? "200000" : "0",
+    interest: kind.startsWith("pawn") ? "20000" : "0",
+  }));
+  read.mockResolvedValue({
+    ok: true,
+    value: {
+      ...workspace,
+      day: { ...workspace.day, entries, entryCount: entries.length },
+    },
+  });
+  mount();
+  await load();
+  for (const language of ["en", "my"]) {
+    await act(() => i18n.changeLanguage(language));
+    for (const entry of entries)
+      expect(
+        screen
+          .getByRole("link", { name: entry.reference })
+          .getAttribute("href"),
+      ).toBe(
+        entry.kind === "sale" || entry.kind === "sale_refund"
+          ? `/sale-history/${entry.recordId}`
+          : "/pawn",
+      );
+  }
+});
 it.each(["pawn_out", "pawn_in"] as const)(
   "renders preserved Myanmar/mixed-digit %s allocations in both languages",
   async (kind) => {

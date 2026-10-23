@@ -158,13 +158,44 @@ describe("linked owner corrections", { timeout: 30000 }, () => {
       stockRestored: false,
       debtAfter: { principal: "1000000", interest: "20000" },
     });
-    await store.commit(reverse.retryId, true, fixtureOwner);
+    const reversal = await store.commit(reverse.retryId, true, fixtureOwner);
     const restored = await pawns.detail(c.contractId, fixtureOwner);
+    expect(restored).toMatchObject({
+      paymentReversals: [
+        {
+          id: reversal.id,
+          paymentEventId:
+            reversal.context.kind === "pawn"
+              ? reversal.context.lastEvent.id
+              : "",
+          revision: reversal.plan.revision,
+          atUtc: reversal.atUtc,
+          reason: reverse.reason,
+          refund: "220000",
+          principalRefunded: "200000",
+          interestRefunded: "20000",
+          principalAfter: "1000000",
+          dueDateAfter: creation.detail.state.dueDate,
+        },
+      ],
+    });
     expect({ ...restored.state, revision: "1" }).toEqual(creation.detail.state);
     expect(restored.assessment.status).toBe("active");
     expect(f.db.all("SELECT * FROM pawn_events ORDER BY revision")).toEqual(
       raw,
     );
+    expect(
+      (await pawns.list("PAWN-000001", fixtureOwner)).items[0]
+        ?.paymentReversals,
+    ).toEqual(restored.paymentReversals);
+    expect(
+      (await pawns.detail(c.contractId, fixtureOwner, true)).paymentReversals,
+    ).toEqual(restored.paymentReversals);
+    const historical = await pawns.commit(payment.retryId, true, fixtureOwner);
+    expect(historical.replayed).toBe(true);
+    expect(historical.detail.state.principal).toBe("800000");
+    expect(historical.detail.paymentReversals).toBeUndefined();
+    expect(Object.isFrozen(restored.paymentReversals)).toBe(true);
     const again = await command("pawn", c.contractId);
     await expect(store.prepare(again, fixtureOwner)).rejects.toThrow(
       "correction_unavailable",

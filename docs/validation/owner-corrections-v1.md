@@ -2,7 +2,24 @@
 
 Baseline: synchronized `master` at `873f45dd6315ea5e69c1af02e177933b87f7e3e4`; branch `review/owner-corrections-v1`. Technical acceptance and human workflow/wording/IME checks remain pending. Only fresh isolated synthetic profiles are used. Existing enrolled profiles and PR #30 are untouched; live posting remains disabled.
 
-## Fresh automated checks
+## PR #42 review follow-up — acceptance pending
+
+Baseline `b93d30f2ae2b7cdb5aabe34882d0edc62be85991` reproduced all **four regression failures** with `npm test -- src/app/DailyBooksPage.test.tsx src/core/pawn/ticket.test.ts electron/corrections/store.test.ts --maxWorkers=2 --testTimeout=30000 -t "links cash sale refunds|identifies the linked payment reversal|restores exact pawn pre-payment"`: the sale-refund link opened `/pawn`, trusted pawn detail omitted its linked reversal, and both ticket languages still titled the reversed payment as received. The identical command passed **4 tests / 27 skipped** after the fixes.
+
+Daily Books now routes both `sale` and `sale_refund` to the original saved sale; pawn kinds retain `/pawn`. The existing trusted pawn-history replay derives an optional, independently frozen payment-reversal projection only after validating its original correction context. Current list/detail/print views expose linked record/event identities, revision, reason/time, exact refund breakdown and restored balance. The shared screen/ticket formatter marks the original payment reversed, labels its original 800,000 balance historical, and appends the 220,000 refund/restored 1,000,000 balance in revision order. Original financial rows, allocations, rates, numbering and captured evidence are untouched. Authenticated historical retry outcomes still return their original revision-limited projection.
+
+Fresh follow-up validation (same Windows/Node/Electron versions recorded below):
+
+- `npm test -- src/app/DailyBooksPage.test.tsx src/app/PawnDesk.test.tsx src/core/pawn/ticket.test.ts electron/corrections/store.test.ts electron/pawn/store.test.ts electron/pawn/ipc.test.ts src/locales/i18n.test.ts --maxWorkers=2 --testTimeout=30000`: **60 passed / 7 files**, 32.02 seconds.
+- `npm test -- --maxWorkers=2 --testTimeout=30000 --reporter=json --outputFile=C:/Users/R/AppData/Local/Temp/pos-corrections-pdf-tools-4jzgq9_d/followup-full-tests.json`: **2,105 passed / 79 files**, zero skipped/failed; recorded test interval 87.45 seconds. This includes the final print cleanup. An earlier non-JSON full-run result was not recovered and is not counted as a pass.
+- `npm run typecheck`, `npm run lint`: passed on the final code.
+- `npm run corrections:smoke`: passed application/Electron builds and all source, restore-target and saved-selection restart phases plus the restore worker. The extended actual UI/preload/IPC path checks the sale-refund destination, opens the pawn ledger's current detail in both languages, and freshly authorizes printing through the existing print endpoint. Restored/reopened detail retains the reversal; original counters and financial effects remain unchanged. Source has 2 corrections/1 pending; target/reopened have 3/0.
+- Final native evidence: `C:\Users\R\AppData\Local\Temp\pos-corrections-smoke-6DP9jq`. Both `reversed-pawn-en.pdf` and `reversed-pawn-my.pdf` were rendered and visually inspected: **two A5 pages each**, current principal 1,000,000, explicitly historical 800,000, linked 220,000 refund, grouped payment summary, and `PAWN-000001` plus page counters on every page. Original event and reversal identifiers remain in the history. Initial PDFs at `pos-corrections-smoke-1WlLEo` had a notes-only third page; removing duplicate summary identifiers while retaining the complete linked history avoided it without reducing text size or omitting financial evidence. PDF inspection used a temporary external PyMuPDF install; no repository dependency changed.
+- Scoped Prettier and working/staged whitespace checks passed. Repository `npm run format:check` **still fails on 122 unchanged CRLF-only files**; a read-only HEAD/Prettier comparison returned `exceptions=[]`. Four newly affected source/test/type files were legitimately formatted; unrelated files and PR #30 remain untouched. The fresh log is beside the JSON report above.
+
+Approval provenance is now explicit in [the authoritative shop rules](../shop-rules.md#narrow-owner-corrections-v1--confirmed): the retained earlier user message **“I approve the complete policy”** follows the scoped proposal and its explicit owner-approval condition. This records the actual conversation source; it is not a separate signed artifact or technical acceptance. The reviewer's 34 selected checks and separately rerun timeout cases are supplied independent-review evidence, distinct from the fresh author-run results above. Earlier full/native checks below remain historical. Other host/database/sale/inventory/books smokes and audit were not repeated for this read-projection/link follow-up; no schema, dependency, authorization or financial policy changed. Human wording/IME/printer, deployment and technical acceptance remain pending; live posting stays disabled.
+
+## Original implementation automated checks — historical
 
 Repository runtime: Windows x64, Node **24.20.0**, npm **11.19.0**. Native runtime: pinned Electron **44.7.0**, bundled Node **24.21.0**, SQLite **3.53.4**, Chromium **152.0.7977.130**. No dependency or lockfile changes.
 
@@ -19,7 +36,7 @@ Coverage includes applied cash versus tender/change; mixed/electronic/partial in
 
 The pure Day-35 reversal example verifies exact `30,150` interest, rounded `30,200`, adjustment `50` and `201,000` principal restored, with Day-46 debt using original issue-date boundaries. Full-suite coverage retains existing exact pricing, payment, pawn, rate-validity, authorization, migration and recovery checks; new formatter/UI evidence does not replace financial checks.
 
-## Fresh native evidence
+## Original implementation native evidence — historical
 
 `npm run corrections:smoke` uses the built React screen → sandboxed fixed preload → guarded IPC → existing owner → synchronous SQLite path with renderer networking disabled. Source fixture: one `937,500` all-cash sale with `1,000,000` tender, one `1,000,000` pawn with a `220,000` cash payment, and protected pending descriptive evidence. Test clocks are injected and advance monotonically; no Windows clock/profile is modified.
 
