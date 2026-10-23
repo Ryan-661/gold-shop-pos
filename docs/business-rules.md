@@ -6,6 +6,12 @@ Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects 
 
 The unresolved decisions are tracked in `open-questions.md`. The existing engines implement the subsets identified below. Commercial rate entry is confirmed as independent by purity and purpose; automatic 16-to-15 commercial derivation is prohibited. Reusable proportional previews are not the shop's commercial pricing policy. The jewelry gold-based component and the bounded checkout rules below are confirmed; other workflows and live deployment remain OPEN or unimplemented. Fractional weight remainders and MMK intermediates stay exact; only the scoped confirmed checkout rule rounds the final subtotal.
 
+## Narrow Owner Corrections v1 — exact linked effects
+
+[Confirmed correction rules](shop-rules.md#narrow-owner-corrections-v1--confirmed) permit only the bounded owner-authorized cash reversals and same-customer descriptive annotations. Pure `planOwnerCorrection` refunds saved applied whole MMK, never tender/change, and restores the exact validated pre-payment pawn state including original bracket, partial-interest and rounding evidence. Originals, captured standards/rates and official references remain unchanged. [Implementation/schema/retry limits](owner-corrections-v1.md).
+
+Daily Books retains gross original sale/repayment evidence and separately reports cash sale refunds, cash pawn refunds, principal refunded and interest refunded. Subtract cash refunds on the correction's Gregorian Asia/Yangon date; do not reinterpret prior snapshots or call principal income. Optional refund totals are absent when there is no refund activity, preserving earlier snapshot/digest contracts. Unrelated refund/rounding, workshop and settlement rules remain OPEN.
+
 ## Daily Books v1 — confirmed cash reconciliation
 
 [Owner-confirmed rules](shop-rules.md#daily-books-v1--confirmed) use applied cash after change. Aggregate saved sales and pawn events exactly; payouts and principal repayments are principal movements, with interest received separate. Expected cash and actual-minus-expected discrepancy are signed exact whole-MMK values; unknown opening cash is not zero. Reconciliation never adjusts financial records. Later activity makes a close out of date without rewriting it. [Schema/retry limits](daily-books-v1.md).

@@ -6,6 +6,10 @@ Pawn Desk v1 follows the existing single-branch/single-writer delivery order: pu
 
 Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **technical implementation review accepted at `2e8df25`**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent. The normal main entry now opens the isolated rate catalog and a sandboxed typed preload. `build:electron` typechecks then bundles shared source for Node 24; the ordinary browser build remains independent. The delivery order and remaining financial gates remain unchanged; the later inventory-only allowance is described below.
 
+## Narrow Owner Corrections v1 integration — review pending
+
+[Corrections v1](owner-corrections-v1.md) adds a lazy bilingual `/corrections` route, fixed preload/IPC methods and an existing-owner-authorized transaction service. Pure plans and linked immutable correction evidence project returned sale stock and exact pre-payment pawn state without rewriting completed records. Daily Books adds separate refund flows; protected archive V4 carries pending and committed correction history. No second persistence/authorization framework, future platform infrastructure, general adjustment workflow or live financial posting is added.
+
 ## Daily Books v1 integration — review pending
 
 [Daily Books](daily-books-v1.md) adds a lazy bilingual `/daily-books` route and narrow owner-authenticated main-process API. A pure exact read model aggregates validated sales/pawn evidence; an immutable journal appends opening, cash movements and reconciliation snapshots under the shared SQLite/owner/recovery boundary. Protected V3 backups include pending requests. No financial formula, ordinary-profile posting, expense/profit accounting or multi-device/branch plan changes.

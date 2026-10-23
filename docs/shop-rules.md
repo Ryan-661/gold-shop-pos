@@ -9,6 +9,16 @@
 
 This is the primary source for confirmed real-shop rules. The owner's latest decisions are reconciled here and summarized in `business-rules.md` and `open-questions.md`. **SUPERSEDED** notes preserve earlier planning context and are not active rules. Confirmation of a rule does not mean a live application workflow has been implemented.
 
+## Narrow Owner Corrections v1 — CONFIRMED
+
+The owner explicitly approved the complete narrow correction policy, including its cash, pawn and physical-action clarifications. Only the owner may authorize each correction using the existing owner credential, with a mandatory reason. Append linked evidence; preserve original completed records, text, exact snapshots and permanent official-number associations. Descriptive corrections retain original text and concern the same recorded customer, never a silent contract/customer transfer.
+
+A full sale reversal is permitted only when the original transaction is entirely cash. Refund its saved applied amount, excluding tender/change: a 937,500-MMK sale with 1,000,000 tender refunds 937,500. Require explicit confirmation of actual cash handover and receipt of the original unchanged item. Restore that original stock once; a repeated request cannot create another refund/restoration.
+
+Only the latest all-cash pawn payment may be reversed, with no later payment, extension or collateral return. Reverse the saved interest/principal allocation and rounding effects exactly; retain original issue-date brackets and show the resulting debt before confirmation. Do not restart the charging minimum or automatically release collateral. Partial/electronic refunds, payment-method substitution, pawn creation cancellation, original principal/weight changes and extension reversal are unavailable.
+
+Block uncertain or incomplete history, repeated reversals and dependent later activity. Corrections affect today's Gregorian Asia/Yangon cash flows; retain previous books/closes and mark a current close stale when its basis changes. [Bounded implementation and limitations](owner-corrections-v1.md) do not authorize live posting, general void/refund procedures or other OPEN policies.
+
 ## Daily Books v1 — CONFIRMED
 
 Owner-only opening, additional cash-in/out and closing counts. The owner enters opening cash and actual closing cash. Expected cash is opening + applied cash sales + cash pawn repayments − cash loan payouts + recorded cash-in − recorded cash-out. Applied cash excludes change; MMQR and bank totals remain separate. Every additional cash-in/out needs an amount and reason. Save discrepancies visibly; never adjust transactions automatically to match a count. Pawn principal is not income; unknown costs do not establish profit.
@@ -50,7 +60,7 @@ The owner approved the following rules for one registered shop-owned jewelry pie
 - Save the immutable completed sale/customer/calculation/rate/payment snapshots, sold association/movement, audit, permanent official receipt association/counter advancement and payload-bound retry together. Intake evidence stays unchanged. Sold items leave available stock/totals but remain in history. Drafts have no official number. Existing SALE format/branch sequence rules apply; pawn issuance is excluded.
 - Customer vouchers show combined retail အလျော့တွက်, never the internal split, historical workshop cost or supplier notes. Print the immutable saved snapshot only after commit; cancellation/failure cannot undo the sale, allocate again or repeat stock/payment effects. Sensitive sale history/payment/customer reads and printing require trusted owner authorization.
 
-Buybacks, exchanges, returns/refunds, void/reversal authority, other stock transitions, synchronization, multiple writers/branches, historical import, operational key/clock/backup/restore/power-loss/number recovery and remaining privacy decisions are **OPEN or unavailable**. Unconfirmed workshop workflow proposals remain unconfirmed. Technical schema/resource/retry choices are engineering decisions, not new shop rules. No gapless-number or unlimited-capacity guarantee follows.
+Beyond the later confirmed Narrow Owner Corrections v1 subset, buybacks, exchanges, returns/refunds, void/reversal authority, other stock transitions, synchronization, multiple writers/branches, historical import, operational key/clock/backup/restore/power-loss/number recovery and remaining privacy decisions are **OPEN or unavailable**. Unconfirmed workshop workflow proposals remain unconfirmed. Technical schema/resource/retry choices are engineering decisions, not new shop rules. No gapless-number or unlimited-capacity guarantee follows.
 
 # 1. General Design Principle
 

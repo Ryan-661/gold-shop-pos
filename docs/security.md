@@ -1,5 +1,9 @@
 # Security, approvals and recovery
 
+## Narrow Owner Corrections v1 boundary — review pending
+
+[Owner-confirmed correction authority](shop-rules.md#narrow-owner-corrections-v1--confirmed) is a narrow exception to general unavailable correction/refund/void operations below. Fixed origin/main-frame-guarded IPC reuses the existing owner credential, with distinct read/write operation checks, fresh authorization even for historical replay and final trusted source/date/recovery validation inside the synchronous SQLite transaction. Protected pending requests, payload-bound resolutions and uncertainty locks survive denial/restart; no plaintext customer payload or credential is stored in browser storage. Refund, audit, resolution and stock-return association commit atomically. [Schema, recovery and physical-attestation limits](owner-corrections-v1.md). No general manager override or live posting is enabled.
+
 ## Daily Books v1 boundary — implementation review pending
 
 Fresh existing-owner passphrase verification protects reads, preparation, saves and retry recovery. Fixed preload/IPC calls validate the local main frame and own-data payloads. One synchronous SQLite transaction revalidates owner/state/date and saves book event/audit/retry evidence atomically. Lost responses preserve the encrypted original request and editing lock. New writes are lab-only and share the restore continuity lock. No cashier delegation, discrepancy-adjustment authority or live posting is enabled. [Scope and limitations](daily-books-v1.md).
