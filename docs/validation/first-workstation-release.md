@@ -2,6 +2,28 @@
 
 Status: **implementation/rehearsal evidence only; release acceptance, live activation and cutover remain unperformed**. This is the single milestone described in the [runbook](../first-workstation-release.md). Opening-data decisions do not prevent synthetic packaging rehearsal. No separate documentation PR, dependency upgrade, production enrollment, historical pawn import or posting enablement is included.
 
+## Draft PR candidate — exact committed source
+
+The candidate submitted for independent review was built from **`efb18726efcb7473d7762c12fa6953c070dded54`**, tree `62421cd1b4e1dc9a6dcd3756a82e589a7f849b66`. This is the implementation commit in the same milestone branch. The later evidence commit adds only documentation/manifests; it does not change candidate application or packaging source. The earlier dirty-tree rehearsal below remains historical and is not substituted for this fresh execution.
+
+A separate detached worktree of that exact commit was checked out with `core.autocrlf=false`; only the existing pinned dependency directory was shared through an ignored local junction. The tracked tree was clean before and after `npm run typecheck`, `npm run workstation:build` and `node scripts/package-workstation.mjs ABSOLUTE_FRESH_OUTPUT`. No rebuilding smoke command ran between that final build and installed rehearsal. The resulting manifest records the exact commit, empty source status and the SHA-256 of an empty source diff. All **284 recorded source files** were independently compared with `git show COMMIT:PATH`: both working-file bytes and recorded SHA-256 match their committed blobs byte-for-byte. The lockfile hash also matches that commit. Root build/configuration files came from the same clean commit. [Source provenance](../release-candidates/first-workstation/source-provenance.json).
+
+The candidate's manifest is checked in **byte-for-byte**, with artifact-only Git attributes preventing Windows newline conversion:
+
+- [Candidate SHA-256 manifest](../release-candidates/first-workstation/candidate-manifest.json)
+- [Independent manifest digest](../release-candidates/first-workstation/candidate-manifest.sha256)
+- [Sanitized validation summary](../release-candidates/first-workstation/validation-summary.json)
+
+```text
+ef70fcefbe8a42696dcf4bf4e68fceed979adef2616f4626af6ea19877b56ccd
+```
+
+The complete 242-file portable candidate was copied into a fresh versioned application directory. `workstation:rehearse`/`workstation:verify` used that installed directory and the same independent manifest digest. Those exact installed files passed: financial-posting-disabled UI; native Settings V4 restore into a fresh synthetic destination; preserved recovery lock, references, balances and linked reversal; Open restored profile relaunch; English/Burmese native Print to PDF (two A5 pages each, all four pages visually inspected); and normal close/cold restart using the original rehearsal root without an explicit restored-profile target. Final installed file verification still matched all 242 entries. No candidate file was edited or rebuilt during these checks.
+
+Fresh clean-commit checks: `npm run typecheck`, `npm run lint`, `npm run workstation:build` passed; `npm test -- --maxWorkers=2 --testTimeout=30000 --reporter=json --outputFile=.../workstation-review-full-tests.json` passed **2,114 tests / 81 files**, zero failures. The earlier checkout correction/recovery smoke below is supporting historical evidence, not a new execution for this candidate. The synthetic V4 archive used here was the independently captured earlier fixture; new installed recovery/print/restart execution was performed against this candidate. Raw local UI, PDF and source-check evidence is retained in `pos-workstation-review-artifact-evidence` beneath the Windows temporary directory, outside Git.
+
+Only the SHA-256 manifest, provenance and summarized outcomes are included with source/documentation in the PR. Credentials, enrolled profiles, protection keys, customer-bearing output, archive contents, TEST databases and executables are excluded. This remains **same-machine/same-account** recovery and **Print to PDF**, not replacement-machine, physical-printer or human acceptance. Opening-data decisions remain pending. Live posting remains disabled; activation and cutover remain unauthorized and unperformed.
+
 ## Implementation
 
 - `workstation:build` builds the application and a separate distribution graph containing the normal main process, sandboxed preload and fixed recovery worker. Enrollment/smoke/fixture entry points are excluded. The runtime Myanmar font package is included for saved-document printing.
@@ -12,7 +34,7 @@ Status: **implementation/rehearsal evidence only; release acceptance, live activ
 
 Portable installation is a complete copy to a fresh versioned application directory, followed by verification of the original manifest digest. There is no signed installer, automatic updater, system registration or accepted distribution procedure. Application removal must leave profiles and protected backups intact. Future updates/downgrades require separately verified schema compatibility.
 
-## Fresh checkout validation — not package acceptance
+## Earlier checkout validation — historical, not package acceptance
 
 Baseline HEAD: `c9aca11ee6a85d542423c3307cd23981eade2b90`, with the recorded local implementation changes. Host Node 24.20.0; native Electron 44.7.0 / Node 24.21.0 / SQLite 3.53.4.
 
@@ -23,7 +45,7 @@ Baseline HEAD: `c9aca11ee6a85d542423c3307cd23981eade2b90`, with the recorded loc
 
 The initial package attempt rejected the already-created empty output directory when the runtime copy used `errorOnExist`; copying each runtime entry into that exclusively reserved directory fixed the packaging tool. A fresh output was used; no existing installation was overwritten. The installed-artifact evidence below belongs only to the subsequent successful candidate.
 
-## Exact installed candidate
+## Earlier dirty-tree installed candidate — historical
 
 Candidate directory: `C:\Users\R\AppData\Local\Temp\pos-workstation-candidate-17544e894a554f1ba9e1932ff028ea86`.
 
@@ -39,7 +61,7 @@ All **242 distributed files** matched before installed launch, after restore/pri
 
 The installed executable ran from its versioned directory, outside the checkout, with synthetic namespace `pos-workstation-rehearsal-BUqDi4` beneath the Windows temporary directory. Its ordinary packaged Pawn UI explicitly reported financial actions unavailable. No Vite server was required; physical network disconnection was not tested.
 
-## Same-machine V4 recovery and printing
+## Earlier same-machine V4 recovery and printing — historical
 
 The synthetic V4 archive came from the checkout correction fixture above. Only its encrypted archive was supplied to the installed app, together with the separately captured fixture fingerprint and privately entered fixture credentials. No source Windows `Local State`, protection key, enrolled profile directory or SQLite file was copied into the candidate or restored destination.
 

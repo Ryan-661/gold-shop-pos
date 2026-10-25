@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "efb18726efcb7473d7762c12fa6953c070dded54",
+  "sourceTree": "62421cd1b4e1dc9a6dcd3756a82e589a7f849b66",
+  "workingTreeCleanAtPackaging": true,
+  "sourceFilesMatchCommitBlobsByteForByte": true,
+  "verifiedSourceFileCount": 284,
+  "lockfileMatchesCommit": true,
+  "candidateManifestSha256": "ef70fcefbe8a42696dcf4bf4e68fceed979adef2616f4626af6ea19877b56ccd",
+  "distributedFileCount": 242,
+  "status": "same-machine synthetic rehearsal candidate; not release, activation or cutover acceptance"
+}

@@ -13,6 +13,8 @@ Packaging, candidate acceptance, protected recovery and supervised handover are 
 
 ## Candidate and evidence
 
+The draft-PR candidate is built from clean implementation commit `efb18726efcb7473d7762c12fa6953c070dded54`. The subsequent evidence-only commit does not change build/application source. Its [checked-in manifest, exact source verification and fresh installed rehearsal](validation/first-workstation-release.md#draft-pr-candidate--exact-committed-source) identify the 242-file candidate; the original dirty-tree candidate remains historical. No release or activation acceptance follows from candidate identity.
+
 Preparation baseline: `c9aca11ee6a85d542423c3307cd23981eade2b90`, package version `0.1.0`, pinned Electron `44.7.0`. These identify the starting source, not a frozen or signed release. The first packaging implementation produces an unsigned portable Windows x64 candidate with its own runtime and an independent SHA-256 manifest. This is not a Windows installer or an accepted release. Operational posting remains disabled; installation/update acceptance and any future operational posting boundary still need review.
 
 The reported automated sale- and pawn-reversal walkthroughs are completed evidence. The later read-only recheck did not execute those flows again. The fresh descriptive-correction walkthrough appended `Test Customer` → `TEST Customer` on `SALE-000001`, retained both names after restart and preserved all 21 financial/custody/numbering tables. See [walkthrough provenance and limits](validation/owner-corrections-v1.md#operated-sales-lab-walkthroughs--2026-10-24). Committed-request replay remains earlier evidence. These checks do not constitute technical sign-off, native-speaker/IME, physical-printer or real-shop acceptance.
