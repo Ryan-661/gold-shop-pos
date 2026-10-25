@@ -22,6 +22,7 @@ import { restoreViaWorker } from "./workerRunner.js";
 import type { RecoveryResult } from "../../src/services/protectedRecovery.js";
 import { activateRestoredProfile } from "./activation.js";
 import { captureOwnerFingerprint } from "./ownerFingerprint.js";
+import { restoredLaunchArguments } from "../workstation.js";
 
 export async function recoveryResult<T>(
   work: () => Promise<T>,
@@ -110,12 +111,12 @@ export function attachRecoveryIpc(
   // Trusted main-process injection for the isolated native drill's entry; never renderer supplied.
   relaunch: (target: string) => void = (target) =>
     app.relaunch({
-      args: [
+      args: restoredLaunchArguments(
+        app.isPackaged,
         app.getAppPath(),
-        "--recovery-profile",
         target,
-        ...(salesLab ? ["--sales-lab"] : []),
-      ],
+        salesLab,
+      ),
     }),
 ) {
   let busy = false,

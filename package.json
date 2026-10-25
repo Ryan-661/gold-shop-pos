@@ -7,6 +7,10 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "desktop:dev": "npm run build:electron && node scripts/desktop-dev.mjs",
+    "workstation:build": "npm run build && tsc -p tsconfig.electron.json && node scripts/build-workstation.mjs",
+    "workstation:package": "node scripts/package-workstation.mjs",
+    "workstation:verify": "node scripts/verify-workstation.mjs",
+    "workstation:rehearse": "node scripts/rehearse-workstation.mjs",
     "desktop:build": "npm run build && npm run build:electron",
     "desktop:start": "node scripts/desktop-run.mjs",
     "desktop:smoke": "npm run desktop:build && node scripts/desktop-run.mjs --smoke",

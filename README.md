@@ -1,5 +1,9 @@
 # Gold Shop POS
 
+[First Workstation Release & Supervised Cutover preparation](docs/first-workstation-release.md) now records candidate evidence, remaining distribution/activation work and the supervised handover procedure. This is preparation only; live posting remains disabled.
+
+The unsigned portable Windows rehearsal candidate can be built with `npm run workstation:build`, copied into a fresh absolute output directory with `npm run workstation:package -- OUTPUT`, and verified/rehearsed with `workstation:verify` / `workstation:rehearse` using that directory and the independently retained manifest digest. These last commands do not rebuild. [Installed-artifact and same-machine V4/print/restart evidence and remaining acceptance](docs/validation/first-workstation-release.md). No release, live activation or cutover is performed.
+
 ## Narrow Owner Corrections v1 — isolated lab, review pending
 
 Open **Owner corrections** (`/corrections`) in the synthetic sales lab. Fresh owner authorization and a reason are required for append-only descriptive annotations, full all-cash sale refunds with verified item return, or the latest eligible all-cash pawn-payment reversal. Original records/numbers remain immutable; protected retries and restore preserve exact effects. Daily Books shows refunds separately. [Capability, schema and limits](docs/owner-corrections-v1.md), [validation](docs/validation/owner-corrections-v1.md). `npm run corrections:smoke` uses fresh synthetic profiles only. Live posting remains disabled; general refunds, electronic/partial reversals and overrides are unavailable.
