@@ -6,6 +6,8 @@ import { requireAbsent } from "../storage/recoveryArtifact.js";
 import { RecoveryError, recoveryPassphrase } from "./archive.js";
 import { capturePassphrase } from "../rates/credentials.js";
 import { captureOwnerFingerprint } from "./ownerFingerprint.js";
+import { app } from "electron";
+import { recoveryWorkerArguments } from "../workstation.js";
 import type { RecoverySummary } from "../../src/services/protectedRecovery.js";
 
 /** Separate Electron userData context: its Local State/DPAPI key must travel with the restored profile. */
@@ -35,11 +37,11 @@ export async function restoreViaWorker(
         sent = false;
       const child = spawn(
         process.execPath,
-        [
+        recoveryWorkerArguments(
+          app.isPackaged,
           fileURLToPath(new URL("./recovery-worker.js", import.meta.url)),
-          "--recovery-stage",
           stage,
-        ],
+        ),
         {
           stdio: ["ignore", "ignore", "ignore", "ipc"],
           windowsHide: true,

@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "efb18726efcb7473d7762c12fa6953c070dded54",
+  "candidateManifestSha256": "ef70fcefbe8a42696dcf4bf4e68fceed979adef2616f4626af6ea19877b56ccd",
+  "passedTests": 2114,
+  "testFiles": 81,
+  "failedTests": 0,
+  "typecheck": "passed",
+  "lint": "passed",
+  "workstationBuild": "passed",
+  "installedFileCount": 242,
+  "installedNativeV4Restore": "passed; same Windows account and physical computer only",
+  "restoredProfileLock": "preserved",
+  "savedProfileRelaunchAndColdRestart": "passed",
+  "printing": "English and Burmese Print to PDF; two A5 pages each; visually inspected",
+  "replacementMachineRecovery": "pending",
+  "physicalPrinterAndHumanAcceptance": "pending",
+  "openingDataDecisions": "pending",
+  "livePosting": "disabled",
+  "activationAndCutover": "not authorized or performed"
+}

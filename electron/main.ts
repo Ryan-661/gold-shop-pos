@@ -14,7 +14,14 @@ import { windowsSaleProtection } from "./sales/protection.js";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { selectedRecoveryProfile } from "./recovery/activation.js";
+import { tmpdir } from "node:os";
+import {
+  restoredLaunchArguments,
+  workstationRehearsalRoot,
+} from "./workstation.js";
 
+const rehearsalRoot = workstationRehearsalRoot(process.argv, tmpdir());
+if (rehearsalRoot) app.setPath("appData", rehearsalRoot);
 const development = process.argv.includes("--dev");
 const salesLab = !app.isPackaged && process.argv.includes("--sales-lab");
 const recoveryIndex = process.argv.indexOf("--recovery-profile");
@@ -66,6 +73,16 @@ async function start() {
         salesLab,
         undefined,
         baseProfile,
+        (target) =>
+          app.relaunch({
+            args: restoredLaunchArguments(
+              app.isPackaged,
+              app.getAppPath(),
+              target,
+              salesLab,
+              rehearsalRoot,
+            ),
+          }),
       );
       detach = () => {
         detachCorrections();
