@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
 import { PhysicalMeasurementInput } from "./PhysicalMeasurementInput";
 import { InventoryMeasurementView } from "./InventoryShared";
+import { PawnSummary } from "./PawnSummary";
 import {
   pawnForm,
   pawnCommandFromForm,
@@ -459,6 +460,7 @@ export function PawnDeskPage() {
               {selected && (
                 <article className="sale-voucher" data-pawn-detail>
                   <h2>{selected.state.contract.reference}</h2>
+                  <PawnSummary detail={selected} />
                   <a
                     href={`/corrections?kind=pawn&reference=${encodeURIComponent(selected.state.contract.reference)}`}
                   >
@@ -470,7 +472,11 @@ export function PawnDeskPage() {
                       <h3>{s.title}</h3>
                       <dl className="inventory-facts">
                         {s.rows.map(([k, v], i) => (
-                          <div key={i}>
+                          <div
+                            key={i}
+                            id={s.rowIds?.[i]}
+                            tabIndex={s.rowIds?.[i] ? -1 : undefined}
+                          >
                             <dt>{k}</dt>
                             <dd>{v}</dd>
                           </div>

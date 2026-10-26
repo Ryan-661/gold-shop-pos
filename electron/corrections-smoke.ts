@@ -360,6 +360,98 @@ async function run() {
             ),
             true,
           );
+          stage = "compact-pawn-summary-layout";
+          for (const width of [375, 768, 1280]) {
+            window.setContentSize(width, 900);
+            await delay(200);
+            await evaluate(
+              "document.activeElement?.blur();document.querySelector('.pawn-summary').scrollIntoView({block:'start',behavior:'instant'})",
+            );
+            await wait(`(()=>{
+              const s=document.querySelector('.pawn-summary');
+              const top=s.getBoundingClientRect().top;
+              const viewport=s.closest('ion-content').getBoundingClientRect();
+              return top>=viewport.top-1&&top<viewport.top+3;
+            })()`);
+            // Scroll geometry updates before Chromium composites the new viewport.
+            await evaluate(
+              "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))",
+            );
+            await delay(250);
+            const metrics = (await evaluate(`(()=>{
+              const s=document.querySelector('.pawn-summary');
+              const grid=s.querySelector('.pawn-summary-amounts');
+              const style=getComputedStyle(s);
+              const contentWidth=s.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+              const values=['current','historical','refund'].map(k=>s.querySelector('[data-summary-'+k+']').textContent);
+              const links=Array.from(s.querySelectorAll('a'));
+              const targets=links.map(a=>document.getElementById(a.hash.slice(1)));
+              const textFits=Array.from(s.querySelectorAll('dt,dd,a')).every(e=>e.scrollWidth<=e.clientWidth+1);
+              const amounts=Array.from(grid.children).map(e=>e.getBoundingClientRect());
+              return {values,contentWidth,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+                textFits,targetsExist:targets.every(Boolean),
+                historyBelow:targets.every(e=>Boolean(s.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)),
+                noOverlap:amounts[0].right<=amounts[1].left+1||amounts[0].bottom<=amounts[1].top+1,
+                pageFits:document.documentElement.scrollWidth<=innerWidth+1,
+                summaryFits:s.scrollWidth<=s.clientWidth+1};
+            })()`)) as {
+              values: string[];
+              contentWidth: number;
+              columns: number;
+              textFits: boolean;
+              targetsExist: boolean;
+              historyBelow: boolean;
+              noOverlap: boolean;
+              pageFits: boolean;
+              summaryFits: boolean;
+            };
+            assert.deepEqual(metrics.values, [
+              "1,000,000",
+              "800,000",
+              "220,000",
+            ]);
+            assert.equal(metrics.columns, metrics.contentWidth >= 544 ? 2 : 1);
+            for (const key of [
+              "textFits",
+              "targetsExist",
+              "historyBelow",
+              "noOverlap",
+              "pageFits",
+              "summaryFits",
+            ] as const)
+              assert.equal(metrics[key], true, `${language}/${width}/${key}`);
+            writeFileSync(
+              path.join(root, `pawn-summary-${language}-${width}.json`),
+              JSON.stringify(metrics),
+            );
+            writeFileSync(
+              path.join(root, `pawn-summary-${language}-${width}.png`),
+              (await wc.capturePage()).toPNG(),
+            );
+            // Exercise keyboard navigation into history without posting anything.
+            await evaluate("document.querySelector('.pawn-summary a').focus()");
+            wc.sendInputEvent({ type: "keyDown", keyCode: "Tab" });
+            wc.sendInputEvent({ type: "keyUp", keyCode: "Tab" });
+            await wait(
+              "document.activeElement===document.querySelectorAll('.pawn-summary a')[1]",
+            );
+            wc.sendInputEvent({
+              type: "keyDown",
+              keyCode: "Tab",
+              modifiers: ["shift"],
+            });
+            wc.sendInputEvent({
+              type: "keyUp",
+              keyCode: "Tab",
+              modifiers: ["shift"],
+            });
+            await wait(
+              "document.activeElement===document.querySelector('.pawn-summary a')",
+            );
+            wc.sendInputEvent({ type: "keyDown", keyCode: "Enter" });
+            wc.sendInputEvent({ type: "keyUp", keyCode: "Enter" });
+            await wait("document.activeElement.id.startsWith('pawn-event-')");
+          }
           await change("pawn-passphrase", fixtureOwner);
           await click("pawn-print");
           await wait("!document.getElementById('pawn-passphrase').disabled");
