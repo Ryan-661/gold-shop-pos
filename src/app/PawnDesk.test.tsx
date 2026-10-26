@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
@@ -15,9 +16,19 @@ import {
   pawnFixtureCommand,
   pawnFixtureState,
 } from "../core/pawn/desk.test-support";
-import { initialPawnState, planPawnAction } from "../core/pawn/desk";
+import {
+  assessPawn,
+  initialPawnState,
+  planPawnAction,
+} from "../core/pawn/desk";
 import { exactRational } from "../core/common";
-import type { PawnDeskApi, PawnPrepared } from "../services/pawnDesk";
+import type {
+  PawnDeskApi,
+  PawnPrepared,
+  PawnDetail,
+} from "../services/pawnDesk";
+import { PawnSummary } from "./PawnSummary";
+import { pawnTicketSections } from "../core/pawn/ticket";
 const pass = "synthetic-ui-pawn-passphrase";
 const prepare = vi.fn<PawnDeskApi["prepare"]>();
 const commit = vi.fn<PawnDeskApi["commit"]>();
@@ -297,3 +308,215 @@ it("recovers encrypted-main-process pending evidence after restart without commi
     window.localStorage.getItem("gold-shop-pos:pawn-request-pointer-v1") ?? "",
   ).not.toContain(command.draft!.customer.name);
 });
+
+function summaryFixture(): PawnDetail {
+  const state = pawnFixtureState();
+  const payment = {
+    ...pawnFixtureCommand("payment", 0, "1", "220000"),
+    principalIntent: "200000",
+  };
+  const paid = planPawnAction(state, payment, "2026-01-01T05:00:00Z");
+  return {
+    state: { ...state, revision: "3" },
+    assessment: assessPawn(state, "2026-01-01"),
+    events: [
+      {
+        id: "test-payment-1",
+        contractId: payment.contractId,
+        revision: "2",
+        actorId: "test-owner",
+        branchId: "test-branch",
+        deviceId: "test-device",
+        atUtc: "2026-01-01T05:00:00Z",
+        command: payment,
+        financial: paid.financial,
+        dueDateAfter: paid.state.dueDate,
+        principalAfter: paid.state.principal,
+      },
+    ],
+    paymentReversals: [
+      {
+        id: "test-reversal-1",
+        paymentEventId: "test-payment-1",
+        revision: "3",
+        atUtc: "2026-01-01T05:01:00Z",
+        reason: "TEST pawn payment reversal",
+        refund: "220000",
+        principalRefunded: "200000",
+        interestRefunded: "20000",
+        principalAfter: "1000000",
+        dueDateAfter: state.dueDate,
+      },
+    ],
+  };
+}
+
+it.each(["en", "my"] as const)(
+  "places current principal first and links the reversed payment to original full history (%s)",
+  async (language) => {
+    const detail = summaryFixture();
+    const original = JSON.stringify(detail);
+    list.mockResolvedValue({
+      ok: true,
+      value: { items: [detail], pending: [], recent: null, date: "2026-01-01" },
+    });
+    mount();
+    await load();
+    await act(() => i18n.changeLanguage(language));
+    fireEvent.click(document.querySelector(".pawn-ledger-row")!);
+    const summary = screen.getByRole("region", {
+      name: i18n.t("pawnDesk.summaryTitle"),
+    });
+    expect(summary.querySelector("dt")?.textContent).toBe(
+      i18n.t("pawnDesk.currentPrincipal"),
+    );
+    expect(summary.querySelector("dd")?.textContent).toBe("1,000,000");
+    expect(
+      summary.querySelector("[data-summary-historical]")?.textContent,
+    ).toBe("800,000");
+    expect(summary.querySelector("[data-summary-refund]")?.textContent).toBe(
+      "220,000",
+    );
+    expect(summary.textContent).toContain(
+      i18n.t("pawnDesk.latestReversedPayment"),
+    );
+    expect(summary.textContent).toContain(
+      i18n.t("pawnDesk.reversedPaymentPrincipal"),
+    );
+    const links = within(summary).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "#pawn-event-test-payment-1",
+      "#pawn-reversal-test-reversal-1",
+    ]);
+    for (const link of links) {
+      const target = document.querySelector(link.getAttribute("href")!)!;
+      expect(
+        summary.compareDocumentPosition(target) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      fireEvent.click(link);
+      expect(document.activeElement).toBe(target);
+    }
+    const history = pawnTicketSections(detail, language).find(
+      (s) => s.id === "history",
+    )!;
+    for (const [index, id] of history.rowIds!.entries()) {
+      expect(
+        document.getElementById(id)?.querySelector("dt")?.textContent,
+      ).toBe(history.rows[index]![0]);
+      expect(
+        document.getElementById(id)?.querySelector("dd")?.textContent,
+      ).toBe(history.rows[index]![1]);
+    }
+    expect(JSON.stringify(detail)).toBe(original);
+    expect(prepare).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+    expect(summary.textContent).not.toContain("pawnDesk.");
+  },
+);
+
+it.each(["en", "my"] as const)(
+  "omits reversal fields without a reversal, including absent history (%s)",
+  async (language) => {
+    await i18n.changeLanguage(language);
+    const fixture = summaryFixture();
+    const detail: PawnDetail = {
+      state: fixture.state,
+      assessment: fixture.assessment,
+      events: fixture.events,
+    };
+    const view = render(<PawnSummary detail={{ ...detail, events: [] }} />);
+    expect(
+      view.container.querySelector("[data-summary-current]")?.textContent,
+    ).toBe("1,000,000");
+    expect(
+      view.container.querySelector("[data-summary-historical]"),
+    ).toBeNull();
+    expect(view.container.querySelector("[data-summary-refund]")).toBeNull();
+    view.rerender(<PawnSummary detail={{ ...detail, paymentReversals: [] }} />);
+    expect(view.container.querySelectorAll("dd")).toHaveLength(1);
+    expect(screen.queryByRole("link")).toBeNull();
+  },
+);
+
+it.each(["en", "my"] as const)(
+  "shows missing linked payment evidence as unknown rather than a zero or another payment (%s)",
+  async (language) => {
+    await i18n.changeLanguage(language);
+    const detail = summaryFixture();
+    const other = {
+      ...detail.events[0]!,
+      id: "different-payment",
+      principalAfter: "0",
+    };
+    const view = render(
+      <PawnSummary detail={{ ...detail, events: [other] }} />,
+    );
+    expect(
+      view.container.querySelector("[data-summary-historical]")?.textContent,
+    ).toBe(i18n.t("pawnDesk.unknown"));
+    expect(
+      view.container.querySelector("[data-summary-refund]")?.textContent,
+    ).toBe("220,000");
+    expect(view.container.textContent).toContain("test-payment-1");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link").getAttribute("href")).toBe(
+      "#pawn-reversal-test-reversal-1",
+    );
+  },
+);
+
+it.each(["en", "my"] as const)(
+  "uses the latest reversal by revision and its exact payment, independent of later events or array order (%s)",
+  async (language) => {
+    await i18n.changeLanguage(language);
+    const detail = summaryFixture();
+    const first = detail.events[0]!;
+    const latest = {
+      ...first,
+      id: "latest-reversed-payment",
+      revision: "8",
+      principalAfter: "600000",
+    };
+    const view = render(
+      <PawnSummary
+        detail={{
+          ...detail,
+          state: { ...detail.state, principal: "700000" },
+          events: [
+            first,
+            latest,
+            {
+              ...first,
+              id: "later-payment",
+              revision: "11",
+              principalAfter: "700000",
+            },
+          ],
+          paymentReversals: [
+            {
+              ...detail.paymentReversals![0]!,
+              id: "latest-reversal",
+              paymentEventId: latest.id,
+              revision: "9",
+              refund: "420000",
+            },
+            ...detail.paymentReversals!,
+          ],
+        }}
+      />,
+    );
+    expect(
+      view.container.querySelector("[data-summary-current]")?.textContent,
+    ).toBe("700,000");
+    expect(
+      view.container.querySelector("[data-summary-historical]")?.textContent,
+    ).toBe("600,000");
+    expect(
+      view.container.querySelector("[data-summary-refund]")?.textContent,
+    ).toBe("420,000");
+    expect(screen.getAllByRole("link")[0]?.getAttribute("href")).toBe(
+      "#pawn-event-latest-reversed-payment",
+    );
+  },
+);

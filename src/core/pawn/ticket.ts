@@ -23,6 +23,7 @@ export interface PawnTicketSection {
   readonly id: string;
   readonly title: string;
   readonly rows: readonly (readonly [string, string])[];
+  readonly rowIds?: readonly string[];
 }
 export function pawnPaymentRows(
   payment: PawnPayment | null,
@@ -124,6 +125,7 @@ export function pawnTicketSections(
     ...detail.events.map((e) => {
       const r = reversed.get(e.id);
       return {
+        id: `pawn-event-${e.id}`,
         revision: e.revision,
         row: [
           `${t.eventLabels[e.command.operation]}${r ? ` — ${t.paymentReversed}` : ""} — ${formatSaleVoucherTime(e.atUtc, language)}`,
@@ -132,6 +134,7 @@ export function pawnTicketSections(
       };
     }),
     ...reversals.map((r) => ({
+      id: `pawn-reversal-${r.id}`,
       revision: r.revision,
       row: [
         `${t.paymentReversed} — ${formatSaleVoucherTime(r.atUtc, language)}`,
@@ -215,6 +218,7 @@ export function pawnTicketSections(
       id: "history",
       title: t.history,
       rows: history.map((e) => e.row),
+      rowIds: history.map((e) => e.id),
     },
   ];
 }
