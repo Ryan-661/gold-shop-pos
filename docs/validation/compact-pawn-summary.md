@@ -1,6 +1,6 @@
 # Compact pawn summary — focused validation
 
-Date: 2026-10-26 (client date). Status: implementation under technical review; no human or deployment acceptance implied.
+Date: 2026-10-26 (client date). Status: **technical review accepted at `5ab17e8`; PR #44 remains draft and unmerged, awaiting explicit merge authorization**. No human or deployment acceptance implied.
 
 Original implementation source: `902d766156bf15a0be3f9042e27ac0957a26b4fd`, based on `de2ff381a930084f2ec5874c6db9468d7733e38c`. The original checks below ran on those application and harness files before committing; `75a2c35` then added only this report and TASKS. The later PR #44 review correction is recorded separately below; original Windows layout evidence is not a fresh run of that correction.
 
@@ -53,6 +53,12 @@ Fresh follow-up validation:
 - Scoped Prettier and `git diff --check`: **PASS**.
 
 Independent review reported the original 24 tests, typecheck, lint and scoped formatting passed at `75a2c35`, with two additional bilingual regressions failing. That is supplied independent evidence, not a fresh agent rerun of the original head. Windows layout/restore results above remain historical author-reported evidence; no fresh Windows layout, full-suite, personal keyboard/IME or installed-candidate acceptance is claimed for this lookup correction. PR #44 remains draft; live posting stays disabled.
+
+## Independent technical acceptance
+
+The owner requested recording acceptance of PR #44 after reporting independent passes for **28 focused tests, including both original review regressions**, typecheck, lint and scoped formatting. Reversed settlements now show known historical principal **0** and link to the original event; genuinely missing history still displays as unknown. GitHub was checked at this closeout: reviewed head `5ab17e857222fb3de2ba7812c0ad25b2a281a319`, draft, open and unmerged.
+
+These are supplied independent-review results, distinct from the author-run 26-test result above. No application tests, build, Windows layout or installed-candidate checks were rerun to record acceptance. This closeout changes TASKS and this report only. Windows layout/restore evidence remains historical and author-reported; no new packaged candidate was tested. Personal wording/keyboard/IME, replacement-machine recovery, physical printing and opening-data gates remain pending. Technical acceptance does not authorize merge, live activation or cutover; PR #44 stays draft and unmerged until an explicit source-merge instruction.
 
 ## Candidate and deployment limits
 
