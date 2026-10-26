@@ -1,5 +1,12 @@
 # Tasks and decisions
 
+## Compact pawn summary — implementation review pending
+
+- [x] Add a bilingual responsive summary before saved pawn history: current principal first, latest reversed payment's own historical principal/refund with links into retained original history, omitted irrelevant reversal fields and explicit unknown history instead of zero. Presentation only; no balance/formula/authorization or posting change. [Focused validation and artifact limits](docs/validation/compact-pawn-summary.md).
+- [ ] Technical review of the focused draft PR. Human wording/keyboard/IME, replacement-machine recovery and physical printing remain pending. No new packaged release candidate or installed-artifact acceptance is claimed; any later candidate needs fresh hashes/provenance and affected acceptance. Live posting stays disabled and activation/cutover remain unauthorized.
+
+Opening stock collection remains incomplete and on hold until shop information is available: stock sheets empty, counter/register custodian/checker UNKNOWN/PENDING, no invented stock or zero balances. No repeated collection requests or automated keyboard repetitions are needed. The operational posting boundary remains unimplemented; other deployment preparation does not pass it.
+
 ## First Workstation Release & Supervised Cutover — preparation
 
 - [x] Make the complete milestone reviewable in one draft PR: commit implementation source `efb18726efcb7473d7762c12fa6953c070dded54`, build/package from its clean detached worktree, verify all 284 recorded source-file hashes against that commit, and freshly rehearse the exact 242-file installed candidate. Check in its byte-preserved SHA-256 manifest and sanitized provenance/results in an evidence-only follow-up commit. Fresh clean-commit 2,114-test suite, typecheck/lint/build and installed same-machine V4/lock/print/cold-restart checks passed. [Exact source and candidate](docs/validation/first-workstation-release.md#draft-pr-candidate--exact-committed-source). No credentials, profiles, customer-bearing outputs or TEST databases are included. Replacement-machine recovery, physical/human acceptance and opening-data decisions remain pending; live activation and cutover remain unauthorized.
