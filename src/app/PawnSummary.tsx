@@ -20,7 +20,8 @@ export function PawnSummary({ detail }: { readonly detail: PawnDetail }) {
     ? detail.events.find(
         (event) =>
           event.id === reversal.paymentEventId &&
-          event.command.operation === "payment",
+          (event.command.operation === "payment" ||
+            event.command.operation === "redeem"),
       )
     : undefined;
   function historyLink(id: string, label: string) {

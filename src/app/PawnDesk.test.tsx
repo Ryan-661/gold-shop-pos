@@ -520,3 +520,74 @@ it.each(["en", "my"] as const)(
     );
   },
 );
+
+it.each(["en", "my"] as const)(
+  "retains known zero principal and the original history link for a reversed full settlement (%s)",
+  async (language) => {
+    const original = summaryFixture();
+    const command = pawnFixtureCommand("redeem", 0, "1", "1020000");
+    const settlement = planPawnAction(
+      pawnFixtureState(),
+      command,
+      "2026-01-01T05:00:00Z",
+    );
+    expect(settlement.state.principal).toBe("0");
+    const detail: PawnDetail = {
+      ...original,
+      events: [
+        {
+          ...original.events[0]!,
+          command,
+          financial: settlement.financial,
+          principalAfter: settlement.state.principal,
+        },
+      ],
+      paymentReversals: [
+        {
+          ...original.paymentReversals![0]!,
+          refund: "1020000",
+          principalRefunded: "1000000",
+          interestRefunded: "20000",
+        },
+      ],
+    };
+    const before = JSON.stringify(detail);
+    list.mockResolvedValue({
+      ok: true,
+      value: { items: [detail], pending: [], recent: null, date: "2026-01-01" },
+    });
+    mount();
+    await load();
+    await act(() => i18n.changeLanguage(language));
+    fireEvent.click(document.querySelector(".pawn-ledger-row")!);
+    const summary = screen.getByRole("region", {
+      name: i18n.t("pawnDesk.summaryTitle"),
+    });
+    expect(summary.querySelector("[data-summary-current]")?.textContent).toBe(
+      "1,000,000",
+    );
+    expect(summary.querySelector("[data-summary-refund]")?.textContent).toBe(
+      "1,020,000",
+    );
+    expect(
+      summary.querySelector("[data-summary-historical]")?.textContent,
+    ).toBe("0");
+    expect(summary.textContent).not.toContain(i18n.t("pawnDesk.unknown"));
+    const link = within(summary)
+      .getAllByRole("link")
+      .find((a) => a.getAttribute("href") === "#pawn-event-test-payment-1");
+    expect(link).toBeDefined();
+    const target = document.getElementById("pawn-event-test-payment-1");
+    expect(target?.textContent).toContain(
+      i18n.t("pawnDesk.eventLabels.redeem"),
+    );
+    expect(target?.textContent).toContain(
+      `${i18n.t("pawnDesk.historicalPrincipal")}: 0`,
+    );
+    fireEvent.click(link!);
+    expect(document.activeElement).toBe(target);
+    expect(JSON.stringify(detail)).toBe(before);
+    expect(prepare).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+  },
+);
