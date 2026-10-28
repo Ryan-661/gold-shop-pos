@@ -132,5 +132,6 @@
     "physical printer",
     "actual opening stock/cash/responsibilities",
     "owner live activation/cutover"
-  ]
+  ],
+  "artifactScope": "Historical 8f085a4 candidate only; excludes the later PR #45 captured-activation-review correction. Full-suite/native/installed results here are not reruns for that correction."
 }

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../locales/i18n";
@@ -13,6 +14,7 @@ import type {
   OperationalPostingApi,
   PostingCommand,
   PostingRecovery,
+  PostingReview,
   PostingStatus,
 } from "../services/operationalPosting";
 
@@ -116,6 +118,174 @@ const click = (key: string) =>
   fireEvent.click(screen.getByRole("button", { name: label(key) }));
 
 describe.each(["en", "my"])("operational posting controls %s", (language) => {
+  it.each(["restart", "lost preparation response"])(
+    "shows the complete retained activation review before confirmation after %s",
+    async (scenario) => {
+      await i18n.changeLanguage(language);
+      const state: PostingStatus = {
+        ...base,
+        purpose: "operational",
+        revision: "4",
+        expectedDigest: "a".repeat(64),
+        sourceCommit: "1".repeat(40),
+        blocked: "disabled",
+      };
+      const review: PostingReview = {
+        instanceId: state.instanceId,
+        revision: state.revision,
+        expectedDigest: "b".repeat(64),
+        sourceCommit: "2".repeat(40),
+        readiness: {
+          technical: "SYNTHETIC pending technical record",
+          recovery: "SYNTHETIC pending replacement-machine record",
+          human: "SIMULATED pending personal/printer record",
+          opening: "SIMULATED pending opening record",
+          singleWriter: "SIMULATED pending handover record",
+        },
+        contextDigest: "c".repeat(64),
+        digest: "d".repeat(64),
+      };
+      const { api, command, recovered } = fixture(state);
+      let captured: PostingCommand = {
+        ...command,
+        action: "activate",
+        reason: "TEST recovered activation",
+        review,
+      };
+      vi.spyOn(api, "review").mockResolvedValue({ ok: true, value: review });
+      vi.spyOn(api, "recover").mockImplementation(async (id) => {
+        expect(id).toBe(captured.requestId);
+        return {
+          ok: true,
+          value: {
+            ...recovered,
+            command: captured,
+            current: { ...state, pendingIds: [captured.requestId] },
+          },
+        };
+      });
+      if (scenario === "lost preparation response") {
+        vi.spyOn(api, "prepare").mockImplementation(async (value) => {
+          captured = value; // Main retained this exact command; its reply was lost.
+          throw new Error("lost synthetic response");
+        });
+        const first = render(<PostingControls />);
+        await screen.findByLabelText(label("expectedDigest"));
+        input("posting-digest", review.expectedDigest);
+        for (const [key, value] of Object.entries(review.readiness))
+          input(`posting-${key}`, value);
+        password();
+        click("review");
+        await screen.findByText(label("message.reviewed"));
+        input("posting-reason", captured.reason);
+        password();
+        fireEvent.click(document.getElementById("posting-confirm")!);
+        click("prepare");
+        await screen.findByText(label("message.posting_storage"));
+        expect(localStorage.getItem(postingPendingKey)).toBe(
+          captured.requestId,
+        );
+        first.unmount();
+      } else localStorage.setItem(postingPendingKey, captured.requestId);
+
+      render(<PostingControls />);
+      await screen.findByRole("button", { name: label("recover") });
+      expect(
+        screen.queryByRole("button", { name: label("commit") }),
+      ).toBeNull();
+      password();
+      click("recover");
+      await screen.findByRole("button", { name: label("commit") });
+      const pending = screen.getByRole("region", {
+        name:
+          language === "en"
+            ? "Captured review for pending activation"
+            : "ဖွင့်ခွင့်စောင့်ဆိုင်းနေသော တောင်းဆိုချက်၏ သိမ်းထားသည့် စစ်ဆေးချက်",
+      });
+      const previous = screen.getByRole("region", {
+        name: label("previousCandidate"),
+      });
+      for (const value of [state.expectedDigest!, state.sourceCommit!]) {
+        expect(within(previous).getByText(value)).toBeTruthy();
+        expect(within(pending).queryByText(value)).toBeNull();
+      }
+      for (const value of [
+        review.instanceId,
+        review.revision,
+        review.expectedDigest,
+        review.sourceCommit,
+        ...Object.values(review.readiness),
+        review.contextDigest,
+        review.digest,
+      ])
+        expect(within(pending).getByText(value)).toBeTruthy();
+      for (const key of Object.keys(review.readiness))
+        expect(
+          within(pending).getByText(label(`readiness.${key}`)),
+        ).toBeTruthy();
+      expect(within(pending).queryByRole("textbox")).toBeNull();
+      expect(pending.querySelector("input, select, textarea")).toBeNull();
+      expect(document.activeElement).toBe(within(pending).getByRole("heading"));
+      const confirm = document.getElementById("posting-final-confirm")!;
+      expect(
+        pending.compareDocumentPosition(confirm) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      const commit = screen.getByRole("button", {
+        name: label("commit"),
+      }) as HTMLButtonElement;
+      expect(commit.disabled).toBe(true);
+      expect(
+        (document.getElementById("posting-passphrase") as HTMLInputElement)
+          .value,
+      ).toBe("");
+      password();
+      fireEvent.click(confirm);
+      expect(commit.disabled).toBe(false);
+      click("commit");
+      await waitFor(() =>
+        expect(api.commit).toHaveBeenCalledWith(
+          captured.requestId,
+          "synthetic-ui-owner-passphrase",
+        ),
+      );
+      expect(api.prepare).toHaveBeenCalledTimes(scenario === "restart" ? 0 : 1);
+      expect(api.review).toHaveBeenCalledTimes(scenario === "restart" ? 0 : 1);
+    },
+  );
+  it("keeps final activation confirmation blocked when recovered review is missing", async () => {
+    await i18n.changeLanguage(language);
+    const { api, command, recovered } = fixture({
+      ...base,
+      purpose: "operational",
+      blocked: "disabled",
+    });
+    localStorage.setItem(postingPendingKey, command.requestId);
+    vi.spyOn(api, "recover").mockResolvedValue({
+      ok: true,
+      value: {
+        ...recovered,
+        command: { ...command, action: "activate", review: null },
+      },
+    });
+    render(<PostingControls />);
+    await screen.findByRole("button", { name: label("recover") });
+    password();
+    click("recover");
+    await screen.findByRole("button", { name: label("commit") });
+    password();
+    fireEvent.click(document.getElementById("posting-final-confirm")!);
+    const commit = screen.getByRole("button", {
+      name: label("commit"),
+    }) as HTMLButtonElement;
+    expect(commit.disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toBe(
+      label("reviewUnavailable"),
+    );
+    fireEvent.click(commit);
+    expect(api.commit).not.toHaveBeenCalled();
+    expect(localStorage.getItem(postingPendingKey)).toBe(command.requestId);
+  });
   it("shows the actual target and requires explicit fresh authorization for each step", async () => {
     await i18n.changeLanguage(language);
     const { api } = fixture();

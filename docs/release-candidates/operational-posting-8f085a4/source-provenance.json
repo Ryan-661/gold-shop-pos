@@ -12,6 +12,6 @@
   "electronVersion": "44.7.0",
   "softwareZipName": "GoldShopPOS-POSTING-SYNTHETIC-8f085a4-40219260.zip",
   "softwareZipSha256": "37e4fff65263373400d09bc42081350f1cd37b27e621c6b535a8064de87f7119",
-  "subsequentCommitScope": "Evidence/docs only; build inputs remain identical to sourceCommit.",
+  "subsequentCommitScope": "c018fb8 recorded evidence/docs only. The later PR #45 captured-activation-review UI correction is not in this historical candidate and requires new candidate hashes and affected acceptance.",
   "scope": "Synthetic rehearsal only; no real activation/cutover authorization."
 }

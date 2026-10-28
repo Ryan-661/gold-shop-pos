@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   PostingCommand,
@@ -23,6 +23,43 @@ const emptyReadiness: PostingReadiness = {
   opening: "",
   singleWriter: "",
 };
+function CapturedActivationReview({ review }: { review: PostingReview }) {
+  const { t } = useTranslation();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, [review]);
+  const fields: readonly (readonly [string, string])[] = [
+    ["profile", review.instanceId],
+    ["revision", review.revision],
+    ["pendingDigest", review.expectedDigest],
+    ["pendingSource", review.sourceCommit],
+    ...readinessKeys.map(
+      (key) => [`readiness.${key}`, review.readiness[key]] as const,
+    ),
+    ["contextDigest", review.contextDigest],
+    ["reviewDigest", review.digest],
+  ];
+  return (
+    <section
+      className="sale-voucher"
+      aria-labelledby="posting-pending-review-title"
+    >
+      <h3 id="posting-pending-review-title" ref={heading} tabIndex={-1}>
+        {t("posting.pendingReview")}
+      </h3>
+      <p>{t("posting.pendingReviewHint")}</p>
+      <dl>
+        {fields.map(([key, value]) => (
+          <Fragment key={key}>
+            <dt>{t(`posting.${key}`)}</dt>
+            <dd>{value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </section>
+  );
+}
 export function PostingControls() {
   const { t } = useTranslation(),
     api = window.operationalPosting;
@@ -127,6 +164,8 @@ export function PostingControls() {
     !!reason.trim() &&
     confirmed &&
     (action !== "activate" || !!review);
+  const capturedReviewMissing =
+    recovery?.command?.action === "activate" && !recovery.command.review;
   return (
     <section
       className="sale-voucher posting-controls"
@@ -162,18 +201,6 @@ export function PostingControls() {
               <dd>{t(`posting.block.${status.blocked}`)}</dd>
             </>
           )}
-          {status.expectedDigest && (
-            <>
-              <dt>{t("posting.acceptedDigest")}</dt>
-              <dd className="posting-digest">{status.expectedDigest}</dd>
-            </>
-          )}
-          {status.sourceCommit && (
-            <>
-              <dt>{t("posting.source")}</dt>
-              <dd className="posting-digest">{status.sourceCommit}</dd>
-            </>
-          )}
           {status.workstationId && (
             <>
               <dt>{t("posting.workstation")}</dt>
@@ -181,6 +208,25 @@ export function PostingControls() {
             </>
           )}
         </dl>
+      )}
+      {status && (status.expectedDigest || status.sourceCommit) && (
+        <section aria-labelledby="posting-accepted-title">
+          <h3 id="posting-accepted-title">{t("posting.previousCandidate")}</h3>
+          <dl>
+            {status.expectedDigest && (
+              <>
+                <dt>{t("posting.acceptedDigest")}</dt>
+                <dd className="posting-digest">{status.expectedDigest}</dd>
+              </>
+            )}
+            {status.sourceCommit && (
+              <>
+                <dt>{t("posting.source")}</dt>
+                <dd className="posting-digest">{status.sourceCommit}</dd>
+              </>
+            )}
+          </dl>
+        </section>
       )}
       <label>
         {t("posting.passphrase")}
@@ -344,25 +390,37 @@ export function PostingControls() {
           >
             {t("posting.recover")}
           </button>
-          {recovery?.outcome === "prepared" && (
+          {recovery?.outcome === "prepared" && recovery.command && (
             <>
               <p>
-                {t(`posting.${recovery.command!.action}`)}:{" "}
-                {recovery.command!.reason}
+                {t(`posting.${recovery.command.action}`)}:{" "}
+                {recovery.command.reason}
               </p>
+              {recovery.command.action === "activate" &&
+                (recovery.command.review ? (
+                  <CapturedActivationReview review={recovery.command.review} />
+                ) : (
+                  <p role="alert">{t("posting.reviewUnavailable")}</p>
+                ))}
               <label className="inventory-check">
                 <input
                   id="posting-final-confirm"
                   type="checkbox"
                   checked={confirmed}
-                  disabled={busy}
+                  disabled={busy || capturedReviewMissing}
                   onChange={(e) => setConfirmed(e.target.checked)}
                 />
                 {t("posting.confirm")}
               </label>
               <button
                 id="posting-commit"
-                disabled={busy || !secret || !confirmed || storageBlocked}
+                disabled={
+                  busy ||
+                  !secret ||
+                  !confirmed ||
+                  storageBlocked ||
+                  capturedReviewMissing
+                }
                 onClick={() =>
                   void run(async (credential) => {
                     const result = await api.commit(pendingId, credential);
