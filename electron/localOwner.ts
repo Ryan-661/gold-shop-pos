@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { PostingPolicy } from "./posting/policy.js";
 import { instant, later } from "../src/core/gold/shopRateEvidence.js";
 import {
   AuthorizationDeniedError,
@@ -44,7 +45,12 @@ export type LocalOwnerOperation =
   | "read_pawns"
   | "print_pawn"
   | "read_books"
-  | "write_books";
+  | "write_books"
+  | "abandon_books"
+  | "abandon_corrections"
+  | "inspect_posting"
+  | "prepare_posting"
+  | "change_posting";
 // Recovery does not grant a remembered privileged session or posting permission.
 type RecoveryOperation = "backup_profile" | "confirm_recovery_continuity";
 type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
@@ -53,6 +59,14 @@ type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
  * Main-process only; no renderer token, role default or rate permission is reused.
  */
 export class LocalOwnerAuthority {
+  #posting: PostingPolicy | undefined;
+  get posting() {
+    return this.#posting;
+  }
+  bindPosting(policy: PostingPolicy) {
+    if (this.#posting) throw new AuthorizationDeniedError();
+    this.#posting = policy;
+  }
   readonly #connection: SqliteConnection;
   readonly #clock: () => string;
   #observed = "";
@@ -149,6 +163,7 @@ export class LocalOwnerAuthority {
       at: string,
     ) => Synchronous<T>,
     final?: (value: T, at: string, tx: SqliteTransaction) => boolean,
+    preflight?: () => Promise<void>,
   ): Promise<T> {
     if (
       ![
@@ -169,10 +184,16 @@ export class LocalOwnerAuthority {
         "write_books",
         "backup_profile",
         "confirm_recovery_continuity",
+        "abandon_books",
+        "abandon_corrections",
+        "inspect_posting",
+        "prepare_posting",
+        "change_posting",
       ].includes(operation)
     )
       throw new AuthorizationDeniedError();
     const passphrase = capturePassphrase(credential);
+    const postingBinding = this.#posting?.capture(operation);
     if (this.#maintenance) throw new AuthorizationDeniedError();
     if (this.#busy) throw new AuthorizationDeniedError();
     this.#busy = true;
@@ -203,9 +224,15 @@ export class LocalOwnerAuthority {
         issuedAtUtc,
         expiresAtUtc: new Date(Date.parse(issuedAtUtc) + 30000).toISOString(),
       });
+      await this.#posting?.preflight(operation);
+      await preflight?.();
+      if (postingBinding !== undefined)
+        this.#posting?.check(operation, this.#connection, postingBinding);
       return this.#connection.transaction<T>((tx) => {
         const at = this.now(this.identity(tx));
         const actor = this.#authorize(tx, before, session, at);
+        if (postingBinding !== undefined)
+          this.#posting?.check(operation, tx, postingBinding);
         if (
           [
             "publish_shop_rate",
@@ -217,6 +244,8 @@ export class LocalOwnerAuthority {
             "abandon_pawn",
             "write_books",
             "write_corrections",
+            "abandon_books",
+            "abandon_corrections",
           ].includes(operation)
         )
           this.assertWritable(tx);
@@ -252,13 +281,30 @@ export class LocalOwnerAuthority {
             "abandon_pawn",
             "write_books",
             "write_corrections",
+            "abandon_books",
+            "abandon_corrections",
           ].includes(operation)
         )
           this.assertWritable(tx);
-        if (!final || final(value, finished, tx))
+        let updateClock = !final || final(value, finished, tx);
+        if (postingBinding !== undefined)
+          this.#posting?.check(operation, tx, postingBinding);
+        // Artifact I/O must not extend a short owner proof or bypass a date boundary.
+        const completed = this.#posting
+          ? this.now(this.identity(tx))
+          : finished;
+        if (this.#posting) {
+          this.#authorize(tx, before, session, completed);
+          if (final && completed !== finished)
+            updateClock = final(value, completed, tx);
+          this.#authorize(tx, before, session, this.now(this.identity(tx)));
+          if (postingBinding !== undefined)
+            this.#posting.check(operation, tx, postingBinding, false);
+        }
+        if (updateClock)
           tx.run(
             "UPDATE rate_identity SET clock_highwater=? WHERE singleton=1",
-            [finished],
+            [completed],
           );
         return value;
       });

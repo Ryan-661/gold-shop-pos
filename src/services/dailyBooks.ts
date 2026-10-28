@@ -55,6 +55,7 @@ export type BookRecovery =
 export interface BookWorkspace {
   readonly today: string;
   readonly locked: boolean;
+  readonly postingEnabled?: boolean;
   readonly day: BookDay;
   readonly dates: readonly string[];
   readonly pending: BookRecovery | null;

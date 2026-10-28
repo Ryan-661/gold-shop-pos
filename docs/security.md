@@ -1,5 +1,11 @@
 # Security, approvals and recovery
 
+## Operational posting boundary v1 — implementation review pending
+
+The [owner-confirmed policies](shop-rules.md#operational-posting-boundary-v1--confirmed-for-implementation-only) authorize implementation only. An active profile is not a remembered login: existing owner authentication, throttling, clock checks and atomic final owner/state checks remain required for sensitive actions. Profile purpose, protected local binding, artifact verification, unresolved requests and restore continuity are additional gates. No renderer flag, launch switch, stored review digest or passphrase alone enables posting. Deactivation leaves verified inspection/cancellation available under their guards; it cannot undo a committed effect.
+
+The independently retained expected manifest digest is entered in authenticated review, bound to activation/audit and reused from saved trusted evidence on unchanged restart. Content checks occur at explicit startup/review/activation/write checkpoints; they do not claim continuous monitoring or protection against a compromised Windows account. V5 carries transition/request history but excludes local grants. Restore always creates a disabled target, and continuity confirmation never activates it. Nonempty unclassified legacy restores need a separately supported preparation path. See [the capability](operational-posting-boundary-v1.md). Live activation and cutover remain unauthorized.
+
 ## Narrow Owner Corrections v1 boundary — review pending
 
 [Owner-confirmed correction authority](shop-rules.md#narrow-owner-corrections-v1--confirmed) is a narrow exception to general unavailable correction/refund/void operations below. Fixed origin/main-frame-guarded IPC reuses the existing owner credential, with distinct read/write operation checks, fresh authorization even for historical replay and final trusted source/date/recovery validation inside the synchronous SQLite transaction. Protected pending requests, payload-bound resolutions and uncertainty locks survive denial/restart; no plaintext customer payload or credential is stored in browser storage. Refund, audit, resolution and stock-return association commit atomically. [Schema, recovery and physical-attestation limits](owner-corrections-v1.md). No general manager override or live posting is enabled.

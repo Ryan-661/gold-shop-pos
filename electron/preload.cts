@@ -1,4 +1,5 @@
 import type { OwnerCorrectionsApi } from "../src/services/ownerCorrections.js";
+import type { OperationalPostingApi } from "../src/services/operationalPosting.js";
 import { contextBridge, ipcRenderer } from "electron";
 import type { GoldRateApi } from "../src/services/goldRateManagement.js";
 import type { InventoryApi } from "../src/services/inventory.js";
@@ -109,3 +110,21 @@ const corrections: OwnerCorrectionsApi = {
     ipcRenderer.invoke("pos-corrections:abandon", { id, passphrase }),
 };
 contextBridge.exposeInMainWorld("ownerCorrections", Object.freeze(corrections));
+const posting: OperationalPostingApi = {
+  status: () => ipcRenderer.invoke("pos-posting:status", {}),
+  review: (expectedDigest, readiness, passphrase) =>
+    ipcRenderer.invoke("pos-posting:review", {
+      expectedDigest,
+      readiness,
+      passphrase,
+    }),
+  prepare: (command, passphrase) =>
+    ipcRenderer.invoke("pos-posting:prepare", { command, passphrase }),
+  commit: (requestId, passphrase) =>
+    ipcRenderer.invoke("pos-posting:commit", { requestId, passphrase }),
+  recover: (requestId, passphrase) =>
+    ipcRenderer.invoke("pos-posting:recover", { requestId, passphrase }),
+  abandon: (requestId, passphrase) =>
+    ipcRenderer.invoke("pos-posting:abandon", { requestId, passphrase }),
+};
+contextBridge.exposeInMainWorld("operationalPosting", Object.freeze(posting));

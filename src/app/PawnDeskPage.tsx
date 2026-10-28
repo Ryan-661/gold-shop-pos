@@ -586,9 +586,7 @@ export function PawnDeskPage() {
                   <button
                     id="pawn-abandon"
                     type="button"
-                    disabled={
-                      busy || !secret || status.locked || !status.enabled
-                    }
+                    disabled={busy || !secret || status.locked}
                     onClick={abandon}
                   >
                     {t("pawnDesk.abandon")}

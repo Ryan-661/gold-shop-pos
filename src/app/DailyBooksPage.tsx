@@ -344,75 +344,80 @@ export function DailyBooksPage() {
                     </p>
                   </section>
                 )}
-                {!lock && s.date === workspace.today && !workspace.locked && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      prepare();
-                    }}
-                  >
-                    <fieldset disabled={busy} className="inventory-draft">
-                      <legend>{t("books.ownerAction")}</legend>
-                      <div className="preview-field">
-                        <label htmlFor="book-operation">
-                          {t("books.action")}
-                        </label>
-                        <select
-                          id="book-operation"
-                          value={operation}
-                          onChange={(e) => {
-                            setOperation(
-                              e.target.value as BookCommand["operation"],
-                            );
-                            setReviewed(false);
-                          }}
-                        >
-                          {(
-                            ["open", "cash_in", "cash_out", "close"] as const
-                          ).map((k) => (
-                            <option key={k} value={k}>
-                              {t(`books.actions.${k}`)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="preview-field">
-                        <label htmlFor="book-amount">
-                          {t(
-                            operation === "close"
-                              ? "books.actual"
-                              : "books.amount",
-                          )}
-                        </label>
-                        <input
-                          id="book-amount"
-                          inputMode="numeric"
-                          value={amount}
-                          maxLength={64}
-                          onChange={(e) => {
-                            setAmount(e.target.value);
-                            setReviewed(false);
-                          }}
-                        />
-                      </div>
-                      <div className="preview-field">
-                        <label htmlFor="book-reason">{t("books.reason")}</label>
-                        <input
-                          id="book-reason"
-                          value={reason}
-                          maxLength={300}
-                          onChange={(e) => {
-                            setReason(e.target.value);
-                            setReviewed(false);
-                          }}
-                        />
-                      </div>
-                    </fieldset>
-                    <button id="book-prepare" disabled={busy || !secret}>
-                      {t("books.prepare")}
-                    </button>
-                  </form>
-                )}
+                {!lock &&
+                  s.date === workspace.today &&
+                  !workspace.locked &&
+                  workspace.postingEnabled !== false && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        prepare();
+                      }}
+                    >
+                      <fieldset disabled={busy} className="inventory-draft">
+                        <legend>{t("books.ownerAction")}</legend>
+                        <div className="preview-field">
+                          <label htmlFor="book-operation">
+                            {t("books.action")}
+                          </label>
+                          <select
+                            id="book-operation"
+                            value={operation}
+                            onChange={(e) => {
+                              setOperation(
+                                e.target.value as BookCommand["operation"],
+                              );
+                              setReviewed(false);
+                            }}
+                          >
+                            {(
+                              ["open", "cash_in", "cash_out", "close"] as const
+                            ).map((k) => (
+                              <option key={k} value={k}>
+                                {t(`books.actions.${k}`)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="preview-field">
+                          <label htmlFor="book-amount">
+                            {t(
+                              operation === "close"
+                                ? "books.actual"
+                                : "books.amount",
+                            )}
+                          </label>
+                          <input
+                            id="book-amount"
+                            inputMode="numeric"
+                            value={amount}
+                            maxLength={64}
+                            onChange={(e) => {
+                              setAmount(e.target.value);
+                              setReviewed(false);
+                            }}
+                          />
+                        </div>
+                        <div className="preview-field">
+                          <label htmlFor="book-reason">
+                            {t("books.reason")}
+                          </label>
+                          <input
+                            id="book-reason"
+                            value={reason}
+                            maxLength={300}
+                            onChange={(e) => {
+                              setReason(e.target.value);
+                              setReviewed(false);
+                            }}
+                          />
+                        </div>
+                      </fieldset>
+                      <button id="book-prepare" disabled={busy || !secret}>
+                        {t("books.prepare")}
+                      </button>
+                    </form>
+                  )}
                 <h2>{t("books.transactions")}</h2>
                 <p>{t("books.matches", { count: workspace.day.entryCount })}</p>
                 <ul className="record-list">
@@ -515,7 +520,11 @@ export function DailyBooksPage() {
                     type="checkbox"
                     checked={reviewed}
                     disabled={
-                      busy || uncertain || !available || workspace?.locked
+                      busy ||
+                      uncertain ||
+                      !available ||
+                      workspace?.locked ||
+                      workspace?.postingEnabled === false
                     }
                     onChange={(e) => setReviewed(e.target.checked)}
                   />
@@ -529,6 +538,7 @@ export function DailyBooksPage() {
                     !reviewed ||
                     uncertain ||
                     !available ||
+                    workspace?.postingEnabled === false ||
                     workspace?.locked
                   }
                   onClick={commit}

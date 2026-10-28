@@ -65,11 +65,18 @@ export class DailyBooksStore {
     readonly developmentLab: boolean,
     readonly restoredReadOnly = false,
   ) {}
+  get enabled() {
+    return this.owner.posting?.canPost() ?? this.developmentLab;
+  }
   #enabled() {
-    if (!this.developmentLab) return bookFail("book_disabled");
+    if (!this.enabled) return bookFail("book_disabled");
   }
   #readable() {
-    if (!this.developmentLab && !this.restoredReadOnly)
+    if (
+      !this.developmentLab &&
+      !this.restoredReadOnly &&
+      !this.owner.posting?.canRead()
+    )
       return bookFail("book_disabled");
   }
   #seal(v: unknown) {
@@ -84,7 +91,7 @@ export class DailyBooksStore {
     return JSON.parse(s) as unknown;
   }
   async #run<T>(
-    operation: "read_books" | "write_books",
+    operation: "read_books" | "write_books" | "abandon_books",
     passphrase: string,
     body: (tx: SqliteTransaction, actor: AuthenticatedContext, at: string) => T,
     final?: (v: T, at: string, tx: SqliteTransaction) => boolean,
@@ -452,6 +459,9 @@ export class DailyBooksStore {
       };
       return freezeInventory({
         today,
+        ...(this.owner.posting
+          ? { postingEnabled: this.owner.posting.canPost(tx) }
+          : {}),
         locked:
           tx.get("SELECT locked FROM recovery_control WHERE singleton=1")
             ?.locked !== 0n,
@@ -603,9 +613,9 @@ export class DailyBooksStore {
     );
   }
   async abandon(input: unknown, passphrase: string) {
-    this.#enabled();
+    this.#readable();
     const id = bookId(input);
-    return this.#run("write_books", passphrase, (tx, actor, at) => {
+    return this.#run("abandon_books", passphrase, (tx, actor, at) => {
       this.verifyRecovery(tx);
       this.#pending(tx, id);
       if (tx.get("SELECT id FROM book_resolutions WHERE id=?", [id]))

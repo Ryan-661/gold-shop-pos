@@ -1,5 +1,14 @@
 # Gold Shop Operational Rules
 
+## Operational posting boundary v1 — CONFIRMED for implementation only
+
+On 2026-10-27, after the reviewer recommended the two policies and safeguards, the owner answered the explicit grouped question **“Approve both policies for implementation only.”** This is owner policy/design authorization for one bounded implementation PR, not authorization to activate any real profile, enter opening data, deploy or cut over.
+
+1. Posting activation may persist across an unchanged restart of the same profile/protected workstation context and accepted artifact. It never remembers privileged login; every sensitive operation still requires fresh owner authorization. Restore requires continuity reconciliation before separate activation. Changed/damaged files require a verified, approved candidate; another passphrase entry cannot override integrity, continuity or uncertainty locks. Existing daily-rate/date requirements remain.
+2. Deactivation pauses new financial, custody and correction preparation/commits while preserving guarded inspection/printing/backup and cancellation of **verified uncommitted requests only**. Uncertain outcomes remain locked until resolved. Existing owner-only rate/stock preparation retains all authorization, clock and recovery guards and separate data-entry approval. Reactivation never erases or automatically commits unresolved requests.
+
+The [reviewed capability](operational-posting-boundary-v1.md) adds profile-specific, audited authority rather than changing financial formulas, stock ownership, pawn balances, collateral rules or numbering. Rehearsal remains ineligible. Human/hardware checks and actual opening responsibilities/amounts remain pending.
+
 > This document describes the real operating rules of the shop.
 >
 > Rules marked CONFIRMED may be implemented.
@@ -8,6 +17,12 @@
 > Rules marked OPEN must not be guessed by developers or AI agents.
 
 This is the primary source for confirmed real-shop rules. The owner's latest decisions are reconciled here and summarized in `business-rules.md` and `open-questions.md`. **SUPERSEDED** notes preserve earlier planning context and are not active rules. Confirmation of a rule does not mean a live application workflow has been implemented.
+
+## Outstanding paper pawns and cash reconciliation — CONFIRMED
+
+Owner decision: continue servicing outstanding paper pawns on paper; do not recreate them as new software loans. The owner also explicitly approved existing Daily Books cash-in/out for their **actual applied cash after change**, with known paper references, mandatory reasons and a separate supporting register. Exclude electronic payments. Count the shared physical till once; never add those paper-register movements again during reconciliation. Contract balances, interest calculations and principal/interest breakdowns remain in the paper register. Generic cash movements are not software-managed pawn repayments or software pawn income. Dedicated categories, automatic linkage and integrated principal/interest reports remain outside this capability.
+
+This approves the future cash-handling procedure only. Stock counter, paper-register custodian and independent checker remain UNKNOWN/PENDING; stock sheets remain empty, with no invented quantities, weights, costs or opening cash. The final opening amount must be physically counted at eventual cutover. No real entry or activation is authorized.
 
 ## Narrow Owner Corrections v1 — CONFIRMED
 

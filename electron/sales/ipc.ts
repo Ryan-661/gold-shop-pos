@@ -39,7 +39,7 @@ export function attachSaleIpc(
   };
   ipcMain.handle("pos-sale:enabled", (event) => {
     guard(event);
-    return store.developmentLab;
+    return store.enabled;
   });
   ipcMain.handle("pos-sale:review", (event, input: unknown) =>
     saleApiResult(() => {

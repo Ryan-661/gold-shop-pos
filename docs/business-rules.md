@@ -1,5 +1,9 @@
 # Business rules — confirmed development rules and open decisions
 
+## Operational posting authority — confirmed implementation scope
+
+The owner approved the [two posting policies and safeguards](shop-rules.md#operational-posting-boundary-v1--confirmed-for-implementation-only) for implementation only. Activation/deactivation changes authority for a specific profile; it creates no cash opening, stock registration, payout, repayment, refund, balance adjustment, collateral event or document number. All existing exact calculations, immutable snapshots, paper-pawn cash procedure and operational prerequisites remain unchanged. Real activation/cutover remains unauthorized.
+
 Current capability: [offline Gold Rate Management v1](gold-rate-v1.md) connects local owner authentication, atomic rate storage and desktop Preview; **technical implementation review accepted at `2e8df25`**. Financial posting remains disabled. Earlier disconnected-foundation implementation-status statements and their acceptance evidence below are historical, not claims that the new rate-only integration is absent. The current desktop preview uses only its matching daily-confirmed official SHOP_SELL snapshot and captured standard. Browser-only preview remains temporary/unsaved. This changes rate acquisition, not exact formulas or weight roles.
 
 **TBD/OPEN means the affected rule is blocked for live use.** `shop-rules.md` is the primary source for confirmed real-shop rules. This document distinguishes those rules from implemented calculation contracts, PROVISIONAL proposals and remaining decisions. Earlier blanket TBD or provisional labels are superseded only where the owner has explicitly confirmed the rule; other planning figures do not approve a tariff or contract term.

@@ -53,15 +53,18 @@ export class OwnerCorrectionsStore {
     readonly lab: boolean,
     readonly restoredReadOnly = false,
   ) {}
+  get enabled() {
+    return this.owner.posting?.canPost() ?? this.lab;
+  }
   #enabled() {
-    if (!this.lab) return correctionFail("correction_unavailable");
+    if (!this.enabled) return correctionFail("correction_unavailable");
   }
   #readable() {
-    if (!this.lab && !this.restoredReadOnly)
+    if (!this.lab && !this.restoredReadOnly && !this.owner.posting?.canRead())
       return correctionFail("correction_unavailable");
   }
   async #run<T>(
-    operation: "read_corrections" | "write_corrections",
+    operation: "read_corrections" | "write_corrections" | "abandon_corrections",
     credential: string,
     body: (
       tx: SqliteTransaction,
@@ -249,6 +252,9 @@ export class OwnerCorrectionsStore {
         id = unresolved ? String(unresolved.id) : pointer;
       return freezeInventory({
         today: myanmarRateDate(at),
+        ...(this.owner.posting
+          ? { postingEnabled: this.owner.posting.canPost(tx) }
+          : {}),
         locked:
           tx.get("SELECT locked FROM recovery_control WHERE singleton=1")
             ?.locked !== 0n,
@@ -397,9 +403,9 @@ export class OwnerCorrectionsStore {
     );
   }
   async abandon(input: unknown, credential: string) {
-    this.#enabled();
+    this.#readable();
     const id = bookId(input);
-    return this.#run("write_corrections", credential, (tx, a, at) => {
+    return this.#run("abandon_corrections", credential, (tx, a, at) => {
       this.verifyRecovery(tx);
       this.#prepared(tx, id);
       if (tx.get("SELECT id FROM correction_resolutions WHERE id=?", [id]))

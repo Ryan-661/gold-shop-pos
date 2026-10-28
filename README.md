@@ -1,5 +1,7 @@
 # Gold Shop POS
 
+Operational posting boundary v1 is implemented on this branch for technical review under the owner's implementation-only policy approval. [Capability and safeguards](docs/operational-posting-boundary-v1.md), [validation](docs/validation/operational-posting-boundary-v1.md). A profile starts disabled; fresh owner authorization, independent candidate-digest review, protected local binding and all recovery/uncertainty checks are required for operational writes. Restart never remembers privileged login. Packaged rehearsal remains ineligible; checkout lab authority cannot activate an operational profile. The historical capability descriptions below remain scoped evidence. Real activation, opening data and cutover remain unauthorized.
+
 [First Workstation Release & Supervised Cutover preparation](docs/first-workstation-release.md) now records candidate evidence, remaining distribution/activation work and the supervised handover procedure. This is preparation only; live posting remains disabled.
 
 The unsigned portable Windows rehearsal candidate can be built with `npm run workstation:build`, copied into a fresh absolute output directory with `npm run workstation:package -- OUTPUT`, and verified/rehearsed with `workstation:verify` / `workstation:rehearse` using that directory and the independently retained manifest digest. These last commands do not rebuild. [Installed-artifact and same-machine V4/print/restart evidence and remaining acceptance](docs/validation/first-workstation-release.md). No release, live activation or cutover is performed.
