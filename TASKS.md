@@ -1,9 +1,9 @@
 # Tasks and decisions
 
-## Operational posting boundary v1 — implementation in progress
+## Operational posting boundary v1 — draft implementation ready for review
 
 - [x] Record explicit owner approval of both policies for implementation only, including fresh per-action authorization after restart, all other locks retained on reactivation, verified-uncommitted cancellation only and existing guarded rate/stock preparation. The reviewer recommendation is separate from the later owner reply. [Reviewed capability and provenance](docs/operational-posting-boundary-v1.md).
-- [ ] Deliver one focused draft implementation PR: profile identity/state and audit, shared final owner/write guard, independent expected-digest review and content checkpoints, V5 restore-disabled recovery/legacy blocking, bilingual controls, synthetic tests and updated candidate verification/report. No separate documentation milestone. Verified `45c491c` candidate and original uncommitted notes remain preserved. No real opening data, activation or cutover authorized.
+- [x] Prepare one focused draft implementation PR: profile identity/state and audit, shared final owner/write guard, independent expected-digest review and content checkpoints, V5 restore-disabled recovery/legacy blocking, bilingual controls, synthetic tests and updated candidate verification/report. No separate documentation milestone. Final clean-source candidate `8f085a4` passed 2,180 tests, native synthetic operational checks and frozen installed bilingual/history/A5/restart checks; all 242 installed files remained unchanged. [Exact source, hashes, prior failures and evidence limits](docs/validation/operational-posting-boundary-v1.md). Technical acceptance remains pending. Verified `45c491c` candidate and original uncommitted notes remain preserved. No real opening data, activation or cutover authorized.
 
 ## Compact pawn summary — merged in PR #44
 
