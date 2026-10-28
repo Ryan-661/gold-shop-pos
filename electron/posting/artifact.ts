@@ -1,6 +1,14 @@
 import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import * as nodeFs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+
+// Electron's patched fs treats .asar files as virtual directories. Artifact identity
+// must hash their actual installed bytes, matching the independent Node packager.
+const { lstatSync, readdirSync, readFileSync, realpathSync } = process.versions
+  .electron
+  ? (createRequire(import.meta.url)("original-fs") as typeof nodeFs)
+  : nodeFs;
 
 export interface VerifiedPostingArtifact {
   readonly sourceCommit: string;
