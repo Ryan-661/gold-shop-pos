@@ -1,4 +1,9 @@
+import type { PostingState } from "./operationalPosting";
 export interface RecoverySummary {
+  readonly posting?: PostingState & {
+    readonly events: number;
+    readonly pendingCount: number;
+  };
   readonly branchId: string;
   readonly ownerFingerprint: string;
   readonly sales: number;

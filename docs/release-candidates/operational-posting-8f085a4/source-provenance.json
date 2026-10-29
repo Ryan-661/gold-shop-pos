@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "8f085a40fe138bbd964b4b3c6a087c9877f37b62",
+  "baseCommit": "45c491ce012e50cf7a0cedde00f1fcb007a39527",
+  "sourceStatusAtBuild": "",
+  "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "sourceFilesMatchedToGitBlobs": 300,
+  "lockfileSha256": "2249eb6c4d2e22a65a305bfcb25385d69ef073701a22afecba0fba12c35bb74e",
+  "candidateFormat": "gold-shop-workstation-candidate-v2",
+  "manifestSha256": "d0bef15207f242c6cd57af7170b29691697ab8085cd5fdd7bbfa60ff5d1335f5",
+  "installedFiles": 242,
+  "applicationVersion": "0.1.0",
+  "electronVersion": "44.7.0",
+  "softwareZipName": "GoldShopPOS-POSTING-SYNTHETIC-8f085a4-40219260.zip",
+  "softwareZipSha256": "37e4fff65263373400d09bc42081350f1cd37b27e621c6b535a8064de87f7119",
+  "subsequentCommitScope": "c018fb8 recorded evidence/docs only. The later PR #45 captured-activation-review UI correction is not in this historical candidate and requires new candidate hashes and affected acceptance.",
+  "scope": "Synthetic rehearsal only; no real activation/cutover authorization."
+}

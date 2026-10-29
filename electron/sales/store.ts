@@ -75,11 +75,18 @@ export class JewelrySaleStore {
     readonly developmentLab: boolean,
     readonly restoredReadOnly = false,
   ) {}
+  get enabled() {
+    return this.owner.posting?.canPost() ?? this.developmentLab;
+  }
   #enabled() {
-    if (!this.developmentLab) saleFail("sale_disabled");
+    if (!this.enabled) saleFail("sale_disabled");
   }
   #readable() {
-    if (!this.developmentLab && !this.restoredReadOnly)
+    if (
+      !this.developmentLab &&
+      !this.restoredReadOnly &&
+      !this.owner.posting?.canRead()
+    )
       saleFail("sale_disabled");
   }
   #seal(value: unknown) {

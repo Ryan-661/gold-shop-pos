@@ -7,5 +7,5 @@ if (!candidate || !path.isAbsolute(candidate))
   throw new Error("absolute_candidate_required");
 const manifest = await verifyCandidate(candidate, process.argv[3]);
 console.log(
-  `Verified ${manifest.files.length} unchanged candidate files; live posting disabled. No acceptance or rebuild performed.`,
+  `Verified ${manifest.files.length} unchanged candidate files. Profile posting requires its separate owner authorization. No acceptance or rebuild performed.`,
 );

@@ -399,133 +399,138 @@ export function OwnerCorrectionsPage() {
                   {t("corrections.originalRecord")}
                 </Link>
                 {workspace.locked && <p role="alert">{t("books.locked")}</p>}
-                {!locked && !workspace.locked && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      prepare();
-                    }}
-                  >
-                    <fieldset disabled={busy} className="inventory-draft">
-                      <legend>{t("corrections.new")}</legend>
-                      <label htmlFor="correction-operation">
-                        {t("corrections.action")}
-                      </label>
-                      <select
-                        id="correction-operation"
-                        value={operation}
-                        onChange={(e) => {
-                          setOperation(
-                            e.target.value as CorrectionCommand["operation"],
-                          );
-                          setReviewed(false);
-                          setCash(false);
-                          setItem(false);
-                          setSameCustomer(false);
-                        }}
-                      >
-                        <option value="describe">
-                          {t("corrections.operations.describe")}
-                        </option>
-                        <option value="reverse">
-                          {t("corrections.operations.reverse")}
-                        </option>
-                      </select>
-                      {operation === "describe" ? (
-                        <>
-                          <label htmlFor="correction-field">
-                            {t("corrections.field")}
-                          </label>
-                          <select
-                            id="correction-field"
-                            value={field}
-                            onChange={(e) => {
-                              setField(e.target.value as CorrectionField);
-                              setReviewed(false);
-                              setSameCustomer(false);
-                            }}
-                          >
-                            {(
-                              [
-                                "customer_name",
-                                "customer_address",
-                                "customer_phone",
-                                "item_description",
-                              ] as const
-                            ).map((k) => (
-                              <option key={k} value={k}>
-                                {t(`corrections.fields.${k}`)}
-                              </option>
-                            ))}
-                          </select>
-                          <label htmlFor="correction-replacement">
-                            {t("corrections.replacement")}
-                          </label>
-                          <input
-                            id="correction-replacement"
-                            value={replacement}
-                            maxLength={500}
-                            onChange={(e) => {
-                              setReplacement(e.target.value);
-                              setReviewed(false);
-                              setSameCustomer(false);
-                            }}
-                          />
-                          <label className="inventory-check">
+                {!locked &&
+                  !workspace.locked &&
+                  workspace.postingEnabled !== false && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        prepare();
+                      }}
+                    >
+                      <fieldset disabled={busy} className="inventory-draft">
+                        <legend>{t("corrections.new")}</legend>
+                        <label htmlFor="correction-operation">
+                          {t("corrections.action")}
+                        </label>
+                        <select
+                          id="correction-operation"
+                          value={operation}
+                          onChange={(e) => {
+                            setOperation(
+                              e.target.value as CorrectionCommand["operation"],
+                            );
+                            setReviewed(false);
+                            setCash(false);
+                            setItem(false);
+                            setSameCustomer(false);
+                          }}
+                        >
+                          <option value="describe">
+                            {t("corrections.operations.describe")}
+                          </option>
+                          <option value="reverse">
+                            {t("corrections.operations.reverse")}
+                          </option>
+                        </select>
+                        {operation === "describe" ? (
+                          <>
+                            <label htmlFor="correction-field">
+                              {t("corrections.field")}
+                            </label>
+                            <select
+                              id="correction-field"
+                              value={field}
+                              onChange={(e) => {
+                                setField(e.target.value as CorrectionField);
+                                setReviewed(false);
+                                setSameCustomer(false);
+                              }}
+                            >
+                              {(
+                                [
+                                  "customer_name",
+                                  "customer_address",
+                                  "customer_phone",
+                                  "item_description",
+                                ] as const
+                              ).map((k) => (
+                                <option key={k} value={k}>
+                                  {t(`corrections.fields.${k}`)}
+                                </option>
+                              ))}
+                            </select>
+                            <label htmlFor="correction-replacement">
+                              {t("corrections.replacement")}
+                            </label>
                             <input
-                              id="correction-same-customer"
-                              type="checkbox"
-                              checked={sameCustomer}
-                              onChange={(e) =>
-                                setSameCustomer(e.target.checked)
-                              }
+                              id="correction-replacement"
+                              value={replacement}
+                              maxLength={500}
+                              onChange={(e) => {
+                                setReplacement(e.target.value);
+                                setReviewed(false);
+                                setSameCustomer(false);
+                              }}
                             />
-                            {t("corrections.sameCustomer")}
-                          </label>
-                        </>
-                      ) : (
-                        <>
-                          <p>{t("corrections.cashRule")}</p>
-                          <label className="inventory-check">
-                            <input
-                              id="correction-cash"
-                              type="checkbox"
-                              checked={cash}
-                              onChange={(e) => setCash(e.target.checked)}
-                            />
-                            {t("corrections.cashHandover")}
-                          </label>
-                          {context.kind === "sale" && (
                             <label className="inventory-check">
                               <input
-                                id="correction-item"
+                                id="correction-same-customer"
                                 type="checkbox"
-                                checked={item}
-                                onChange={(e) => setItem(e.target.checked)}
+                                checked={sameCustomer}
+                                onChange={(e) =>
+                                  setSameCustomer(e.target.checked)
+                                }
                               />
-                              {t("corrections.itemReceived")}
+                              {t("corrections.sameCustomer")}
                             </label>
-                          )}
-                        </>
-                      )}
-                      <label htmlFor="correction-reason">
-                        {t("corrections.reason")}
-                      </label>
-                      <input
-                        id="correction-reason"
-                        value={reason}
-                        maxLength={300}
-                        onChange={(e) => {
-                          setReason(e.target.value);
-                          setReviewed(false);
-                        }}
-                      />
-                    </fieldset>
-                    <button id="correction-prepare" disabled={busy || !secret}>
-                      {t("corrections.prepare")}
-                    </button>
-                  </form>
-                )}
+                          </>
+                        ) : (
+                          <>
+                            <p>{t("corrections.cashRule")}</p>
+                            <label className="inventory-check">
+                              <input
+                                id="correction-cash"
+                                type="checkbox"
+                                checked={cash}
+                                onChange={(e) => setCash(e.target.checked)}
+                              />
+                              {t("corrections.cashHandover")}
+                            </label>
+                            {context.kind === "sale" && (
+                              <label className="inventory-check">
+                                <input
+                                  id="correction-item"
+                                  type="checkbox"
+                                  checked={item}
+                                  onChange={(e) => setItem(e.target.checked)}
+                                />
+                                {t("corrections.itemReceived")}
+                              </label>
+                            )}
+                          </>
+                        )}
+                        <label htmlFor="correction-reason">
+                          {t("corrections.reason")}
+                        </label>
+                        <input
+                          id="correction-reason"
+                          value={reason}
+                          maxLength={300}
+                          onChange={(e) => {
+                            setReason(e.target.value);
+                            setReviewed(false);
+                          }}
+                        />
+                      </fieldset>
+                      <button
+                        id="correction-prepare"
+                        disabled={busy || !secret}
+                      >
+                        {t("corrections.prepare")}
+                      </button>
+                    </form>
+                  )}
                 <h2>{t("corrections.history")}</h2>
                 {workspace.history.map((r) => (
                   <section key={r.id} className="sale-voucher">
@@ -551,7 +556,11 @@ export function OwnerCorrectionsPage() {
                     type="checkbox"
                     checked={reviewed}
                     disabled={
-                      busy || uncertain || !available || workspace?.locked
+                      busy ||
+                      uncertain ||
+                      !available ||
+                      workspace?.locked ||
+                      workspace?.postingEnabled === false
                     }
                     onChange={(e) => setReviewed(e.target.checked)}
                   />
@@ -565,6 +574,7 @@ export function OwnerCorrectionsPage() {
                     !reviewed ||
                     uncertain ||
                     !available ||
+                    workspace?.postingEnabled === false ||
                     workspace?.locked
                   }
                   onClick={commit}

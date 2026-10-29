@@ -17,6 +17,7 @@ export async function restoreViaWorker(
   key: string,
   ownerPassphrase: string,
   trustedOwnerFingerprint: string,
+  syntheticTarget = false,
 ): Promise<RecoverySummary> {
   const recoveryKey = recoveryPassphrase(key),
     credential = capturePassphrase(ownerPassphrase),
@@ -60,6 +61,7 @@ export async function restoreViaWorker(
             recoveryKey,
             ownerPassphrase: credential,
             ownerFingerprint,
+            syntheticTarget,
           });
           return;
         }

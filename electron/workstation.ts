@@ -2,6 +2,18 @@ import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 export const rehearsalMarker = "synthetic-workstation-rehearsal-v1\n";
+export function postingRuntimeNamespace(
+  packaged: boolean,
+  args: readonly string[],
+  rehearsal: string | null,
+): "operational" | "lab" | "synthetic" | "disabled" {
+  if (packaged && (args.includes("--sales-lab") || args.includes("--dev")))
+    throw new Error("invalid_packaged_namespace");
+  if (rehearsal) return "synthetic";
+  if (args.includes("--sales-lab")) return "lab";
+  if (args.includes("--dev")) return "synthetic";
+  return packaged ? "operational" : "disabled";
+}
 
 /** Explicit synthetic namespace only; never grants financial posting. */
 export function workstationRehearsalRoot(

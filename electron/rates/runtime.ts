@@ -11,6 +11,10 @@ import { JewelrySaleStore } from "../sales/store.js";
 import { windowsSaleProtection } from "../sales/protection.js";
 import { PawnStore } from "../pawn/store.js";
 import { DailyBooksStore } from "../books/store.js";
+import {
+  OperationalPostingStore,
+  type PostingRuntime,
+} from "../posting/store.js";
 
 export function rateProfilePath(
   development: boolean,
@@ -25,7 +29,11 @@ export function rateProfilePath(
         : "gold-shop-pos-v1",
   );
 }
-export function openRateRuntime(profile: string, salesLab = false) {
+export function openRateRuntime(
+  profile: string,
+  salesLab = false,
+  postingRuntime?: PostingRuntime,
+) {
   const databasePath = path.join(profile, "rates-v1.sqlite");
   const enrollmentPath = path.join(profile, "owner-enrolled-v1");
   if (existsSync(enrollmentPath)) {
@@ -53,6 +61,18 @@ export function openRateRuntime(profile: string, salesLab = false) {
     const store = new GoldRateStore(connection, undefined, APP_MIGRATIONS);
     if (store.read().enrolled !== existsSync(enrollmentPath))
       throw new RateError("rate_storage_unavailable");
+    const posting = new OperationalPostingStore(
+      connection,
+      store.owner,
+      windowsSaleProtection,
+      postingRuntime ?? {
+        namespace: salesLab ? "lab" : "disabled",
+        profile,
+        verifyArtifact: () => {
+          throw new Error("packaged_artifact_required");
+        },
+      },
+    );
     const inventory = new InventoryStore(connection, store.owner, (tx, id) =>
       sales.currentItemSale(tx, id),
     );
@@ -85,6 +105,7 @@ export function openRateRuntime(profile: string, salesLab = false) {
       pawns.restoredReadOnly,
     );
     return {
+      posting,
       store,
       inventory,
       sales,

@@ -88,11 +88,18 @@ export class PawnStore {
     readonly developmentLab: boolean,
     readonly restoredReadOnly = false,
   ) {}
+  get enabled() {
+    return this.owner.posting?.canPost() ?? this.developmentLab;
+  }
   #enabled() {
-    if (!this.developmentLab) pawnFail("pawn_disabled");
+    if (!this.enabled) pawnFail("pawn_disabled");
   }
   #readable() {
-    if (!this.developmentLab && !this.restoredReadOnly)
+    if (
+      !this.developmentLab &&
+      !this.restoredReadOnly &&
+      !this.owner.posting?.canRead()
+    )
       pawnFail("pawn_disabled");
   }
   #seal(v: unknown) {
@@ -135,7 +142,7 @@ export class PawnStore {
   }
   status() {
     return {
-      enabled: this.developmentLab,
+      enabled: this.enabled,
       date: myanmarRateDate(this.owner.now(this.owner.identity())),
       locked:
         this.connection.get(
@@ -916,7 +923,7 @@ export class PawnStore {
     );
   }
   async abandon(input: unknown, credential: string) {
-    this.#enabled();
+    this.#readable();
     const id = pawnId(input);
     return this.#run("abandon_pawn", credential, (tx, actor, at) => {
       this.verifyRecovery(tx);

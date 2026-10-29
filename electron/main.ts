@@ -1,4 +1,6 @@
 import { attachCorrectionIpc } from "./corrections/ipc.js";
+import { attachPostingIpc } from "./posting/ipc.js";
+import { verifyPostingArtifact } from "./posting/artifact.js";
 import { app } from "electron";
 import { launchDesktop } from "./host.js";
 import { fileURLToPath } from "node:url";
@@ -18,9 +20,15 @@ import { tmpdir } from "node:os";
 import {
   restoredLaunchArguments,
   workstationRehearsalRoot,
+  postingRuntimeNamespace,
 } from "./workstation.js";
 
 const rehearsalRoot = workstationRehearsalRoot(process.argv, tmpdir());
+const postingNamespace = postingRuntimeNamespace(
+  app.isPackaged,
+  process.argv,
+  rehearsalRoot,
+);
 if (rehearsalRoot) app.setPath("appData", rehearsalRoot);
 const development = process.argv.includes("--dev");
 const salesLab = !app.isPackaged && process.argv.includes("--sales-lab");
@@ -46,7 +54,12 @@ async function start() {
     return;
   }
   await app.whenReady();
-  const runtime = openRateRuntime(app.getPath("userData"), salesLab);
+  const runtime = openRateRuntime(app.getPath("userData"), salesLab, {
+    namespace: postingNamespace,
+    profile: app.getPath("userData"),
+    verifyArtifact: (expected) =>
+      verifyPostingArtifact(path.dirname(process.execPath), expected),
+  });
   let detach: (() => void) | undefined;
   app.once("will-quit", () => {
     detach?.();
@@ -55,6 +68,11 @@ async function start() {
   await launchDesktop(development, true, {
     preload: fileURLToPath(new URL("./preload.cjs", import.meta.url)),
     attach: (window) => {
+      const detachPosting = attachPostingIpc(
+        window,
+        runtime.posting,
+        development,
+      );
       const detachRates = attachRateIpc(window, runtime.store, development);
       const detachInventory = attachInventoryIpc(
         window,
@@ -83,8 +101,10 @@ async function start() {
               rehearsalRoot,
             ),
           }),
+        Boolean(rehearsalRoot) || development || salesLab,
       );
       detach = () => {
+        detachPosting();
         detachCorrections();
         detachBooks();
         detachPawns();

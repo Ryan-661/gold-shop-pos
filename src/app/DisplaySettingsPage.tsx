@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
 import { PhysicalGramsSwitch } from "./PhysicalGramsSwitch";
 import { BackupControls } from "./BackupControls";
+import { PostingControls } from "./PostingControls";
 
 export function DisplaySettingsPage() {
   const { t } = useTranslation();
@@ -14,6 +15,7 @@ export function DisplaySettingsPage() {
           {t("displaySettings.deviceHint")}
         </p>
         <BackupControls />
+        <PostingControls />
       </div>
     </PageFrame>
   );

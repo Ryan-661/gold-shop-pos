@@ -181,6 +181,22 @@ export function BackupControls() {
               {t(summary.locked ? "recovery.locked" : "recovery.unlocked")}
             </dd>
           </div>
+          {summary.posting && (
+            <>
+              <div>
+                <dt>{t("posting.profile")}</dt>
+                <dd>{summary.posting.instanceId}</dd>
+              </div>
+              <div>
+                <dt>{t("posting.saved")}</dt>
+                <dd>{t(`posting.${summary.posting.state}`)}</dd>
+              </div>
+              <div>
+                <dt>{t("posting.pendingCount")}</dt>
+                <dd>{summary.posting.pendingCount}</dd>
+              </div>
+            </>
+          )}
           {summary.corrections && (
             <>
               <div>

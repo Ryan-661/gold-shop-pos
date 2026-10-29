@@ -508,8 +508,13 @@ describe("owner-authorized atomic daily books", { timeout: 30000 }, () => {
     payload.migrations = payload.migrations.slice(0, 5);
     delete payload.summary.books;
     delete payload.summary.corrections;
+    delete payload.summary.posting;
     for (const name of Object.keys(payload.data))
-      if (name.startsWith("book_") || name.startsWith("correction_"))
+      if (
+        name.startsWith("book_") ||
+        name.startsWith("correction_") ||
+        name.startsWith("posting_")
+      )
         delete payload.data[name];
     writeFileSync(legacy, await encryptArchive(JSON.stringify(payload), key));
     const bytes = readFileSync(legacy);

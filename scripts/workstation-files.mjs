@@ -43,8 +43,13 @@ export async function verifyCandidate(root, expectedDigest) {
     throw new Error("manifest_digest_mismatch");
   const manifest = JSON.parse(bytes.toString("utf8"));
   if (
-    manifest.format !== "gold-shop-workstation-candidate-v1" ||
-    manifest.livePosting !== "disabled" ||
+    !(
+      (manifest.format === "gold-shop-workstation-candidate-v1" &&
+        manifest.livePosting === "disabled") ||
+      (manifest.format === "gold-shop-workstation-candidate-v2" &&
+        manifest.postingCapability === "owner-authorized-operational-v1" &&
+        manifest.defaultPosting === "disabled")
+    ) ||
     JSON.stringify(await inventory(root)) !== JSON.stringify(manifest.files)
   )
     throw new Error("candidate_files_changed");

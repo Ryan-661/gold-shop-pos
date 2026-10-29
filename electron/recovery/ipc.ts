@@ -118,6 +118,7 @@ export function attachRecoveryIpc(
         salesLab,
       ),
     }),
+  syntheticTarget = salesLab || development,
 ) {
   let busy = false,
     restoredPath: string | null = null,
@@ -206,6 +207,7 @@ export function attachRecoveryIpc(
       key,
       credential,
       fingerprint,
+      syntheticTarget,
     );
     restoredPath = target;
     return summary;

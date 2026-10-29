@@ -1,0 +1,137 @@
+{
+  "clientDate": "2026-10-28",
+  "fullTests": {
+    "passed": 2180,
+    "total": 2180,
+    "files": 86
+  },
+  "typecheck": "passed",
+  "lint": "passed",
+  "scopedFormatting": "passed before evidence commit; final scoped check recorded in report",
+  "applicationAndElectronBuild": "passed",
+  "cleanWorkstationBuildAndPackage": "passed",
+  "nativeHarness": {
+    "phases": 7,
+    "artifactSource": "8f085a40fe138bbd964b4b3c6a087c9877f37b62",
+    "syntheticOperationalFixtures": true,
+    "readinessReferences": "SIMULATED, not accepted real deployment gates",
+    "artifactContentChecks": 37,
+    "verificationMs": {
+      "min": 427.0124999999998,
+      "mean": 523.1960432432431,
+      "max": 689.0161000000007
+    }
+  },
+  "installed": {
+    "legacyV4PackagedWorker": "passed; same physical machine/current account, new protection context; no source profile/keys copied",
+    "selection": "private fixture selection; not a new UI restore-dialog walkthrough",
+    "postingSettings": [
+      {
+        "language": "en",
+        "purpose": "synthetic",
+        "state": "disabled",
+        "effective": "disabled",
+        "prepareDisabled": true,
+        "expectedDigestEmpty": true
+      },
+      {
+        "language": "my",
+        "purpose": "synthetic",
+        "state": "disabled",
+        "effective": "disabled",
+        "prepareDisabled": true,
+        "expectedDigestEmpty": true
+      }
+    ],
+    "pawnCases": [
+      {
+        "case": "reversed payment",
+        "currentPrincipal": "1000000",
+        "historicalPrincipal": "800000",
+        "refund": "220000",
+        "languages": ["en", "my"],
+        "historyLinks": "passed"
+      },
+      {
+        "case": "reversed settlement",
+        "currentPrincipal": "1000000",
+        "historicalPrincipal": "0",
+        "refund": "1020000",
+        "languages": ["en", "my"],
+        "historyLinks": "passed"
+      }
+    ],
+    "pdfs": [
+      {
+        "file": "PAWN-000001-en.pdf",
+        "pages": 2,
+        "paper": "A5",
+        "sizes": [
+          [419.5199890136719, 595.3200073242188],
+          [419.5199890136719, 595.3200073242188]
+        ],
+        "textExtractable": false,
+        "contentInspection": "Agent visually inspected both rendered pages: reference/page labels, current and historical principal/refund, linked history, glyph rendering and clipping. Human wording and physical printing remain pending.",
+        "sha256": "b523296bb63a889d9cd430dcd96a9e383453a0f6eac8b52290dd209837255b36"
+      },
+      {
+        "file": "PAWN-000001-my.pdf",
+        "pages": 2,
+        "paper": "A5",
+        "sizes": [
+          [419.5199890136719, 595.3200073242188],
+          [419.5199890136719, 595.3200073242188]
+        ],
+        "textExtractable": false,
+        "contentInspection": "Agent visually inspected both rendered pages: reference/page labels, current and historical principal/refund, linked history, glyph rendering and clipping. Human wording and physical printing remain pending.",
+        "sha256": "27d6b4f91e38fbf3470f3775aca512a789bd41bbe088cd26cae2de8fabfacae9"
+      },
+      {
+        "file": "PAWN-000002-en.pdf",
+        "pages": 2,
+        "paper": "A5",
+        "sizes": [
+          [419.5199890136719, 595.3200073242188],
+          [419.5199890136719, 595.3200073242188]
+        ],
+        "textExtractable": false,
+        "contentInspection": "Agent visually inspected both rendered pages: reference/page labels, current and historical principal/refund, linked history, glyph rendering and clipping. Human wording and physical printing remain pending.",
+        "sha256": "935a13e5f3a8201dac66a26b0fc3d6259a33ef87904500209ea0b5801751a19b"
+      },
+      {
+        "file": "PAWN-000002-my.pdf",
+        "pages": 2,
+        "paper": "A5",
+        "sizes": [
+          [419.5199890136719, 595.3200073242188],
+          [419.5199890136719, 595.3200073242188]
+        ],
+        "textExtractable": false,
+        "contentInspection": "Agent visually inspected both rendered pages: reference/page labels, current and historical principal/refund, linked history, glyph rendering and clipping. Human wording and physical printing remain pending.",
+        "sha256": "82d6a9143acdfe4ccf7e6b2d081736e6c504c575f05b8f6b54552175e719ff45"
+      }
+    ],
+    "coldRestart": {
+      "freshAuthRequired": true,
+      "savedSelection": true,
+      "postingDisabled": true,
+      "synthetic": true,
+      "summaryPersisted": true
+    },
+    "filesUnchangedAfter": 242
+  },
+  "preservedHistoricalCandidate": {
+    "source": "45c491ce012e50cf7a0cedde00f1fcb007a39527",
+    "candidateAndInstalledFilesUnchanged": 242,
+    "zipHashUnchanged": true
+  },
+  "pending": [
+    "independent technical acceptance",
+    "replacement physical machine/account recovery",
+    "Ryan personal wording/keyboard/IME",
+    "physical printer",
+    "actual opening stock/cash/responsibilities",
+    "owner live activation/cutover"
+  ],
+  "artifactScope": "Historical 8f085a4 candidate only; excludes the later PR #45 captured-activation-review correction. Full-suite/native/installed results here are not reruns for that correction."
+}

@@ -23,6 +23,7 @@ export type CorrectionRecovery =
 export interface CorrectionWorkspace {
   readonly today: string;
   readonly locked: boolean;
+  readonly postingEnabled?: boolean;
   readonly context: CorrectionContext | null;
   readonly basis: string | null;
   readonly history: readonly CorrectionRecord[];

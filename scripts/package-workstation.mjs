@@ -92,18 +92,19 @@ const sourceDiff = execFileSync("git", ["diff", "HEAD", "--", "."], {
 });
 await writeFile(
   path.join(output, "REHEARSAL-ONLY.txt"),
-  "FIRST WORKSTATION CANDIDATE — LIVE POSTING DISABLED\n" +
+  "FIRST WORKSTATION CANDIDATE — DEFAULT POSTING DISABLED\n" +
     "Unsigned portable Windows x64 rehearsal package, not an accepted release.\n" +
     "Extract/copy into a new versioned application directory; verify the independent manifest digest before and after use.\n" +
     "Do not copy TEST data or credentials into a real profile. Use the external workstation rehearsal launcher.\n" +
     "No auto-update, Windows installer registration or approved activation. Removing app files must not remove profiles/backups.\n",
 );
 const manifest = {
-  format: "gold-shop-workstation-candidate-v1",
+  format: "gold-shop-workstation-candidate-v2",
   version: pkg.version,
   electronVersion: installed.version,
   platform: "win32-x64",
-  livePosting: "disabled",
+  postingCapability: "owner-authorized-operational-v1",
+  defaultPosting: "disabled",
   sourceCommit,
   sourceDiffSha256: sha256(sourceDiff),
   // A dirty checkout is explicit. A reviewed commit/fresh build is still required at release freeze.

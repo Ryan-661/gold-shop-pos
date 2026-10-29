@@ -1,3 +1,5 @@
+import { verifyPostingJournal } from "../posting/evidence.js";
+import { disableRestoredPosting } from "../posting/store.js";
 import { OwnerCorrectionsStore } from "../corrections/store.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -89,6 +91,9 @@ const tables = [
   "correction_audit",
   "correction_resolutions",
   "correction_stock",
+  "posting_control",
+  "posting_requests",
+  "posting_events",
 ] as const;
 const protectedTables = new Set<string>([
   "jewelry_sales",
@@ -101,6 +106,7 @@ const protectedTables = new Set<string>([
   "book_events",
   "correction_pending",
   "correction_records",
+  "posting_requests",
 ]);
 export const pendingKeys = [
   "pos-jewelry-sale-pending-v1",
@@ -123,6 +129,10 @@ export interface RecoverySummary {
   readonly pawn?: ReturnType<PawnStore["verifyRecovery"]>;
   readonly corrections?: ReturnType<OwnerCorrectionsStore["verifyRecovery"]>;
   readonly books?: ReturnType<DailyBooksStore["verifyRecovery"]>;
+  readonly posting?: Omit<
+    ReturnType<typeof verifyPostingJournal>,
+    "pendingIds"
+  > & { readonly pendingCount: number };
 }
 type PortableCell =
   | null
@@ -201,6 +211,9 @@ const tableColumns: Record<(typeof tables)[number], string> = {
     "id,date,revision,operation,at_utc,actor_id,device_id,branch_id,evidence",
   book_audit: "event_id,retry_id,payload_hash",
   book_resolutions: "id,operation,event_id,actor_id,at_utc",
+  posting_control: "singleton,evidence",
+  posting_requests: "id,actor_id,payload_hash,evidence",
+  posting_events: "id,request_id,at_utc,evidence",
 };
 const columns = (table: (typeof tables)[number]) =>
   tableColumns[table].split(",");
@@ -269,6 +282,13 @@ function stores(
   return { rates, inventory, sales };
 }
 /** Complete application evidence verification; does not migrate an input archive. */
+function postingSummary(
+  db: SqliteExecutor,
+  protection: SaleEvidenceProtection,
+) {
+  const { pendingIds, ...summary } = verifyPostingJournal(db, protection);
+  return { ...summary, pendingCount: pendingIds.length };
+}
 export function verifyRecoveryDatabase(
   db: SqliteConnection,
   protection: SaleEvidenceProtection,
@@ -284,9 +304,14 @@ export function verifyRecoveryDatabase(
     (t) =>
       (catalog.length >= 5 || !t.startsWith("pawn_")) &&
       (catalog.length >= 6 || !t.startsWith("book_")) &&
-      (catalog.length >= 7 || !t.startsWith("correction_")),
+      (catalog.length >= 7 || !t.startsWith("correction_")) &&
+      (catalog.length >= 8 || !t.startsWith("posting_")),
   );
-  const known = new Set(["_pos_migrations", ...includedTables]);
+  const known = new Set<string>([
+    "_pos_migrations",
+    ...includedTables,
+    ...(catalog.length >= 8 ? ["posting_local_binding"] : []),
+  ]);
   for (const row of db.all(
     "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
   ))
@@ -314,6 +339,7 @@ export function verifyRecoveryDatabase(
     throw new RecoveryError();
   return {
     ...saleSummary,
+    ...(catalog.length >= 8 ? { posting: postingSummary(db, protection) } : {}),
     ...(catalog.length >= 7
       ? {
           corrections: new OwnerCorrectionsStore(
@@ -461,7 +487,7 @@ export class ProtectedRecoveryService {
           );
         }
         payload = JSON.stringify({
-          version: "GOLD-PROTECTED-BACKUP-V4",
+          version: "GOLD-PROTECTED-BACKUP-V5",
           archiveId: randomUUID(),
           createdAtUtc: new Date().toISOString(),
           migrations: copy
@@ -697,6 +723,11 @@ export class ProtectedRecoveryService {
       "confirm_recovery_continuity",
       credential,
       (tx, actor, at) => {
+        if (
+          before.posting &&
+          !sameContent(before.posting, postingSummary(tx, this.protection))
+        )
+          throw new RecoveryError("recovery_continuity_required");
         if (before.corrections) {
           const salesHere = new JewelrySaleStore(
               this.db,
@@ -800,6 +831,7 @@ export async function restoreProtectedArchive(
   protection: SaleEvidenceProtection,
   trustedOwnerFingerprint: string,
   stage: (code: "import" | "verify" | "lock" | "publish") => void = () => {},
+  syntheticTarget = false,
 ): Promise<RecoverySummary> {
   recoveryPassphrase(key);
   const expectedOwner = captureOwnerFingerprint(trustedOwnerFingerprint);
@@ -831,7 +863,8 @@ export async function restoreProtectedArchive(
     (content.version !== "GOLD-PROTECTED-BACKUP-V1" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V2" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V3" &&
-      content.version !== "GOLD-PROTECTED-BACKUP-V4") ||
+      content.version !== "GOLD-PROTECTED-BACKUP-V4" &&
+      content.version !== "GOLD-PROTECTED-BACKUP-V5") ||
     typeof content.archiveId !== "string" ||
     !/^[0-9a-f-]{36}$/.test(content.archiveId)
   )
@@ -844,13 +877,16 @@ export async function restoreProtectedArchive(
       ? 5
       : content.version === "GOLD-PROTECTED-BACKUP-V3"
         ? 6
-        : 7;
+        : content.version === "GOLD-PROTECTED-BACKUP-V4"
+          ? 7
+          : 8;
   const archiveCatalog = APP_MIGRATIONS.slice(0, head);
   const archiveTables = tables.filter(
     (t) =>
       (head >= 5 || !t.startsWith("pawn_")) &&
       (head >= 6 || !t.startsWith("book_")) &&
-      (head >= 7 || !t.startsWith("correction_")),
+      (head >= 7 || !t.startsWith("correction_")) &&
+      (head >= 8 || !t.startsWith("posting_")),
   );
   const data = archiveFields(content.data, archiveTables);
   const identity = data.rate_identity;
@@ -920,6 +956,7 @@ export async function restoreProtectedArchive(
         if (
           table === "jewelry_sale_sequence" ||
           table === "recovery_control" ||
+          table === "posting_control" ||
           table === "pawn_sequence"
         ) {
           if (rows.length !== 1) throw new RecoveryError();
@@ -976,6 +1013,13 @@ export async function restoreProtectedArchive(
     const at = new Date().toISOString();
     stage("lock");
     db.transaction((tx) => {
+      disableRestoredPosting(
+        tx,
+        content.archiveId as string,
+        at,
+        syntheticTarget,
+        head >= 8,
+      );
       tx.run(
         "UPDATE recovery_control SET locked=1,archive_id=?,restored_at=? WHERE singleton=1",
         [content.archiveId as string, at],
@@ -991,7 +1035,10 @@ export async function restoreProtectedArchive(
         }),
       ]);
     });
-    verifyRecoveryDatabase(db, protection);
+    summary = {
+      ...verifyRecoveryDatabase(db, protection),
+      pendingCount: summary.pendingCount,
+    };
     db.close();
     db = undefined;
     const pendingText = JSON.stringify({

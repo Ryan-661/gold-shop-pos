@@ -812,6 +812,25 @@ body {
 .checkout-page .inventory-facts > div {
   min-width: 0;
 }
+.posting-controls label {
+  display: block;
+  margin-block: 0.8rem;
+}
+.posting-controls input:not([type="checkbox"]),
+.posting-controls select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.posting-controls dd,
+.posting-controls p,
+.posting-digest {
+  overflow-wrap: anywhere;
+}
+.posting-controls button {
+  margin: 0.4rem;
+  white-space: normal;
+}
 .sale-voucher {
   border: 1px solid #ded4be;
   padding: 1rem;
