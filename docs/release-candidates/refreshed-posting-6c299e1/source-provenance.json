@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "6c299e1bcd4184ca0b27de6c493a6533039fbf1e",
+  "acceptedCommit": "1ebcae7b872b371eccdff481ded6a94e81415bda",
+  "tree": "7129fc5ec1b38d36337dc6b8fa97b70b92dfd126",
+  "manifestSha256": "0e4b68d01fed5374e8226c98cadd2f7ac690c4371b25062c4572cf1323a52b17",
+  "softwareZipSha256": "63489d8df9c1079a0ab778fec1908f31916e722fe9b3cbbdb92ac120c6d50938",
+  "sourceWasClean": true,
+  "sourceFileCount": 300,
+  "sourceHashesMatchGitCommit": true,
+  "lockfileSha256": "2249eb6c4d2e22a65a305bfcb25385d69ef073701a22afecba0fba12c35bb74e",
+  "candidateFileCount": 242,
+  "softwareOnlyZipMembers": 243,
+  "version": "0.1.0",
+  "electronVersion": "44.7.0",
+  "rehearsalOnly": true,
+  "softwareZipName": "GoldShopPOS-SYNTHETIC-6c299e1-89594ca3.zip",
+  "evidenceCommitIsBuildSource": false
+}

@@ -1,0 +1,142 @@
+{
+  "recordDate": "2026-10-29",
+  "authorOperated": true,
+  "merge": {
+    "pr": 45,
+    "source": "6c299e1bcd4184ca0b27de6c493a6533039fbf1e",
+    "accepted": "1ebcae7b872b371eccdff481ded6a94e81415bda",
+    "identicalTree": "7129fc5ec1b38d36337dc6b8fa97b70b92dfd126"
+  },
+  "tests": {
+    "passed": 2186,
+    "failed": 0,
+    "files": 86
+  },
+  "typechecks": "passed",
+  "lint": "passed",
+  "scopedFormatting": "passed",
+  "desktopBuild": "passed",
+  "workstationBuild": "passed",
+  "nativeSyntheticPhases": 7,
+  "artifactChecks": {
+    "count": 37,
+    "minMs": 417.9281000000001,
+    "maxMs": 510.5735000000004,
+    "meanMs": 448.0239054054057
+  },
+  "installedCapturedReview": {
+    "languages": ["English", "Burmese"],
+    "capturedFields": 11,
+    "readOnly": true,
+    "previousMetadataSeparate": true,
+    "pendingRecoveryAndColdRestart": true,
+    "freshAuthorization": true,
+    "confirmationReset": true
+  },
+  "installedSyntheticAttempt": {
+    "requestRetained": true,
+    "outcome": "posting_stale",
+    "realActivation": false,
+    "syntheticRestoreOnly": true
+  },
+  "installedPostingEvidenceUnchanged": true,
+  "installedV4History": {
+    "partialPaymentAndFullSettlementReversals": true,
+    "historicalPrincipalKnownZero": true,
+    "historyLinks": true,
+    "coldRestart": true
+  },
+  "pdfs": [
+    {
+      "file": "PAWN-000001-en.pdf",
+      "pages": 2,
+      "paper": "A5",
+      "sizes": [
+        [419.5199890136719, 595.3200073242188],
+        [419.5199890136719, 595.3200073242188]
+      ],
+      "textExtractable": false,
+      "contentInspection": "Agent visually reviewed both rendered pages: reference, current/historical principal (including known zero), refund, linked history and glyph/layout rendering passed. Personal wording and physical printing remain pending.",
+      "sha256": "b5541ddcb888724c6d329a75c61be0b3445bef725add56166b93a675cc4f029f"
+    },
+    {
+      "file": "PAWN-000001-my.pdf",
+      "pages": 2,
+      "paper": "A5",
+      "sizes": [
+        [419.5199890136719, 595.3200073242188],
+        [419.5199890136719, 595.3200073242188]
+      ],
+      "textExtractable": false,
+      "contentInspection": "Agent visually reviewed both rendered pages: reference, current/historical principal (including known zero), refund, linked history and glyph/layout rendering passed. Personal wording and physical printing remain pending.",
+      "sha256": "492045f33cf817df215fc3a276d6c7aecbc7c51e9ff195baa3deb9aed8d79567"
+    },
+    {
+      "file": "PAWN-000002-en.pdf",
+      "pages": 2,
+      "paper": "A5",
+      "sizes": [
+        [419.5199890136719, 595.3200073242188],
+        [419.5199890136719, 595.3200073242188]
+      ],
+      "textExtractable": false,
+      "contentInspection": "Agent visually reviewed both rendered pages: reference, current/historical principal (including known zero), refund, linked history and glyph/layout rendering passed. Personal wording and physical printing remain pending.",
+      "sha256": "0680291e24f2dd4696285db611bd4f588fba12cfdc4d2e7a8cd9c05499878868"
+    },
+    {
+      "file": "PAWN-000002-my.pdf",
+      "pages": 2,
+      "paper": "A5",
+      "sizes": [
+        [419.5199890136719, 595.3200073242188],
+        [419.5199890136719, 595.3200073242188]
+      ],
+      "textExtractable": false,
+      "contentInspection": "Agent visually reviewed both rendered pages: reference, current/historical principal (including known zero), refund, linked history and glyph/layout rendering passed. Personal wording and physical printing remain pending.",
+      "sha256": "3a7c801a1d1c90898ce507e4cae72074381521e949775f6059e53429a894bc8c"
+    }
+  ],
+  "integrity": {
+    "sourceCommit": "6c299e1bcd4184ca0b27de6c493a6533039fbf1e",
+    "acceptedCommit": "1ebcae7b872b371eccdff481ded6a94e81415bda",
+    "identicalTree": "7129fc5ec1b38d36337dc6b8fa97b70b92dfd126",
+    "cleanAtFinalArtifactVerification": true,
+    "sourceFilesMatchCommit": 300,
+    "zipMembersVerified": 243,
+    "candidates": [
+      {
+        "label": "current",
+        "sourceCommit": "6c299e1bcd4184ca0b27de6c493a6533039fbf1e",
+        "files": 242,
+        "candidateUnchanged": true,
+        "installedUnchanged": true,
+        "zipUnchanged": true
+      },
+      {
+        "label": "previous-posting",
+        "sourceCommit": "8f085a40fe138bbd964b4b3c6a087c9877f37b62",
+        "files": 242,
+        "candidateUnchanged": true,
+        "installedUnchanged": true,
+        "zipUnchanged": true
+      },
+      {
+        "label": "previous-summary",
+        "sourceCommit": "45c491ce012e50cf7a0cedde00f1fcb007a39527",
+        "files": 242,
+        "candidateUnchanged": true,
+        "installedUnchanged": true,
+        "zipUnchanged": true
+      }
+    ],
+    "originalNotesUnchanged": 12,
+    "originalCheckoutHeadUnchanged": "45c491ce012e50cf7a0cedde00f1fcb007a39527"
+  },
+  "pendingGates": [
+    "replacement physical machine and Windows account recovery",
+    "Ryan personal wording and keyboard/IME acceptance",
+    "physical printer and A5 acceptance",
+    "actual opening stock, cash at eventual cutover, and named responsibilities",
+    "owner live activation and cutover authorization"
+  ]
+}
