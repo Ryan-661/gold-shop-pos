@@ -57,9 +57,16 @@ const change = (id: string, value: string) =>
 const click = (id: string) => fireEvent.click(document.getElementById(id)!);
 async function reviewedForm() {
   await waitFor(() =>
-    expect(document.getElementById("sale-item")).toBeTruthy(),
+    expect(
+      document.getElementById(`sale-select-${review.item.id}`),
+    ).toBeTruthy(),
   );
-  change("sale-item", review.item.id);
+  click(`sale-select-${review.item.id}`);
+  await waitFor(() =>
+    expect(
+      (document.getElementById("sale-calculate") as HTMLButtonElement).disabled,
+    ).toBe(false),
+  );
   change("sale-combined", "4");
   change("sale-name", command.customer.name);
   change("sale-address", command.customer.address);
@@ -109,6 +116,10 @@ beforeEach(async () => {
   Object.defineProperty(window, "inventory", {
     configurable: true,
     value: {
+      detail: async () => ({
+        ok: true,
+        value: { item: review.item, history: [], sale: null },
+      }),
       list: async () => ({
         ok: true,
         value: { items: [review.item], nextAfter: null },

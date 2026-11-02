@@ -43,7 +43,7 @@ async function run() {
   const timeout = setTimeout(() => {
     console.error(`Sale smoke timeout:${stage}`);
     app.exit(1);
-  }, 120000);
+  }, 180000);
   try {
     await app.whenReady();
     const password = "synthetic-native-sale-owner-passphrase";
@@ -76,6 +76,10 @@ async function run() {
           "Synthetic combined ring",
           "Synthetic separate ring",
           "Synthetic unknown net",
+          ...Array.from(
+            { length: 52 },
+            (_, index) => `TEST lookup လက်စွပ် ${index + 1}`,
+          ),
         ]) {
           await inventory.register(
             {
@@ -105,6 +109,7 @@ async function run() {
             },
             password,
           );
+          // Keep the existing per-attempt owner throttle intact for every fixture.
           await delay(1100);
         }
         const evidence = {
@@ -242,6 +247,23 @@ async function run() {
           `document.getElementById(${JSON.stringify(id)}).click()`,
         );
       }
+      async function searchText(text: string) {
+        await enter("sale-item-search", text);
+        await evaluate("document.getElementById('sale-item-search').focus()");
+        wc.sendInputEvent({ type: "keyDown", keyCode: "Return" });
+        wc.sendInputEvent({ type: "keyUp", keyCode: "Return" });
+      }
+      async function scan(code: string) {
+        await enter("sale-item-search", "");
+        await evaluate("document.getElementById('sale-item-search').focus()");
+        for (const keyCode of code)
+          wc.sendInputEvent({ type: "char", keyCode });
+        await wait(
+          `document.getElementById('sale-item-search').value===${JSON.stringify(code)}`,
+        );
+        wc.sendInputEvent({ type: "keyDown", keyCode: "Return" });
+        wc.sendInputEvent({ type: "keyUp", keyCode: "Return" });
+      }
       async function navigate(url: string, condition: string) {
         await evaluate(
           `(()=>{const a=document.createElement('a');a.href=${JSON.stringify(url)};document.body.append(a);a.click();a.remove();})()`,
@@ -258,6 +280,17 @@ async function run() {
         for (const lang of ["en", "my"]) {
           await language(lang);
           await evaluate("document.fonts.ready.then(()=>true)");
+          if (
+            lang === "my" &&
+            (await evaluate("!!document.querySelector('.checkout-lookup')"))
+          ) {
+            assert.equal(
+              await evaluate(
+                "document.querySelector('.checkout-lookup h2').textContent.includes('ငွေရှင်းရန်')",
+              ),
+              true,
+            );
+          }
           for (const width of [375, 768, 1280]) {
             wc.enableDeviceEmulation({
               screenPosition: "desktop",
@@ -281,12 +314,24 @@ async function run() {
               path.join(shots, `${name}-${lang}-${width}.png`),
               (await wc.capturePage()).toPNG(),
             );
+            if (name === "lookup-results") {
+              await evaluate(
+                "document.querySelector('[data-checkout-selected]').scrollIntoView({block:'center'})",
+              );
+              writeFileSync(
+                path.join(shots, `${name}-${lang}-${width}-selected.png`),
+                (await wc.capturePage()).toPNG(),
+              );
+            }
           }
         }
         wc.disableDeviceEmulation();
       }
       stage = "checkout-ui";
-      await navigate("/checkout", "!!document.getElementById('sale-item')");
+      await navigate(
+        "/checkout",
+        "!!document.getElementById('sale-item-search')",
+      );
       const before = runtime.connection.get(
         "SELECT count(*) AS n FROM jewelry_sales",
       )!.n;
@@ -295,12 +340,107 @@ async function run() {
           search: "Synthetic combined",
           after: null,
         }).items[0]!;
-        stage = "stock-options";
+        stage = "lookup-pagination";
+        const first = runtime.inventory.list({
+          search: "TEST lookup",
+          after: null,
+        });
+        assert.equal(first.items.length, 50);
+        assert.ok(first.nextAfter);
+        const secondPage = runtime.inventory.list({
+          search: "TEST lookup",
+          after: first.nextAfter,
+        });
+        assert.equal(secondPage.items.length, 2);
+        const laterItem = secondPage.items.at(-1)!;
+        await searchText("TEST lookup");
         await wait(
-          "[...document.querySelectorAll('#sale-item option')].some(o=>o.textContent.includes('Synthetic unknown net')&&o.disabled)",
+          "document.querySelectorAll('[data-checkout-match]').length===50",
+        );
+        assert.equal(
+          await evaluate(
+            `!!document.getElementById(${JSON.stringify(`sale-select-${laterItem.id}`)})`,
+          ),
+          false,
+        );
+        await click("sale-item-more");
+        await wait(
+          "document.querySelectorAll('[data-checkout-match]').length===52",
+        );
+        stage = "lookup-burmese-description";
+        await searchText("လက်စွပ်");
+        await wait(
+          "document.querySelectorAll('[data-checkout-match]').length===50",
+        );
+        assert.equal(
+          await evaluate("document.getElementById('sale-calculate').disabled"),
+          true,
+        );
+        await click("sale-item-more");
+        await wait(
+          "document.querySelectorAll('[data-checkout-match]').length===52",
+        );
+        await click(`sale-select-${laterItem.id}`);
+        await wait("!document.getElementById('sale-calculate').disabled");
+        await layouts("lookup-results");
+        await evaluate("document.getElementById('sale-item-search').focus()");
+        wc.sendInputEvent({ type: "keyDown", keyCode: "Tab" });
+        wc.sendInputEvent({ type: "keyUp", keyCode: "Tab" });
+        assert.equal(
+          await evaluate("document.activeElement.id"),
+          "sale-item-search-submit",
+        );
+        wc.sendInputEvent({
+          type: "keyDown",
+          keyCode: "Tab",
+          modifiers: ["shift"],
+        });
+        wc.sendInputEvent({
+          type: "keyUp",
+          keyCode: "Tab",
+          modifiers: ["shift"],
+        });
+        assert.equal(
+          await evaluate("document.activeElement.id"),
+          "sale-item-search",
+        );
+        await enter("sale-combined", "4");
+        await enter("sale-name", "TEST retained customer");
+        await enter("sale-address", "TEST retained address");
+        await enter("sale-tender", "1000000");
+        await click("sale-calculate");
+        await wait("!!document.querySelector('[data-sale-review]')");
+        stage = "lookup-scanner-and-drafts";
+        await scan(item.lookupCode.toLowerCase());
+        await wait(
+          `document.querySelector('[data-checkout-selected]').textContent.includes(${JSON.stringify(item.lookupCode)})`,
+        );
+        assert.equal(
+          await evaluate("!!document.querySelector('[data-sale-review]')"),
+          false,
+        );
+        assert.equal(
+          await evaluate("document.getElementById('sale-name').value"),
+          "TEST retained customer",
+        );
+        assert.equal(
+          await evaluate("document.getElementById('sale-tender').value"),
+          "1000000",
+        );
+        await click("sale-calculate");
+        await wait("!!document.querySelector('[data-sale-review]')");
+        assert.equal(
+          runtime.connection.get("SELECT count(*) AS n FROM jewelry_sales")!.n,
+          before,
+        );
+        stage = "stock-options";
+        await searchText("Synthetic unknown");
+        await wait(
+          "[...document.querySelectorAll('[data-checkout-match]')].some(o=>o.textContent.includes('Synthetic unknown net')&&o.querySelector('button').disabled)",
         );
         stage = "review";
-        await enter("sale-item", item.id);
+        await scan(item.lookupCode);
+        await wait("!document.getElementById('sale-calculate').disabled");
         await enter("sale-combined", "၄");
         await enter("sale-name", "စမ်းသပ် ဝယ်သူ");
         await enter("sale-address", "စမ်းသပ် ရွာ");
@@ -446,10 +586,21 @@ async function run() {
           ),
           false,
         );
+        const remainingFirst = runtime.inventory.list({
+          search: "",
+          after: null,
+        });
+        assert.equal(remainingFirst.items.length, 50);
+        assert.ok(remainingFirst.nextAfter);
+        const remainingLast = runtime.inventory.list({
+          search: "",
+          after: remainingFirst.nextAfter,
+        });
         assert.equal(
-          runtime.inventory.list({ search: "", after: null }).items.length,
-          2,
+          remainingFirst.items.length + remainingLast.items.length,
+          54,
         );
+        assert.equal(remainingLast.nextAfter, null);
         await delay(1100);
         const board = runtime.store.read();
         await runtime.store.write(
@@ -547,15 +698,33 @@ async function run() {
         await wait("document.body.textContent.includes('SALE-000001')");
         await layouts("history");
         stage = "separate-review";
-        await navigate("/checkout", "!!document.getElementById('sale-item')");
+        await navigate(
+          "/checkout",
+          "!!document.getElementById('sale-item-search')",
+        );
+        stage = "lookup-sold-code";
+        const sold = runtime.connection.get(
+          "SELECT id,lookup_code FROM inventory_items WHERE title=?",
+          ["Synthetic combined ring"],
+        )!;
+        await scan(sold.lookup_code as string);
         await wait(
-          "[...document.querySelectorAll('#sale-item option')].some(o=>o.textContent.includes('Synthetic separate ring'))",
+          `!!document.getElementById(${JSON.stringify(`sale-select-${sold.id}`)})?.disabled`,
+        );
+        assert.equal(
+          await evaluate("document.getElementById('sale-calculate').disabled"),
+          true,
+        );
+        await searchText("Synthetic separate ring");
+        await wait(
+          "[...document.querySelectorAll('[data-checkout-match]')].some(o=>o.textContent.includes('Synthetic separate ring'))",
         );
         const second = runtime.inventory.list({
           search: "Synthetic separate ring",
           after: null,
         }).items[0]!;
-        await enter("sale-item", second.id);
+        await click(`sale-select-${second.id}`);
+        await wait("!document.getElementById('sale-calculate').disabled");
         await enter("sale-mode", "separate");
         await enter("sale-making", "၃");
         await enter("sale-profit", "၁");

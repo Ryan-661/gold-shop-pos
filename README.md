@@ -1,5 +1,7 @@
 # Gold Shop POS
 
+[Fast Checkout Lookup v1](docs/validation/fast-checkout-lookup-v1.md) adds existing item-code and English/Burmese description search to checkout, with cursor pagination, scanner-style Enter and explicit ambiguous selection. It preserves customer/payment drafts and the existing reviewed-sale and owner/posting/recovery guards. Capability review is pending; the frozen release candidate does not include this change.
+
 Operational posting boundary v1 is implemented on this branch for technical review under the owner's implementation-only policy approval. [Capability and safeguards](docs/operational-posting-boundary-v1.md), [validation](docs/validation/operational-posting-boundary-v1.md). A profile starts disabled; fresh owner authorization, independent candidate-digest review, protected local binding and all recovery/uncertainty checks are required for operational writes. Restart never remembers privileged login. Packaged rehearsal remains ineligible; checkout lab authority cannot activate an operational profile. The historical capability descriptions below remain scoped evidence. Real activation, opening data and cutover remain unauthorized.
 
 [First Workstation Release & Supervised Cutover preparation](docs/first-workstation-release.md) now records candidate evidence, remaining distribution/activation work and the supervised handover procedure. This is preparation only; live posting remains disabled.
