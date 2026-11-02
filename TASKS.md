@@ -1,5 +1,10 @@
 # Tasks and decisions
 
+## Fast Checkout Lookup v1 — draft capability ready for review
+
+- [x] Add existing-code and English/Burmese description lookup using the existing paged inventory API, scanner-style Enter, explicit ambiguous selection, detail-checked eligibility and visible loading/empty/error reasons. Preserve customer/payment drafts, invalidate item price review and retain protected-request/owner/posting guards. [Scope and validation](docs/validation/fast-checkout-lookup-v1.md).
+- [x] Complete 40 focused UI tests, 2,208 full-suite tests (87 files, explicit two-worker/30-second runner allowance), typechecks, lint, checkout/workstation builds, scoped formatting and isolated native search, selection, review and recovery across all three restart phases. Include Unicode, stale-response, ambiguity, sold/unknown-evidence and pending-lock regressions; preserve original notes and all frozen files/ZIPs. Deliver as one draft capability PR; technical acceptance and merge remain pending. [Evidence, failed attempts and limitations](docs/validation/fast-checkout-lookup-v1.md). No frozen-candidate rebuild, real data entry, activation or cutover was performed.
+
 ## Operational posting boundary v1 — draft implementation ready for review
 
 - [x] Fix PR #45 P2: show the complete captured pending-activation review read-only before final confirmation, separate from previously accepted metadata; retain fresh authorization and block missing review. Six bilingual restart/lost-response/missing-review regressions failed before the fix and pass afterward; 21 focused UI tests, typechecks, lint, workstation bundle and scoped formatting pass. Six synthetic checkout layout samples pass. [Correction evidence and historical candidate limits](docs/validation/operational-posting-boundary-v1.md#pr-45-p2-correction--captured-activation-review). The preserved `8f085a4` candidate does not contain this correction; no new candidate, full-suite rerun or installed/native operational rehearsal is claimed. PR remains draft/unmerged; live activation/cutover remain unauthorized.

@@ -909,3 +909,71 @@ body {
     column-gap: 1.5rem;
   }
 }
+
+.checkout-lookup {
+  margin-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.checkout-lookup fieldset {
+  min-width: 0;
+  border: 1px solid #ded4be;
+  padding: 1rem;
+}
+.checkout-lookup-controls {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.checkout-lookup-controls input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.checkout-lookup input,
+.checkout-lookup button {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+  padding: 0.65rem;
+}
+.checkout-lookup button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.checkout-lookup :focus-visible {
+  outline: 3px solid #75520f;
+  outline-offset: 3px;
+}
+.checkout-lookup-results {
+  padding: 0;
+  list-style: none;
+  max-height: 25rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.checkout-lookup-results li {
+  display: flex;
+  gap: 1rem;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-block-end: 1px solid #ded4be;
+  padding-block: 1rem;
+}
+.checkout-lookup-results li > div {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+.checkout-lookup-results p {
+  margin-block: 0.35rem;
+}
+.checkout-item-code {
+  overflow-wrap: anywhere;
+}
+[data-checkout-selected] {
+  padding: 1rem;
+  border: 1px solid #ded4be;
+  background: #fffaf0;
+  margin-top: 1rem;
+}

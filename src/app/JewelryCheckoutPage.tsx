@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -19,6 +19,7 @@ import {
   clearSalePending,
 } from "./salePending";
 import { SavedSaleVoucher } from "./JewelrySaleHistoryPage";
+import { CheckoutItemLookup } from "./CheckoutItemLookup";
 
 const initialPricing: SalePricingInput = {
   mode: "combined",
@@ -34,10 +35,10 @@ export function JewelryCheckoutPage() {
   const { t, i18n } = useTranslation(),
     api = window.jewelrySales;
   const [params] = useSearchParams();
-  const [enabled, setEnabled] = useState(false),
-    [items, setItems] = useState<readonly InventoryRegistration[]>([]),
-    [after, setAfter] = useState<string | null>(null);
-  const [itemId, setItemId] = useState(params.get("item") ?? ""),
+  const [enabled, setEnabled] = useState(false);
+  const [selectedItem, setSelectedItem] =
+    useState<InventoryRegistration | null>(null);
+  const [itemId, setItemId] = useState(""),
     [pricing, setPricing] = useState(initialPricing);
   const [customer, setCustomer] = useState({
     name: "",
@@ -89,25 +90,12 @@ export function JewelryCheckoutPage() {
       active = false;
     };
   }, [api]);
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    void window.inventory?.list({ search: "", after }).then(
-      (result) => {
-        if (active && result.ok) {
-          setItems((previous) =>
-            after === null
-              ? result.value.items
-              : [...previous, ...result.value.items],
-          );
-        }
-      },
-      () => {},
-    );
-    return () => {
-      active = false;
-    };
-  }, [enabled, after]);
+  const selectItem = useCallback((item: InventoryRegistration | null) => {
+    setItemId(item?.id ?? "");
+    setSelectedItem(item);
+    setReview(undefined);
+    setReviewed("");
+  }, []);
   useEffect(
     () =>
       window.goldRates?.onChanged(() => {
@@ -150,10 +138,7 @@ export function JewelryCheckoutPage() {
         const command = result.value.command;
         setRecovered(command);
         setItemId(command.review.item.id);
-        setItems((previous) => [
-          command.review.item,
-          ...previous.filter((item) => item.id !== command.review.item.id),
-        ]);
+        setSelectedItem(command.review.item);
         setPricing(command.review.pricing);
         setCustomer({
           ...command.customer,
@@ -172,7 +157,7 @@ export function JewelryCheckoutPage() {
     }
   }
   async function calculate() {
-    if (!api || locked) return;
+    if (!api || locked || !selectedItem) return;
     setBusy(true);
     setError(undefined);
     setReview(undefined);
@@ -278,6 +263,14 @@ export function JewelryCheckoutPage() {
         <Link to="/sales">{t("nav.sales")}</Link>
         {" · "}
         <Link to="/sale-history">{t("checkout.history")}</Link>
+        {enabled && !saved && (
+          <CheckoutItemLookup
+            initialItemId={params.get("item")}
+            selected={selectedItem}
+            locked={locked}
+            onSelect={selectItem}
+          />
+        )}
         {!enabled ? (
           <p role="status">{t("checkout.disabled")}</p>
         ) : saved ? (
@@ -296,35 +289,6 @@ export function JewelryCheckoutPage() {
             }}
           >
             <fieldset disabled={locked} className="inventory-draft">
-              <label htmlFor="sale-item">{t("checkout.item")}</label>
-              <select
-                id="sale-item"
-                value={itemId}
-                onChange={(e) => {
-                  setItemId(e.currentTarget.value);
-                  setReview(undefined);
-                  setReviewed("");
-                }}
-              >
-                <option value="">{t("checkout.choose")}</option>
-                {items.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                    disabled={!item.purity || !item.measurements.netGold}
-                  >
-                    {item.draft.title} — {item.lookupCode}
-                  </option>
-                ))}
-              </select>
-              <p>{items.find((item) => item.id === itemId)?.lookupCode}</p>
-              <button
-                type="button"
-                onClick={() => setAfter(items.at(-1)?.id ?? null)}
-                disabled={!items.length}
-              >
-                {t("checkout.next")}
-              </button>
               <label htmlFor="sale-mode">{t("checkout.mode")}</label>
               <select
                 id="sale-mode"
@@ -413,6 +377,7 @@ export function JewelryCheckoutPage() {
               <button
                 type="button"
                 id="sale-calculate"
+                disabled={!selectedItem}
                 onClick={() => void calculate()}
               >
                 {t("checkout.calculate")}

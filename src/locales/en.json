@@ -199,7 +199,29 @@
     "sale_disabled": "Live financial posting is disabled. Use the isolated development lab.",
     "sale_clock_blocked": "The clock moved backwards. Saving is blocked pending investigation.",
     "sale_not_enrolled": "This isolated profile has no enrolled owner.",
-    "sale_print_failed": "Printing failed; the committed sale remains saved."
+    "sale_print_failed": "Printing failed; the committed sale remains saved.",
+    "lookup": {
+      "title": "Find jewelry for checkout",
+      "label": "Item code or description (English / Burmese)",
+      "search": "Search",
+      "hint": "Type or scan an existing item code, then press Enter. Description matches require selection. Searching never saves a sale.",
+      "loading": "Searching available inventory…",
+      "checking": "Checking the selected item…",
+      "prompt": "Enter a code or description and search, or browse available matches.",
+      "count": "Matches shown: {{count}}",
+      "empty": "No available matches. Check the code or try another description.",
+      "ambiguous": "Multiple matches: explicitly select the intended item.",
+      "matches": "Inventory matches",
+      "select": "Select item",
+      "more": "More matches",
+      "moreHint": "More matches are available. This is not the complete result set.",
+      "sold": "Unavailable: this item has already been sold.",
+      "purity": "Ineligible: purity is not recorded.",
+      "net": "Ineligible: net-gold weight is not recorded. Gross weight cannot replace it.",
+      "selected": "Selected checkout item",
+      "none": "No eligible item selected.",
+      "locked": "Lookup is locked while checkout is busy or a protected request requires recovery."
+    }
   },
   "app": {
     "title": "Gold Shop POS",
