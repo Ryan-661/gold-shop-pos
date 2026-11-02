@@ -56,8 +56,11 @@ export class CustomerBuybackStore {
     readonly lab: boolean,
     readonly restoredReadOnly = false,
   ) {}
+  #canPost(tx: SqliteExecutor = this.db) {
+    return this.owner.posting?.canPost(tx) ?? this.lab;
+  }
   get enabled() {
-    return this.lab && (this.owner.posting?.canPost() ?? true);
+    return this.#canPost();
   }
   #enabled() {
     if (!this.enabled) return buybackFail("buyback_disabled");
@@ -346,7 +349,7 @@ export class CustomerBuybackStore {
       return freezeInventory({ status: "abandoned" });
     if (r) return buybackFail("buyback_storage_unavailable");
     let available =
-      this.enabled &&
+      this.#canPost(tx) &&
       tx.get("SELECT locked FROM recovery_control WHERE singleton=1")
         ?.locked === 0n;
     try {
@@ -393,7 +396,7 @@ export class CustomerBuybackStore {
         const id = pending ? String(pending.id) : pointer;
         return freezeInventory({
           today: myanmarRateDate(at),
-          enabled: this.enabled,
+          enabled: this.#canPost(tx),
           locked:
             tx.get("SELECT locked FROM recovery_control WHERE singleton=1")
               ?.locked !== 0n,

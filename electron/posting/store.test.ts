@@ -36,6 +36,9 @@ import { decryptArchive, encryptArchive } from "../recovery/archive";
 import { JewelrySaleStore } from "../sales/store";
 import { PawnStore } from "../pawn/store";
 import { DailyBooksStore } from "../books/store";
+import { CustomerBuybackStore } from "../buyback/store";
+import { captureBuybackCommand } from "../../src/core/gold/customerBuyback";
+import { fixtureBuybackEntry } from "../../src/core/gold/customerBuyback.test-support";
 import { pawnFixtureCommand } from "../../src/core/pawn/desk.test-support";
 import { readPostingState, serial, verifyPostingJournal } from "./evidence";
 
@@ -189,6 +192,7 @@ describe(
       "commit_pawn",
       "write_books",
       "write_corrections",
+      "write_buyback",
     ] as const)(
       "guards %s at the owner transaction, including final rollback",
       async (operation) => {
@@ -476,6 +480,162 @@ describe(
       expect((await sales.detail(saved.sale.id, fixtureOwner)).id).toBe(
         saved.sale.id,
       );
+    });
+    it("uses explicit operational activation for buybacks without a lab grant and preserves paused pending/history evidence", async () => {
+      const f = await fixture(),
+        buybacks = new CustomerBuybackStore(
+          f.db,
+          f.rates.owner,
+          f.rates,
+          f.sales,
+          f.protection,
+          false,
+        ),
+        labFlag = new CustomerBuybackStore(
+          f.db,
+          f.rates.owner,
+          f.rates,
+          f.sales,
+          f.protection,
+          true,
+        );
+      expect(buybacks.enabled).toBe(false);
+      expect(labFlag.enabled).toBe(false);
+      expect(() => buybacks.review(fixtureBuybackEntry())).toThrow(
+        "buyback_disabled",
+      );
+      await expect(buybacks.prepare({}, fixtureOwner)).rejects.toThrow(
+        "buyback_disabled",
+      );
+      await f.designate();
+      expect(buybacks.enabled).toBe(false);
+      await f.activate();
+      expect(buybacks.enabled).toBe(true);
+      await f.rates.write(
+        {
+          operation: "publish_shop_rate",
+          retryId: randomUUID(),
+          purityGradeId: "15-pae",
+          purpose: "SHOP_BUY",
+          amountText: "7500000",
+          confirm: true,
+          confirmDate: f.rates.read().rateDate,
+          expectedCurrent: null,
+        },
+        fixtureOwner,
+      );
+      const review = buybacks.review(fixtureBuybackEntry()),
+        command = captureBuybackCommand({
+          retryId: randomUUID(),
+          review,
+          customer: {
+            name: "TEST seller",
+            address: "TEST village",
+            phone: null,
+          },
+          sellerEntitled: true,
+          payment: {
+            cash: review.calculation.payableMmk.numerator,
+            mmqr: "0",
+            bank: "0",
+            provider: null,
+            electronicVerified: false,
+            payoutCompleted: true,
+          },
+        });
+      await expect(
+        buybacks.prepare(command, "wrong-synthetic-owner-credential"),
+      ).rejects.toThrow("authorization_denied");
+      expect(f.db.get("SELECT count(*) n FROM buyback_pending")?.n).toBe(0n);
+      await buybacks.prepare(command, fixtureOwner);
+      expect(
+        await buybacks.read(
+          { search: "", after: null, pendingId: command.retryId },
+          fixtureOwner,
+        ),
+      ).toMatchObject({
+        enabled: true,
+        records: [],
+        pending: { status: "prepared", available: true },
+      });
+      const saved = await buybacks.commit(command.retryId, true, fixtureOwner),
+        pending = { ...command, retryId: randomUUID() };
+      expect(saved.reference).toBe("BUY-000001");
+      await buybacks.prepare(pending, fixtureOwner);
+      await f.save(f.command("deactivate"));
+      expect(buybacks.enabled).toBe(false);
+      expect(labFlag.enabled).toBe(false);
+      expect(() => labFlag.review(fixtureBuybackEntry())).toThrow(
+        "buyback_disabled",
+      );
+      await expect(
+        buybacks.prepare({ ...command, retryId: randomUUID() }, fixtureOwner),
+      ).rejects.toThrow("buyback_disabled");
+      await expect(
+        buybacks.commit(pending.retryId, true, fixtureOwner),
+      ).rejects.toThrow("buyback_disabled");
+      expect(
+        await buybacks.recover(pending.retryId, fixtureOwner),
+      ).toMatchObject({
+        status: "prepared",
+        prepared: { id: pending.retryId, command: pending },
+        available: false,
+      });
+      expect(await buybacks.detail(saved.id, fixtureOwner)).toEqual(saved);
+      expect(
+        await buybacks.read(
+          { search: "", after: null, pendingId: pending.retryId },
+          fixtureOwner,
+        ),
+      ).toMatchObject({
+        enabled: false,
+        records: [saved],
+        pending: { status: "prepared", available: false },
+      });
+      expect(await buybacks.recover(command.retryId, fixtureOwner)).toEqual({
+        status: "committed",
+        record: saved,
+      });
+      expect(f.db.get("SELECT count(*) n FROM buyback_records")?.n).toBe(1n);
+      expect(f.db.get("SELECT count(*) n FROM buyback_pending")?.n).toBe(2n);
+      expect(
+        f.db.get("SELECT next_counter FROM buyback_sequence")?.next_counter,
+      ).toBe("2");
+      await expect(f.activate()).rejects.toThrow("posting_blocked");
+      await buybacks.abandon(pending.retryId, fixtureOwner);
+      await f.activate();
+      expect(buybacks.enabled).toBe(true);
+      expect(
+        await buybacks.commit(command.retryId, true, fixtureOwner),
+      ).toEqual(saved);
+      expect(f.db.get("SELECT count(*) n FROM buyback_records")?.n).toBe(1n);
+      const finalAttempt = { ...command, retryId: randomUUID() };
+      await buybacks.prepare(finalAttempt, fixtureOwner);
+      const seal = f.protection.seal.bind(f.protection);
+      vi.spyOn(f.protection, "seal").mockImplementationOnce((text) => {
+        const encrypted = seal(text);
+        writeFileSync(f.file, "modified program!");
+        return encrypted;
+      });
+      await expect(
+        buybacks.commit(finalAttempt.retryId, true, fixtureOwner),
+      ).rejects.toThrow("authorization_denied");
+      for (const table of [
+        "buyback_records",
+        "buyback_payments",
+        "buyback_holding",
+        "buyback_audit",
+      ])
+        expect(f.db.get(`SELECT count(*) n FROM ${table}`)?.n).toBe(1n);
+      expect(
+        f.db.get("SELECT count(*) n FROM buyback_resolutions WHERE id=?", [
+          finalAttempt.retryId,
+        ])?.n,
+      ).toBe(0n);
+      expect(
+        f.db.get("SELECT next_counter FROM buyback_sequence")?.next_counter,
+      ).toBe("2");
+      expect(f.posting.canPost()).toBe(false);
     });
     it("allows verified uncommitted book cancellation while paused without cash effects", async () => {
       const f = await fixture();
