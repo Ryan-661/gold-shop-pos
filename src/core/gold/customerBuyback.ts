@@ -1,3 +1,4 @@
+import { captureExchangeBinding } from "./exchangeBinding";
 import {
   addExact,
   compareExact,
@@ -298,20 +299,26 @@ export interface BuybackPayment {
   readonly payoutCompleted: boolean;
 }
 export interface BuybackCommand {
+  readonly exchange?: import("./exchangeBinding").ExchangeBinding;
   readonly retryId: string;
   readonly review: BuybackReview;
   readonly customer: SaleCustomer;
   readonly sellerEntitled: boolean;
   readonly payment: BuybackPayment;
 }
-export function captureBuybackCommand(input: unknown): BuybackCommand {
+export function captureBuybackCommand(
+  input: unknown,
+  binding?: import("./exchangeBinding").ExchangeBinding,
+): BuybackCommand {
   return guard(() => {
+    if (binding) binding = captureExchangeBinding(binding);
     const d = saleFields(input, [
         "retryId",
         "review",
         "customer",
         "sellerEntitled",
         "payment",
+        ...(binding ? ["exchange"] : []),
       ]),
       review = captureBuybackReview(d.review);
     const customer = saleFields(d.customer, ["name", "address", "phone"]);
@@ -338,12 +345,17 @@ export function captureBuybackCommand(input: unknown): BuybackCommand {
       (BigInt(mmqr.numerator) + BigInt(bank.numerator) > 0n &&
         payment.electronicVerified !== true) ||
       compareExact(
-        addExact(addExact(cash, mmqr), bank),
+        addExact(
+          addExact(addExact(cash, mmqr), bank),
+          binding ? wholeSaleMmk(binding.offset) : wholeSaleMmk("0"),
+        ),
         review.calculation.payableMmk,
       ) !== 0
     )
       return buybackFail("invalid_buyback", "payment");
+    if (binding && !sameContent(d.exchange, binding)) return buybackFail();
     const result = freezeInventory({
+      ...(binding ? { exchange: binding } : {}),
       retryId: saleId(d.retryId),
       review,
       customer: customer as unknown as SaleCustomer,

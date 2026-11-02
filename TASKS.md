@@ -1,5 +1,10 @@
 # Tasks and decisions
 
+## Gold Exchange v1 ? implementation in progress
+
+- [x] Owner explicitly approved the combined six-part policy, including same customer, independent grades/rates, per-leg rounding, non-cash offset, actual net settlement and atomic linked SALE/BUY references. [Authoritative rules](docs/shop-rules.md#28-gold-exchange), [combined capability](docs/gold-exchange-v1.md).
+- [ ] Complete implementation, financial/transaction/native/recovery validation and one draft capability PR. Technical/human acceptance remains pending; live activation and cutover remain unauthorized. Preserve profiles, frozen candidates and PR #30.
+
 ## Customer Gold Buyback v1 — draft implementation ready for review
 
 - [x] Owner explicitly approved the combined six-area proposal and synthetic calculation: owner-only one-piece/today-only purchase, verified net/current purity-specific SHOP_BUY, explicit MMK deductions, stone agreement, nearest-100 upward ties/positive negotiated payout, verified full payout/seller evidence, separate used-gold holding and BUY numbering. [Authoritative rules](docs/shop-rules.md#27-gold-buyback), [bounded capability/schema gate](docs/customer-gold-buyback-v1.md). No separate documentation milestone; exchange and live activation/cutover stay unavailable.
