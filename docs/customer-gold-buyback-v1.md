@@ -1,6 +1,6 @@
 # Customer Gold Buyback v1
 
-Implementation in progress on review/customer-gold-buyback-v1 from merged master 4d4aabf. One capability PR; review acceptance, live activation and cutover are not authorized. The owner's explicit approval of the combined proposal and worked example is recorded in [shop rules](shop-rules.md#27-gold-buyback), the authoritative policy source. Earlier recommendations were not approval. Exchange stays separate.
+Implemented for technical review on `review/customer-gold-buyback-v1` from merged `master` at `4d4aabf`, with appended SQLite migration `9` (`customer-buyback-v1`), `GOLD-PROTECTED-BACKUP-V6` recovery coverage and [fresh validation](validation/customer-gold-buyback-v1.md). One draft capability PR; review acceptance, live activation and cutover are not authorized. The owner's explicit approval of the combined proposal and worked example is recorded in [shop rules](shop-rules.md#27-gold-buyback), the authoritative policy source. Earlier recommendations were not approval. Exchange stays separate.
 
 ## Bounded workflow
 

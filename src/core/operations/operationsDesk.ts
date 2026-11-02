@@ -1,3 +1,5 @@
+import type { SavedBuyback } from "../../services/customerBuyback";
+import { captureBuybackCommand } from "../gold/customerBuyback";
 import { addExact, exactRational, type ExactRational } from "../common";
 import {
   captureInventoryRegistration,
@@ -102,6 +104,7 @@ export interface PhysicalGoldPoolSummary {
 }
 
 export interface PhysicalGoldOwnershipReport {
+  readonly usedGoldHolding?: PhysicalGoldPoolSummary;
   readonly shopOwnedStock: PhysicalGoldPoolSummary;
   readonly heldPawnCollateral: PhysicalGoldPoolSummary;
   readonly combinedOnSiteGold: PhysicalGoldPoolSummary;
@@ -226,6 +229,7 @@ export interface OperationsDateActivitySummary {
 }
 
 export interface OperationsCashChannelSummary {
+  readonly buybackPayoutsOutMmk?: string;
   readonly salesInMmk: string;
   readonly pawnRepaymentsInMmk: string;
   readonly manualInMmk: string;
@@ -361,6 +365,7 @@ export function summarizePhysicalGoldPool(
 export function summarizePhysicalGoldOwnership(
   shopItems: readonly InventoryRegistration[],
   pawns: readonly OperationsPawnInput[],
+  buybacks: readonly SavedBuyback[] = [],
 ): PhysicalGoldOwnershipReport {
   const shopOwnedStock = summarizePhysicalGoldPool(shopItems);
   const heldPawns = pawns.filter((entry) => entry.state.returnedAtUtc === null);
@@ -373,17 +378,33 @@ export function summarizePhysicalGoldOwnership(
       : contract.measurements.netGold.conversion.exactValue;
   });
   const heldPawnCollateral = buildGoldPool("customer", heldGrams);
+  const usedGoldHolding = buildGoldPool(
+    "shop",
+    buybacks.map(
+      (record) =>
+        captureBuybackCommand(record.prepared.command).review.calculation
+          .physicalGrams,
+    ),
+  );
   const combinedGrams = addExact(
-    shopOwnedStock.knownNetGoldGrams,
+    addExact(
+      shopOwnedStock.knownNetGoldGrams,
+      usedGoldHolding.knownNetGoldGrams,
+    ),
     heldPawnCollateral.knownNetGoldGrams,
   );
   const totalUnknown =
     shopOwnedStock.unknownNetGoldCount + heldPawnCollateral.unknownNetGoldCount;
   const combinedOnSiteGold: PhysicalGoldPoolSummary = freezeInventory({
     ownership: "combined_on_site",
-    itemCount: shopOwnedStock.itemCount + heldPawnCollateral.itemCount,
+    itemCount:
+      shopOwnedStock.itemCount +
+      heldPawnCollateral.itemCount +
+      usedGoldHolding.itemCount,
     knownNetGoldCount:
-      shopOwnedStock.knownNetGoldCount + heldPawnCollateral.knownNetGoldCount,
+      shopOwnedStock.knownNetGoldCount +
+      heldPawnCollateral.knownNetGoldCount +
+      usedGoldHolding.knownNetGoldCount,
     unknownNetGoldCount: totalUnknown,
     complete: totalUnknown === 0,
     knownNetGoldGrams: combinedGrams,
@@ -396,6 +417,7 @@ export function summarizePhysicalGoldOwnership(
     shopOwnedStock,
     heldPawnCollateral,
     combinedOnSiteGold,
+    ...(buybacks.length ? { usedGoldHolding } : {}),
   });
 }
 
@@ -881,6 +903,8 @@ function summarizeBookDay(input: OperationsBookDayInput): {
     "cashPawnRefunds",
     "principalRefunded",
     "interestRefunded",
+    "cashBuybackPayouts",
+    "buybackPayouts",
   ] as const) {
     if (
       (verifiedTotals[optionalKey] ?? "0") !==
@@ -918,11 +942,15 @@ function summarizeBookDay(input: OperationsBookDayInput): {
   const saleRefundsOutMmk = cashSaleRefundsMmk;
   const pawnRefundsOutMmk = bookMoney(verifiedTotals.cashPawnRefunds ?? "0");
   const manualOutMmk = bookMoney(input.snapshot.cashOut);
+  const buybackPayoutsOutMmk = bookMoney(
+    verifiedTotals.cashBuybackPayouts ?? "0",
+  );
   const totalOutMmk = (
     BigInt(loanPayoutsOutMmk) +
     BigInt(saleRefundsOutMmk) +
     BigInt(pawnRefundsOutMmk) +
-    BigInt(manualOutMmk)
+    BigInt(manualOutMmk) +
+    BigInt(buybackPayoutsOutMmk)
   ).toString();
   const netCashMovementMmk = (
     BigInt(totalInMmk) - BigInt(totalOutMmk)
@@ -989,6 +1017,7 @@ function summarizeBookDay(input: OperationsBookDayInput): {
       manualInMmk,
       totalInMmk,
       loanPayoutsOutMmk,
+      ...(verifiedTotals.buybackPayouts ? { buybackPayoutsOutMmk } : {}),
       saleRefundsOutMmk,
       pawnRefundsOutMmk,
       manualOutMmk,
@@ -1128,6 +1157,7 @@ export function buildOperationsInspection(input: {
   readonly recoveryLocked: boolean;
   readonly request: OperationsInspectRequest;
   readonly shopItems: readonly InventoryRegistration[];
+  readonly buybacks?: readonly SavedBuyback[];
   readonly sales: readonly OperationsSaleInput[];
   readonly pawns: readonly OperationsPawnInput[];
   readonly todayBook: OperationsBookDayInput;
@@ -1142,9 +1172,12 @@ export function buildOperationsInspection(input: {
   )
     return operationsFail("operations_storage_unavailable");
 
+  if ((input.buybacks?.length ?? 0) > 10000)
+    return operationsFail("operations_storage_unavailable");
   const goldOwnership = summarizePhysicalGoldOwnership(
     input.shopItems,
     input.pawns,
+    input.buybacks,
   );
   const todaySummary = summarizeBookDay(input.todayBook);
   const selectedSummary =

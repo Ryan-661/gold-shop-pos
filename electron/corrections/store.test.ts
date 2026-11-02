@@ -581,7 +581,9 @@ it("upgrades actual head-6 records without modifying earlier migrations, credent
           .slice(0, t === "_pos_migrations" ? 6 : undefined),
       ).toEqual(before[i]),
     );
-    expect(db.get("PRAGMA user_version")?.user_version).toBe(8n);
+    expect(db.get("PRAGMA user_version")?.user_version).toBe(
+      BigInt(APP_MIGRATIONS.length),
+    );
     expect(db.all("PRAGMA foreign_key_check")).toEqual([]);
   } finally {
     db?.close();

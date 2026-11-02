@@ -69,6 +69,12 @@ export function ReportsPage({
           inspection.goldOwnership.shopOwnedStock,
           "shop",
         )}
+        {inspection.goldOwnership.usedGoldHolding &&
+          renderGoldPoolCard(
+            t("buyback.holding"),
+            inspection.goldOwnership.usedGoldHolding,
+            "used",
+          )}
         {renderGoldPoolCard(
           t("operations.reports.pawnPoolTitle"),
           inspection.goldOwnership.heldPawnCollateral,
@@ -122,6 +128,19 @@ export function ReportsPage({
                 inspection.selectedPaymentChannels.cash.totalInMmk,
               )}
             </dd>
+            {inspection.selectedPaymentChannels.cash.buybackPayoutsOutMmk !==
+              undefined && (
+              <>
+                <dt>{t("buyback.cashOut")}</dt>
+                <dd>
+                  {formatOperationsMmk(
+                    t,
+                    inspection.selectedPaymentChannels.cash
+                      .buybackPayoutsOutMmk,
+                  )}
+                </dd>
+              </>
+            )}
             <dt>{t("operations.reports.cashLoansOut")}</dt>
             <dd>
               {formatOperationsMmk(

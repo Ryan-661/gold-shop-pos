@@ -622,7 +622,7 @@ describe(
       const payload = JSON.parse(
         await decryptArchive(readFileSync(archive), fixtureKey),
       );
-      expect(payload.version).toBe("GOLD-PROTECTED-BACKUP-V5");
+      expect(payload.version).toBe("GOLD-PROTECTED-BACKUP-V6");
       expect(payload.data.posting_local_binding).toBeUndefined();
       const target = path.join(f.root, "restored"),
         protection = independentTestProtection();
@@ -726,8 +726,10 @@ describe(
       data.version = "GOLD-PROTECTED-BACKUP-V4";
       data.migrations = data.migrations.slice(0, 7);
       delete data.summary.posting;
+      delete data.summary.buybacks;
       for (const key of Object.keys(data.data))
-        if (key.startsWith("posting_")) delete data.data[key];
+        if (key.startsWith("posting_") || key.startsWith("buyback_"))
+          delete data.data[key];
       writeFileSync(
         old,
         await encryptArchive(JSON.stringify(data), fixtureKey),

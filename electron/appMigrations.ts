@@ -5,6 +5,7 @@ import { RECOVERY_MIGRATION } from "./recovery/migration.js";
 import { PAWN_MIGRATION } from "./pawn/migrations.js";
 import { BOOK_MIGRATION } from "./books/migrations.js";
 import { CORRECTION_MIGRATION } from "./corrections/migrations.js";
+import { BUYBACK_MIGRATION } from "./buyback/migration.js";
 import { POSTING_MIGRATION } from "./posting/migration.js";
 
 /** Keep the applied rate migration bytes unchanged; append reviewed app schemas. */
@@ -17,4 +18,5 @@ export const APP_MIGRATIONS = [
   BOOK_MIGRATION,
   CORRECTION_MIGRATION,
   POSTING_MIGRATION,
+  BUYBACK_MIGRATION,
 ] as const;

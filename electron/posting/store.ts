@@ -44,6 +44,7 @@ const financial = new Set([
   "prepare_pawn",
   "commit_pawn",
   "write_books",
+  "write_buyback",
   "write_corrections",
 ]);
 const nonfinancial = new Set([
@@ -59,6 +60,9 @@ const nonfinancial = new Set([
   "read_pawns",
   "print_pawn",
   "read_books",
+  "read_buybacks",
+  "print_buyback",
+  "abandon_buyback",
   "read_operations_desk",
   "backup_profile",
   "confirm_recovery_continuity",
@@ -259,6 +263,7 @@ export class OperationalPostingStore implements PostingPolicy {
       ["pawn_pending", "pawn_pending_resolutions"],
       ["book_pending", "book_resolutions"],
       ["correction_pending", "correction_resolutions"],
+      ["buyback_pending", "buyback_resolutions"],
     ]) {
       if (
         tx.get(
@@ -463,6 +468,7 @@ export class OperationalPostingStore implements PostingPolicy {
             "pawn_pending",
             "book_pending",
             "correction_pending",
+            "buyback_pending",
           ])
             if (tx.get(`SELECT 1 AS found FROM ${table} LIMIT 1`))
               return failPosting("posting_blocked");

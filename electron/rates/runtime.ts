@@ -1,3 +1,4 @@
+import { CustomerBuybackStore } from "../buyback/store.js";
 import { OwnerCorrectionsStore } from "../corrections/store.js";
 import { OperationsDeskStore } from "../operations/store.js";
 import { app } from "electron";
@@ -96,6 +97,15 @@ export function openRateRuntime(
         "SELECT archive_id FROM recovery_control WHERE singleton=1",
       )?.archive_id === "string",
     );
+    const buybacks = new CustomerBuybackStore(
+      connection,
+      store.owner,
+      store,
+      sales,
+      windowsSaleProtection,
+      salesLab,
+      pawns.restoredReadOnly,
+    );
     const books = new DailyBooksStore(
       connection,
       store.owner,
@@ -104,6 +114,7 @@ export function openRateRuntime(
       windowsSaleProtection,
       salesLab,
       pawns.restoredReadOnly,
+      buybacks,
     );
     const corrections = new OwnerCorrectionsStore(
       connection,
@@ -126,6 +137,7 @@ export function openRateRuntime(
       posting,
       salesLab,
       pawns.restoredReadOnly,
+      buybacks,
     );
     return {
       posting,
@@ -136,6 +148,7 @@ export function openRateRuntime(
       books,
       corrections,
       operations,
+      buybacks,
       connection,
       enrollmentPath,
     };

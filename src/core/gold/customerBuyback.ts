@@ -26,6 +26,7 @@ import { instant, sameContent } from "./shopRateEvidence";
 import { resolveCurrentShopRate } from "./shopRateCurrent";
 import { convertWeightValue } from "./weightConversion";
 import type { RateEntry } from "../../services/goldRateManagement";
+import { manualWeightInputPolicy } from "./manualWeightInput";
 
 export const BUYBACK_POLICY = Object.freeze({
   version: "CUSTOMER-BUYBACK-V1",
@@ -156,6 +157,7 @@ export interface BuybackCalculation {
   readonly payableMmk: ExactRational;
 }
 export interface BuybackReview {
+  readonly sourceInputPolicy: typeof manualWeightInputPolicy;
   readonly entry: BuybackEntry;
   readonly rate: RateEntry;
   readonly measurements: ReturnType<typeof normalizePhysicalMeasurements>;
@@ -243,6 +245,7 @@ export function calculateBuyback(
     if (BigInt(payableMmk.numerator) <= 0n)
       return buybackFail("invalid_buyback", "negotiatedMmk");
     return freezeInventory({
+      sourceInputPolicy: manualWeightInputPolicy,
       entry,
       rate,
       measurements,
@@ -269,6 +272,7 @@ export function calculateBuyback(
 export function captureBuybackReview(input: unknown): BuybackReview {
   return guard(() => {
     const d = saleFields(input, [
+      "sourceInputPolicy",
       "entry",
       "rate",
       "measurements",

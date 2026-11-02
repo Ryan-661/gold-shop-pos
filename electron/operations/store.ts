@@ -1,3 +1,4 @@
+import type { CustomerBuybackStore } from "../buyback/store.js";
 import { freezeInventory } from "../../src/core/gold/inventoryRegistration.js";
 import { myanmarRateDate } from "../../src/core/gold/shopRateDay.js";
 import {
@@ -36,6 +37,7 @@ export class OperationsDeskStore {
     readonly posting: OperationalPostingStore | undefined,
     readonly lab: boolean,
     readonly restoredReadOnly = false,
+    readonly buybacks?: CustomerBuybackStore,
   ) {}
 
   #readable() {
@@ -142,6 +144,7 @@ export class OperationsDeskStore {
             postingEnabled,
             recoveryLocked,
             shopItems,
+            buybacks: this.buybacks?.validatedBuybacks(tx) ?? [],
             sales,
             pawns,
             todayBook,

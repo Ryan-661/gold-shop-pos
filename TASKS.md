@@ -1,9 +1,10 @@
 # Tasks and decisions
 
-## Customer Gold Buyback v1 — implementation in progress
+## Customer Gold Buyback v1 — draft implementation ready for review
 
 - [x] Owner explicitly approved the combined six-area proposal and synthetic calculation: owner-only one-piece/today-only purchase, verified net/current purity-specific SHOP_BUY, explicit MMK deductions, stone agreement, nearest-100 upward ties/positive negotiated payout, verified full payout/seller evidence, separate used-gold holding and BUY numbering. [Authoritative rules](docs/shop-rules.md#27-gold-buyback), [bounded capability/schema gate](docs/customer-gold-buyback-v1.md). No separate documentation milestone; exchange and live activation/cutover stay unavailable.
-- [ ] Complete exact intake/review, owner-authorized atomic save, payment/holding/audit/retry evidence, bilingual voucher/history, restart and protected recovery; run financial, transaction, UI/native/recovery validation and deliver one draft PR. Implementation and human/deployment acceptance remain pending. Preserve existing notes, seven unrelated Operations Desk edits, profiles, frozen candidates and PR #30.
+- [x] Complete exact intake/review, owner-authorized atomic save, payment/holding/audit/retry evidence, appended migration 9 (`customer-buyback-v1`), linked-sale reversal blocking, Daily Books `buyback_out` outflows, Operations Desk `usedGoldHolding`/payout visibility, Operational Posting Boundary `write_buyback` guard, bilingual A5 voucher/history, restart and `GOLD-PROTECTED-BACKUP-V6` protected recovery. Fresh validation passed: **149 focused tests in 10 files**, **2,331 full-suite tests in 96 files** (`--maxWorkers=2 --testTimeout=30000`), `npm run typecheck`, `tsc -p tsconfig.electron.json`, `npm run lint`, `npm run desktop:build`, `npm run workstation:build`, 5-phase native Windows `npm run buyback:smoke`, `npm run desktop:smoke`, scoped Prettier, whitespace and local-link checks. [Fresh validation and earlier fixes](docs/validation/customer-gold-buyback-v1.md). Existing notes, seven unrelated Operations Desk edits, profiles, frozen candidates and PR #30 remain untouched.
+- [ ] Technical review and human English/Burmese wording, keyboard/IME, physical A5 printer, legal/KYC and replacement-machine acceptance. Gold Exchange (`/exchange`) remains blocked on OPEN owner business rules (`docs/shop-rules.md` #28); live posting and cutover stay disabled.
 
 ## Operations Desk stale-response privacy correction — review pending
 
