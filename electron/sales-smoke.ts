@@ -249,13 +249,17 @@ async function run() {
       }
       async function searchText(text: string) {
         await enter("sale-item-search", text);
+        wc.focus();
         await evaluate("document.getElementById('sale-item-search').focus()");
+        await wait("document.activeElement?.id==='sale-item-search'");
         wc.sendInputEvent({ type: "keyDown", keyCode: "Return" });
         wc.sendInputEvent({ type: "keyUp", keyCode: "Return" });
       }
       async function scan(code: string) {
         await enter("sale-item-search", "");
+        wc.focus();
         await evaluate("document.getElementById('sale-item-search').focus()");
+        await wait("document.activeElement?.id==='sale-item-search'");
         for (const keyCode of code)
           wc.sendInputEvent({ type: "char", keyCode });
         await wait(
@@ -383,27 +387,27 @@ async function run() {
         await click(`sale-select-${laterItem.id}`);
         await wait("!document.getElementById('sale-calculate').disabled");
         await layouts("lookup-results");
-        await evaluate("document.getElementById('sale-item-search').focus()");
-        wc.sendInputEvent({ type: "keyDown", keyCode: "Tab" });
-        wc.sendInputEvent({ type: "keyUp", keyCode: "Tab" });
-        assert.equal(
-          await evaluate("document.activeElement.id"),
-          "sale-item-search-submit",
-        );
-        wc.sendInputEvent({
-          type: "keyDown",
-          keyCode: "Tab",
-          modifiers: ["shift"],
-        });
-        wc.sendInputEvent({
-          type: "keyUp",
-          keyCode: "Tab",
-          modifiers: ["shift"],
-        });
-        assert.equal(
-          await evaluate("document.activeElement.id"),
-          "sale-item-search",
-        );
+        for (const lang of ["my", "en"]) {
+          await language(lang);
+          window.focus();
+          wc.focus();
+          await evaluate("document.getElementById('sale-item-search').focus()");
+          await wait("document.activeElement?.id==='sale-item-search'");
+          wc.sendInputEvent({ type: "keyDown", keyCode: "Tab" });
+          wc.sendInputEvent({ type: "keyUp", keyCode: "Tab" });
+          await wait("document.activeElement?.id==='sale-item-search-submit'");
+          wc.sendInputEvent({
+            type: "keyDown",
+            keyCode: "Tab",
+            modifiers: ["shift"],
+          });
+          wc.sendInputEvent({
+            type: "keyUp",
+            keyCode: "Tab",
+            modifiers: ["shift"],
+          });
+          await wait("document.activeElement?.id==='sale-item-search'");
+        }
         await enter("sale-combined", "4");
         await enter("sale-name", "TEST retained customer");
         await enter("sale-address", "TEST retained address");
@@ -665,6 +669,7 @@ async function run() {
           await enter("sale-print-passphrase", password);
           stage = `print-enter-${lang}`;
           window.focus();
+          wc.focus();
           await evaluate(
             "document.getElementById('sale-print-passphrase').focus()",
           );
