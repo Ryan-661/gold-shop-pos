@@ -45,6 +45,7 @@ export type LocalOwnerOperation =
   | "read_pawns"
   | "print_pawn"
   | "read_books"
+  | "read_operations_desk"
   | "write_books"
   | "abandon_books"
   | "abandon_corrections"
@@ -181,6 +182,7 @@ export class LocalOwnerAuthority {
         "read_pawns",
         "print_pawn",
         "read_books",
+        "read_operations_desk",
         "write_books",
         "backup_profile",
         "confirm_recovery_continuity",

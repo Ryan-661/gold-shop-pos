@@ -12,6 +12,7 @@ import {
   type BookCommand,
   type BookTransaction,
 } from "../../src/core/operations/dailyBooks.js";
+import type { OperationsBookDayInput } from "../../src/core/operations/operationsDesk.js";
 import { freezeInventory } from "../../src/core/gold/inventoryRegistration.js";
 import { myanmarRateDate } from "../../src/core/gold/shopRateDay.js";
 import { instant, later } from "../../src/core/gold/shopRateEvidence.js";
@@ -419,6 +420,48 @@ export class DailyBooksStore {
       pendingCount: unresolved,
       lastAtUtc: events.at(-1)?.atUtc ?? null,
     });
+  }
+  /** Trusted transaction-scoped day projections for Operations Desk v1. */
+  daySummaries(
+    tx: SqliteExecutor,
+    dates: readonly string[],
+    today: string,
+  ): readonly OperationsBookDayInput[] {
+    this.verifyRecovery(tx);
+    const validToday = bookDate(today);
+    const entries = this.#sources(tx),
+      events = this.#history(tx, entries);
+    const availableDates = [
+      ...new Set([
+        validToday,
+        ...events.map((e) => e.command.date),
+        ...entries.map((e) => myanmarRateDate(e.atUtc)),
+      ]),
+    ]
+      .sort()
+      .reverse();
+    return freezeInventory(
+      dates.map((rawDate) => {
+        const date = bookDate(rawDate);
+        const dayEvents = events.filter((e) => e.command.date === date);
+        const dayEntries = entries.filter(
+          (e) => myanmarRateDate(e.atUtc) === date,
+        );
+        const snapshot = this.#snapshot(date, dayEvents, entries);
+        const lastClose =
+          dayEvents.filter((e) => e.command.operation === "close").at(-1) ??
+          null;
+        return {
+          date,
+          snapshot,
+          entries: dayEntries,
+          events: dayEvents,
+          lastClose,
+          closeStale: !!lastClose && lastClose.before.basis !== snapshot.basis,
+          availableDates,
+        };
+      }),
+    );
   }
   async read(input: unknown, passphrase: string): Promise<BookWorkspace> {
     this.#readable();

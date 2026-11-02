@@ -25,6 +25,7 @@ await build({
         "books-smoke": "electron/books-smoke.ts",
         "corrections-smoke": "electron/corrections-smoke.ts",
         "posting-smoke": "electron/posting-smoke.ts",
+        "operations-smoke": "electron/operations-smoke.ts",
       },
       external: ["electron"],
       output: {

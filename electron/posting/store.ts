@@ -59,6 +59,7 @@ const nonfinancial = new Set([
   "read_pawns",
   "print_pawn",
   "read_books",
+  "read_operations_desk",
   "backup_profile",
   "confirm_recovery_continuity",
   "inspect_posting",
@@ -211,10 +212,10 @@ export class OperationalPostingStore implements PostingPolicy {
       throw new AuthorizationDeniedError();
     }
   }
-  canRead() {
+  canRead(tx: SqliteExecutor = this.db) {
     return (
       this.runtime.namespace === "operational" &&
-      readPostingState(this.db).purpose === "operational"
+      readPostingState(tx).purpose === "operational"
     );
   }
   canPost(tx: SqliteExecutor = this.db) {
