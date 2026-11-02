@@ -45,6 +45,10 @@ export type LocalOwnerOperation =
   | "read_pawns"
   | "print_pawn"
   | "read_books"
+  | "read_buybacks"
+  | "write_buyback"
+  | "print_buyback"
+  | "abandon_buyback"
   | "read_operations_desk"
   | "write_books"
   | "abandon_books"
@@ -182,11 +186,15 @@ export class LocalOwnerAuthority {
         "read_pawns",
         "print_pawn",
         "read_books",
+        "read_buybacks",
+        "print_buyback",
         "read_operations_desk",
         "write_books",
+        "write_buyback",
         "backup_profile",
         "confirm_recovery_continuity",
         "abandon_books",
+        "abandon_buyback",
         "abandon_corrections",
         "inspect_posting",
         "prepare_posting",
@@ -245,8 +253,10 @@ export class LocalOwnerAuthority {
             "commit_pawn",
             "abandon_pawn",
             "write_books",
+            "write_buyback",
             "write_corrections",
             "abandon_books",
+            "abandon_buyback",
             "abandon_corrections",
           ].includes(operation)
         )
@@ -258,6 +268,7 @@ export class LocalOwnerAuthority {
             "prepare_pawn",
             "commit_pawn",
             "write_books",
+            "write_buyback",
           ].includes(operation) &&
           tx.get(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='correction_pending'",
@@ -282,8 +293,10 @@ export class LocalOwnerAuthority {
             "commit_pawn",
             "abandon_pawn",
             "write_books",
+            "write_buyback",
             "write_corrections",
             "abandon_books",
+            "abandon_buyback",
             "abandon_corrections",
           ].includes(operation)
         )

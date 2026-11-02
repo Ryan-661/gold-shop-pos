@@ -1,3 +1,4 @@
+import type { CustomerBuybackStore } from "../buyback/store.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
   BookError,
@@ -65,6 +66,7 @@ export class DailyBooksStore {
     readonly protection: SaleEvidenceProtection,
     readonly developmentLab: boolean,
     readonly restoredReadOnly = false,
+    readonly buybacks?: CustomerBuybackStore,
   ) {}
   get enabled() {
     return this.owner.posting?.canPost() ?? this.developmentLab;
@@ -124,6 +126,7 @@ export class DailyBooksStore {
     return [
       ...this.sales.bookTransactions(tx),
       ...this.pawns.bookTransactions(tx),
+      ...(this.buybacks?.bookTransactions(tx) ?? []),
     ].sort(
       (a, b) => a.atUtc.localeCompare(b.atUtc) || a.id.localeCompare(b.id),
     );

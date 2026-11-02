@@ -19,6 +19,15 @@ export function BackupControls() {
     [pendingReviewed, setPendingReviewed] = useState(false),
     [restored, setRestored] = useState(false);
   const active = useRef(false);
+  const [buybackEvidence, setBuybackEvidence] = useState({
+    count: "",
+    reference: "",
+    atUtc: "",
+    counter: "",
+  });
+  const hasBuybacks =
+    !!summary?.buybacks &&
+    (summary.buybacks.count > 0 || summary.buybacks.pendingCount > 0);
   const [bookEvents, setBookEvents] = useState(""),
     [bookAt, setBookAt] = useState("");
   const [correctionEvents, setCorrectionEvents] = useState(""),
@@ -55,6 +64,8 @@ export function BackupControls() {
         complete &&
         pendingReviewed &&
         !!counter &&
+        (!hasBuybacks ||
+          (!!buybackEvidence.count && !!buybackEvidence.counter)) &&
         (!hasBooks || !!bookEvents) &&
         (!hasCorrections || !!correctionEvents) &&
         (!hasPawns || (!!pawnEvidence.counter && !!pawnEvidence.events))));
@@ -82,6 +93,15 @@ export function BackupControls() {
                     nextCounter: counter,
                     complete,
                     pendingReviewed,
+                    ...(hasBuybacks
+                      ? {
+                          buybackCount: buybackEvidence.count,
+                          buybackLastReference:
+                            buybackEvidence.reference || null,
+                          buybackLastAtUtc: buybackEvidence.atUtc || null,
+                          buybackNextCounter: buybackEvidence.counter,
+                        }
+                      : {}),
                     ...(hasCorrections
                       ? {
                           correctionEvents,
@@ -210,6 +230,30 @@ export function BackupControls() {
               <div>
                 <dt>{t("corrections.pendingCount")}</dt>
                 <dd>{summary.corrections.pendingCount}</dd>
+              </div>
+            </>
+          )}
+          {summary.buybacks && (
+            <>
+              <div>
+                <dt>{t("buyback.count")}</dt>
+                <dd>{summary.buybacks.count}</dd>
+              </div>
+              <div>
+                <dt>{t("buyback.reference")}</dt>
+                <dd>{summary.buybacks.lastReference ?? t("recovery.none")}</dd>
+              </div>
+              <div>
+                <dt>{t("buyback.lastAtUtc")}</dt>
+                <dd>{summary.buybacks.lastAtUtc ?? t("recovery.none")}</dd>
+              </div>
+              <div>
+                <dt>{t("buyback.nextCounter")}</dt>
+                <dd>{summary.buybacks.nextCounter}</dd>
+              </div>
+              <div>
+                <dt>{t("buyback.pendingCount")}</dt>
+                <dd>{summary.buybacks.pendingCount}</dd>
               </div>
             </>
           )}
@@ -433,6 +477,41 @@ export function BackupControls() {
                       maxLength={80}
                       onChange={(e) => setCorrectionAt(e.target.value)}
                     />
+                  </fieldset>
+                )}
+                {hasBuybacks && (
+                  <fieldset>
+                    <legend>{t("buyback.reconcileRecovery")}</legend>
+                    {(["count", "reference", "atUtc", "counter"] as const).map(
+                      (k) => (
+                        <div key={k}>
+                          <label htmlFor={"recovery-buyback-" + k}>
+                            {t(
+                              "buyback." +
+                                (
+                                  {
+                                    count: "count",
+                                    reference: "reference",
+                                    atUtc: "lastAtUtc",
+                                    counter: "nextCounter",
+                                  } as const
+                                )[k],
+                            )}
+                          </label>
+                          <input
+                            id={"recovery-buyback-" + k}
+                            maxLength={80}
+                            value={buybackEvidence[k]}
+                            onChange={(e) =>
+                              setBuybackEvidence({
+                                ...buybackEvidence,
+                                [k]: e.currentTarget.value,
+                              })
+                            }
+                          />
+                        </div>
+                      ),
+                    )}
                   </fieldset>
                 )}
                 {hasBooks && (

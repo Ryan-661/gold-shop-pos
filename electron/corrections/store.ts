@@ -215,6 +215,22 @@ export class OwnerCorrectionsStore {
       lastAtUtc,
     });
   }
+  #buybackDependency(
+    tx: SqliteExecutor,
+    c: ReturnType<typeof captureCorrectionCommand>,
+  ) {
+    if (
+      c.kind === "sale" &&
+      c.operation === "reverse" &&
+      tx.get(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='buyback_records'",
+      ) &&
+      tx.get("SELECT id FROM buyback_records WHERE linked_sale_id=?", [
+        c.targetId,
+      ])
+    )
+      return correctionFail("correction_unavailable");
+  }
   #otherPending(tx: SqliteExecutor) {
     for (const [pending, resolutions] of [
       ["pawn_pending", "pawn_pending_resolutions"],
@@ -279,6 +295,7 @@ export class OwnerCorrectionsStore {
       (tx, a, at) => {
         this.verifyRecovery(tx);
         this.#otherPending(tx);
+        this.#buybackDependency(tx, c);
         if (
           tx.get("SELECT id FROM correction_pending WHERE id=?", [c.retryId])
         ) {
@@ -355,6 +372,7 @@ export class OwnerCorrectionsStore {
         if (r.status !== "prepared" || !r.available)
           return correctionFail("correction_stale");
         this.#otherPending(tx);
+        this.#buybackDependency(tx, r.prepared.command);
         const p = r.prepared,
           record: CorrectionRecord = freezeInventory({
             id: randomUUID(),

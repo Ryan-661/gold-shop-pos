@@ -87,6 +87,11 @@ const InventoryDetailPage = lazy(() =>
   })),
 );
 
+const CustomerBuybackPage = lazy(() =>
+  import("./CustomerBuybackPage").then((module) => ({
+    default: module.CustomerBuybackPage,
+  })),
+);
 const JewelryCheckoutPage = lazy(() =>
   import("./JewelryCheckoutPage").then((module) => ({
     default: module.JewelryCheckoutPage,
@@ -178,6 +183,8 @@ function AppLayout() {
                 element={
                   route.labelKey === "dashboard" ? (
                     <DashboardPage />
+                  ) : route.labelKey === "buyGold" ? (
+                    <CustomerBuybackPage />
                   ) : route.labelKey === "sales" ? (
                     <JewelryPricePreviewPage />
                   ) : route.labelKey === "settings" ? (

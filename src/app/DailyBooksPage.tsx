@@ -427,7 +427,9 @@ export function DailyBooksPage() {
                         to={
                           e.kind === "sale" || e.kind === "sale_refund"
                             ? `/sale-history/${e.recordId}`
-                            : "/pawn"
+                            : e.kind === "buyback_out"
+                              ? `/buy-gold?reference=${encodeURIComponent(e.reference)}`
+                              : "/pawn"
                         }
                       >
                         {e.reference}

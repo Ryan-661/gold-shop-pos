@@ -70,7 +70,12 @@ export interface BookTransaction {
   readonly customer: string;
   readonly item: string;
   readonly kind:
-    "sale" | "pawn_out" | "pawn_in" | "sale_refund" | "pawn_refund";
+    | "sale"
+    | "pawn_out"
+    | "pawn_in"
+    | "sale_refund"
+    | "pawn_refund"
+    | "buyback_out";
   readonly cash: string;
   readonly mmqr: string;
   readonly bank: string;
@@ -79,6 +84,8 @@ export interface BookTransaction {
   readonly interest: string;
 }
 export interface BookTotals {
+  readonly cashBuybackPayouts?: string;
+  readonly buybackPayouts?: string;
   readonly cashSaleRefunds?: string;
   readonly cashPawnRefunds?: string;
   readonly principalRefunded?: string;
@@ -113,6 +120,9 @@ export function totalBookTransactions(
     bankOut: 0n,
   };
   const ids = new Set<string>();
+  let cashBuybackPayouts = 0n,
+    buybackPayouts = 0n,
+    hasBuyback = false;
   let saleRefunds = 0n,
     pawnRefunds = 0n,
     principalRefunded = 0n,
@@ -153,6 +163,12 @@ export function totalBookTransactions(
       if (principal || interest) return bookFail("book_storage_unavailable");
       sums.cashSales += cash;
       sums.sales += total;
+    } else if (e.kind === "buyback_out") {
+      if (principal || interest || total <= 0n)
+        return bookFail("book_storage_unavailable");
+      hasBuyback = true;
+      cashBuybackPayouts += cash;
+      buybackPayouts += total;
     } else if (e.kind === "pawn_out") {
       if (total !== principal || interest)
         return bookFail("book_storage_unavailable");
@@ -165,7 +181,7 @@ export function totalBookTransactions(
       sums.principalRepaid += principal;
       sums.interestReceived += interest;
     } else return bookFail("book_storage_unavailable");
-    if (e.kind === "pawn_out") {
+    if (e.kind === "pawn_out" || e.kind === "buyback_out") {
       sums.mmqrOut += mmqr;
       sums.bankOut += bank;
     } else {
@@ -177,6 +193,12 @@ export function totalBookTransactions(
     ...Object.fromEntries(
       Object.entries(sums).map(([k, v]) => [k, v.toString()]),
     ),
+    ...(hasBuyback
+      ? {
+          cashBuybackPayouts: cashBuybackPayouts.toString(),
+          buybackPayouts: buybackPayouts.toString(),
+        }
+      : {}),
     ...(hasRefund
       ? {
           cashSaleRefunds: saleRefunds.toString(),
@@ -201,7 +223,8 @@ export function expectedBookCash(
     BigInt(cashIn) -
     BigInt(cashOut) -
     BigInt(totals.cashSaleRefunds ?? "0") -
-    BigInt(totals.cashPawnRefunds ?? "0")
+    BigInt(totals.cashPawnRefunds ?? "0") -
+    BigInt(totals.cashBuybackPayouts ?? "0")
   ).toString();
 }
 export function bookDiscrepancy(actual: string, expected: string): string {

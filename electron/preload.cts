@@ -1,3 +1,4 @@
+import type { CustomerBuybackApi } from "../src/services/customerBuyback.js";
 import type { OwnerCorrectionsApi } from "../src/services/ownerCorrections.js";
 import type { OperationsDeskApi } from "../src/services/operationsDesk.js";
 import type { OperationalPostingApi } from "../src/services/operationalPosting.js";
@@ -138,3 +139,20 @@ contextBridge.exposeInMainWorld(
   "operationsDesk",
   Object.freeze(operationsDesk),
 );
+
+const buyback: CustomerBuybackApi = {
+  review: (entry) => ipcRenderer.invoke("pos-buyback:review", { entry }),
+  read: (request, passphrase) =>
+    ipcRenderer.invoke("pos-buyback:read", { request, passphrase }),
+  prepare: (command, passphrase) =>
+    ipcRenderer.invoke("pos-buyback:prepare", { command, passphrase }),
+  commit: (id, reviewed, passphrase) =>
+    ipcRenderer.invoke("pos-buyback:commit", { id, reviewed, passphrase }),
+  recover: (id, passphrase) =>
+    ipcRenderer.invoke("pos-buyback:recover", { id, passphrase }),
+  abandon: (id, passphrase) =>
+    ipcRenderer.invoke("pos-buyback:abandon", { id, passphrase }),
+  print: (id, language, passphrase) =>
+    ipcRenderer.invoke("pos-buyback:print", { id, language, passphrase }),
+};
+contextBridge.exposeInMainWorld("customerBuyback", Object.freeze(buyback));
