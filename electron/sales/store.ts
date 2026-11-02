@@ -4,6 +4,7 @@ import {
   verifyCorrectionContext,
 } from "../corrections/evidence.js";
 import type { CorrectionContext } from "../../src/core/operations/ownerCorrections.js";
+import type { OperationsSaleInput } from "../../src/core/operations/operationsDesk.js";
 import {
   captureInventoryRegistration,
   freezeInventory,
@@ -305,6 +306,27 @@ export class JewelrySaleStore {
         lastAtUtc: last ? String(last.at_utc) : null,
       };
     });
+  }
+  /** Trusted transaction-scoped validated sales + corrections for Operations Desk v1. */
+  validatedSales(
+    tx: SqliteExecutor = this.connection,
+  ): readonly OperationsSaleInput[] {
+    this.#sequence(tx);
+    if (!this.owner.identity(tx)) return saleFail("sale_storage_unavailable");
+    const rows = tx.all(
+      "SELECT id FROM jewelry_sales ORDER BY length(counter),counter",
+    );
+    return freezeInventory(
+      rows.map((row) => {
+        const id = saleId(row.id);
+        const context = this.correctionContext(tx, id);
+        return {
+          sale: context.sale,
+          reversed: context.reversed,
+          corrections: correctionRecords(tx, this.protection, "sale", id),
+        };
+      }),
+    );
   }
   /** Trusted transaction-scoped read model; never accepts renderer evidence. */
   bookTransactions(

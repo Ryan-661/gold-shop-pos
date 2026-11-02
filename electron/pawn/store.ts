@@ -5,6 +5,7 @@ import {
   verifyCorrectionContext,
 } from "../corrections/evidence.js";
 import type { CorrectionContext } from "../../src/core/operations/ownerCorrections.js";
+import type { OperationsPawnInput } from "../../src/core/operations/operationsDesk.js";
 import {
   assessPawn,
   capturePawnCommand,
@@ -499,6 +500,31 @@ export class PawnStore {
     if (!equal(raw, { command, policy, standard, prepared }))
       return pawnFail("pawn_storage_unavailable");
     return freezeInventory({ command, policy, standard, prepared });
+  }
+  /** Trusted transaction-scoped validated pawns + corrections for Operations Desk v1. */
+  validatedPawns(
+    tx: SqliteExecutor = this.connection,
+    atDate: string,
+    alreadyVerified = false,
+  ): readonly OperationsPawnInput[] {
+    if (!alreadyVerified) this.verifyRecovery(tx);
+    const actor = this.#actor(tx);
+    const rows = tx.all(
+      "SELECT id FROM pawn_contracts ORDER BY length(counter),counter",
+    );
+    return freezeInventory(
+      rows.map((row) => {
+        const id = text(row, "id");
+        const loaded = this.#load(tx, id, actor);
+        return {
+          state: loaded.state,
+          assessment: assessPawn(loaded.state, atDate),
+          events: loaded.events,
+          paymentReversals: loaded.paymentReversals,
+          corrections: correctionRecords(tx, this.protection, "pawn", id),
+        };
+      }),
+    );
   }
   verifyRecovery(db: SqliteExecutor = this.connection) {
     const actor = this.#actor(db),

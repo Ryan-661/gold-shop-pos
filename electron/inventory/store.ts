@@ -228,6 +228,24 @@ export class InventoryStore {
       return rows.length;
     });
   }
+  /** Trusted transaction-scoped available shop-owned stock items for Operations Desk v1. */
+  availableItems(
+    tx: SqliteExecutor = this.#connection,
+  ): readonly InventoryRegistration[] {
+    const rows = tx.all(
+      `SELECT * FROM inventory_items WHERE branch_id=(SELECT branch_id FROM rate_identity WHERE singleton=1) ${this.#sales ? (this.currentSale ? "AND NOT EXISTS(SELECT 1 FROM jewelry_sales s WHERE s.item_id=inventory_items.id AND NOT EXISTS(SELECT 1 FROM correction_stock c WHERE c.sale_id=s.id))" : "AND NOT EXISTS(SELECT 1 FROM jewelry_sales s WHERE s.item_id=inventory_items.id) AND NOT EXISTS(SELECT 1 FROM jewelry_sale_movements m WHERE m.item_id=inventory_items.id)") : ""} ORDER BY id`,
+    );
+    if (rows.length > 100000)
+      throw new InventoryError("inventory_storage_unavailable");
+    return freezeInventory(
+      rows.map((row) => {
+        const item = this.#item(row);
+        if (this.currentSale && this.currentSale(tx, item.id))
+          throw new InventoryError("inventory_storage_unavailable");
+        return item;
+      }),
+    );
+  }
   list(input: InventoryListRequest): InventoryPage {
     const request = inventoryFields(inventoryData(input), ["search", "after"]);
     if (

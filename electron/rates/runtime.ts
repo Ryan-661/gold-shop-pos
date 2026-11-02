@@ -1,4 +1,5 @@
 import { OwnerCorrectionsStore } from "../corrections/store.js";
+import { OperationsDeskStore } from "../operations/store.js";
 import { app } from "electron";
 import path from "node:path";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -104,6 +105,28 @@ export function openRateRuntime(
       salesLab,
       pawns.restoredReadOnly,
     );
+    const corrections = new OwnerCorrectionsStore(
+      connection,
+      store.owner,
+      sales,
+      pawns,
+      windowsSaleProtection,
+      salesLab,
+      pawns.restoredReadOnly,
+    );
+    const operations = new OperationsDeskStore(
+      connection,
+      store.owner,
+      store,
+      inventory,
+      sales,
+      pawns,
+      books,
+      corrections,
+      posting,
+      salesLab,
+      pawns.restoredReadOnly,
+    );
     return {
       posting,
       store,
@@ -111,15 +134,8 @@ export function openRateRuntime(
       sales,
       pawns,
       books,
-      corrections: new OwnerCorrectionsStore(
-        connection,
-        store.owner,
-        sales,
-        pawns,
-        windowsSaleProtection,
-        salesLab,
-        pawns.restoredReadOnly,
-      ),
+      corrections,
+      operations,
       connection,
       enrollmentPath,
     };

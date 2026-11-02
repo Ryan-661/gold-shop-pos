@@ -278,67 +278,66 @@ export class GoldRateStore {
     );
     return immutable({ ...entry, valid: true });
   }
-  read(): RateBoard {
-    return this.#connection.transaction((tx) => {
-      const identity = this.#identity(tx);
-      let clockBlocked = false,
-        at: string;
-      try {
-        at = this.#now(identity);
-      } catch (error) {
-        if (
-          !(error instanceof RateError) ||
-          error.code !== "rate_clock_blocked"
-        )
-          throw error;
-        at = this.#clock();
-        instant(at);
-        clockBlocked = true;
-      }
-      const rates = slots.map((slot) => {
-        const entry = this.#load(tx, slot);
-        let valid = false;
-        if (
-          entry.current &&
-          entry.publication &&
-          entry.confirmation &&
-          !clockBlocked
-        ) {
-          if (entry.current.quote.branchId !== identity?.branch_id)
-            throw new RateError("rate_storage_unavailable");
-          try {
-            resolveCurrentShopRate(
-              {
-                branchId: entry.current.quote.branchId,
-                purity: entry.current.quote.purity,
-                purpose: slot.purpose,
-              },
-              entry.current,
-              entry.publication,
-              entry.confirmation,
-              at,
-            );
-            valid = true;
-          } catch (error) {
-            if (
-              !(error instanceof Error) ||
-              error.message !== "shop_rate_confirmation_day_mismatch"
-            )
-              throw error;
-          }
+  /** Transaction-scoped trusted rate board read for shared read-only projections. */
+  readBoard(tx: SqliteExecutor): RateBoard {
+    const identity = this.#identity(tx);
+    let clockBlocked = false,
+      at: string;
+    try {
+      at = this.#now(identity);
+    } catch (error) {
+      if (!(error instanceof RateError) || error.code !== "rate_clock_blocked")
+        throw error;
+      at = this.#clock();
+      instant(at);
+      clockBlocked = true;
+    }
+    const rates = slots.map((slot) => {
+      const entry = this.#load(tx, slot);
+      let valid = false;
+      if (
+        entry.current &&
+        entry.publication &&
+        entry.confirmation &&
+        !clockBlocked
+      ) {
+        if (entry.current.quote.branchId !== identity?.branch_id)
+          throw new RateError("rate_storage_unavailable");
+        try {
+          resolveCurrentShopRate(
+            {
+              branchId: entry.current.quote.branchId,
+              purity: entry.current.quote.purity,
+              purpose: slot.purpose,
+            },
+            entry.current,
+            entry.publication,
+            entry.confirmation,
+            at,
+          );
+          valid = true;
+        } catch (error) {
+          if (
+            !(error instanceof Error) ||
+            error.message !== "shop_rate_confirmation_day_mismatch"
+          )
+            throw error;
         }
-        return { ...entry, valid };
-      });
-      return immutable({
-        enrolled: !!identity,
-        branchId: identity ? text(identity.branch_id) : "",
-        deviceId: identity ? text(identity.device_id) : "",
-        atUtc: at,
-        rateDate: myanmarRateDate(at),
-        clockBlocked,
-        rates,
-      });
+      }
+      return { ...entry, valid };
     });
+    return immutable({
+      enrolled: !!identity,
+      branchId: identity ? text(identity.branch_id) : "",
+      deviceId: identity ? text(identity.device_id) : "",
+      atUtc: at,
+      rateDate: myanmarRateDate(at),
+      clockBlocked,
+      rates,
+    });
+  }
+  read(): RateBoard {
+    return this.#connection.transaction((tx) => this.readBoard(tx));
   }
   history(input: RateSlot): readonly RateHistoryEntry[] {
     const slot = captureRateSlot(input);

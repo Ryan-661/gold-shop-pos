@@ -97,6 +97,16 @@ const JewelrySaleHistoryPage = lazy(() =>
     default: module.JewelrySaleHistoryPage,
   })),
 );
+const CustomersPage = lazy(() =>
+  import("./CustomersPage").then((module) => ({
+    default: module.CustomersPage,
+  })),
+);
+const ReportsPage = lazy(() =>
+  import("./ReportsPage").then((module) => ({
+    default: module.ReportsPage,
+  })),
+);
 function RouteLoading() {
   const { t } = useTranslation();
   return (
@@ -156,10 +166,7 @@ function AppLayout() {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/inventory/:id" element={<InventoryDetailPage />} />
             <Route path="/inventory/new" element={<InventoryRegisterPage />} />
-            <Route
-              path="/customers/:id"
-              element={<RecordDetailPage kind="customers" />}
-            />
+            <Route path="/customers/:id" element={<CustomersPage />} />
             <Route
               path="/suppliers/:id"
               element={<RecordDetailPage kind="suppliers" />}
@@ -181,8 +188,13 @@ function AppLayout() {
                     <PawnOverviewPage />
                   ) : route.labelKey === "inventory" ? (
                     <InventoryListPage />
-                  ) : route.labelKey === "customers" ||
-                    route.labelKey === "suppliers" ? (
+                  ) : route.labelKey === "customers" ? (
+                    <CustomersPage />
+                  ) : route.labelKey === "reports" ? (
+                    <ReportsPage mode="reports" />
+                  ) : route.labelKey === "payments" ? (
+                    <ReportsPage mode="payments" />
+                  ) : route.labelKey === "suppliers" ? (
                     <RecordListPage kind={route.labelKey as RecordListKind} />
                   ) : (
                     <PlaceholderPage route={route} />

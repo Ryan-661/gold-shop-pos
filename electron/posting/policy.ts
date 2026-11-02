@@ -8,6 +8,6 @@ export interface PostingPolicy {
     verifyArtifact?: boolean,
   ): void;
   canPost(tx?: SqliteExecutor): boolean;
-  canRead(): boolean;
+  canRead(tx?: SqliteExecutor): boolean;
   preflight(operation: string): Promise<void>;
 }

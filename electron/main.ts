@@ -1,4 +1,5 @@
 import { attachCorrectionIpc } from "./corrections/ipc.js";
+import { attachOperationsIpc } from "./operations/ipc.js";
 import { attachPostingIpc } from "./posting/ipc.js";
 import { verifyPostingArtifact } from "./posting/artifact.js";
 import { app } from "electron";
@@ -104,6 +105,7 @@ async function start() {
         Boolean(rehearsalRoot) || development || salesLab,
       );
       detach = () => {
+        detachOperations();
         detachPosting();
         detachCorrections();
         detachBooks();
@@ -121,6 +123,11 @@ async function start() {
         development,
       );
       const detachBooks = attachBookIpc(window, runtime.books, development);
+      const detachOperations = attachOperationsIpc(
+        window,
+        runtime.operations,
+        development,
+      );
     },
   });
 }
