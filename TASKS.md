@@ -1,5 +1,10 @@
 # Tasks and decisions
 
+## Customer Gold Buyback v1 — implementation in progress
+
+- [x] Owner explicitly approved the combined six-area proposal and synthetic calculation: owner-only one-piece/today-only purchase, verified net/current purity-specific SHOP_BUY, explicit MMK deductions, stone agreement, nearest-100 upward ties/positive negotiated payout, verified full payout/seller evidence, separate used-gold holding and BUY numbering. [Authoritative rules](docs/shop-rules.md#27-gold-buyback), [bounded capability/schema gate](docs/customer-gold-buyback-v1.md). No separate documentation milestone; exchange and live activation/cutover stay unavailable.
+- [ ] Complete exact intake/review, owner-authorized atomic save, payment/holding/audit/retry evidence, bilingual voucher/history, restart and protected recovery; run financial, transaction, UI/native/recovery validation and deliver one draft PR. Implementation and human/deployment acceptance remain pending. Preserve existing notes, seven unrelated Operations Desk edits, profiles, frozen candidates and PR #30.
+
 ## Operations Desk stale-response privacy correction — review pending
 
 - [x] Correct Dashboard, Customers and Reports/Payments Lock and navigation handling from merged `e02c846`: invalidate all outstanding inspection handlers, hide protected data immediately, require fresh authorization per newly opened view and preserve newer requests' busy/error/data state. Lock is available during initial inspection as well as refresh. [Scope and fresh evidence](docs/validation/operations-desk-v1.md#stale-response-privacy-correction-from-e02c846).

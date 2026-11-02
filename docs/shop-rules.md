@@ -912,20 +912,24 @@ historical context, not an approved final checkout formula.
 
 # 27. Gold Buyback
 
-Status: OPEN
+Status: CONFIRMED BOUNDED CUSTOMER GOLD BUYBACK V1; IMPLEMENTATION/DEPLOYMENT REVIEW PENDING
 
-The exact customer gold buyback formula is not yet confirmed.
+The owner explicitly replied **“I approve the complete proposal and worked example”** after the combined six-area proposal was separately identified as awaiting approval. This is the approval source; external buyers' guidance and the preceding recommendation were not shop policy. These decisions resolve only the bounded workflow below, not exchange, general assay/legal policy or live activation.
 
-Possible inputs may include:
+- Owner-only finalization with the existing passphrase; one piece per purchase; today's Gregorian date in Asia/Yangon only. No credit, historical imports, buyback reversals or exchanges in v1.
+- Use verified physical net-gold Yway × today's confirmed purity-specific SHOP_BUY MMK/Kyattha ÷ 128. Initially support 15/16-Pae. The owner verifies current grade/net measurement in every case. Missing net or unverified grade blocks completion; gross, making/profit equivalents, another purity or historical sale prices never substitute.
+- Distinguish verified own-shop gold with a voucher, claimed own-shop gold without a voucher and outside gold. Record known paper references/verification and link a software sale when available, without inventing missing references. Buying back a previously sold piece is a new purchase and preserves its original sale unchanged.
+- Enter a nonnegative whole-MMK deduction, explaining any positive amount and explicitly confirming zero. No automatic missing-voucher/outside-gold penalty or fixed percentage. Automated Yway/percentage deductions remain unavailable.
+- Exclude stones/other materials from net gold. No separate stone payment. If attached stones transfer with the piece, explicitly record their transfer without separate payment and the customer's agreement; otherwise return them before completion. Unknown measurements stay unknown; never invent a stone deduction to calculate net.
+- After deductions, round once to nearest 100 MMK, exact halfway ties upward. Permit an owner-approved positive whole-MMK negotiated payout without further rounding. Preserve exact base/after-deduction values, deduction, rounding adjustment and negotiated adjustment separately.
+- Cash, MMQR, Bank Transfer and Mixed payouts are allowed. Applied allocations must exactly equal final payout, with no outgoing overpayment/change. Full payment and owner verification of completed electronic transfers are required. Uncertain outcomes must remain recoverable without paying twice.
+- Require seller name, address/village and owner confirmation of the seller's entitlement to sell; phone optional. These are recorded attestations, not automated proof of legal title or identity.
+- Completed purchases enter a separate shop-owned used-gold holding pool, excluded from retail checkout until a later approved transition. Do not mix this with shop retail stock or customer pawn collateral.
+- Use an independent continuous BUY-000001 sequence, starting at 1 only on first establishment, minimum six decimal digits and growing beyond six without wrapping/truncating. Allocate atomically at final save, never restart annually and never reassign an issued number. Workstation replacement/recovery must retain history/continuity, not restart an existing sequence. This does not promise gaplessness, unlimited capacity or resolve reservation/recovery mechanics.
 
-- gross weight
-- non-gold deduction
-- net gold weight
-- purity
-- buy rate
-- deductions
+**Owner-approved synthetic acceptance example:** 11 physical net Yway × 7,500,000 SHOP_BUY ÷ 128 = 644,531.25 MMK; explicit 4,500 deduction leaves 640,031.25; default payout 640,000. Optional negotiated payout 640,500 records +500 against default. Physical received gold stays 11 Yway. This example confirms this calculation, not a universal 4,500 charge.
 
-Do not implement a final payout formula until real shop examples are supplied.
+Implementation acceptance, legal/privacy requirements, broader assay procedures, future retail reclassification, reversal/import policies and live activation remain OPEN or unavailable. [Capability and scoped schema gate](customer-gold-buyback-v1.md).
 
 ---
 
