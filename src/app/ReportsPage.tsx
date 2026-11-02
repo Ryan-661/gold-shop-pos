@@ -1,17 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import type {
-  OperationsDeskErrorCode,
-  OperationsInspection,
-  PhysicalGoldPoolSummary,
-} from "../core/operations/operationsDesk";
+import type { PhysicalGoldPoolSummary } from "../core/operations/operationsDesk";
 import { useDisplayPreferences } from "./DisplayPreferences";
 import {
   formatGoldPoolPrimary,
   formatOperationsMmk,
 } from "./operationsPresentation";
 import { PageFrame } from "./PageFrame";
+import { useOperationsInspection } from "./useOperationsInspection";
 
 export function ReportsPage({
   mode = "reports",
@@ -24,44 +21,15 @@ export function ReportsPage({
   const title = mode === "payments" ? t("nav.payments") : t("nav.reports");
 
   const [dateInput, setDateInput] = useState("");
-  const [secret, setSecret] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<OperationsDeskErrorCode | null>(null);
-  const [inspection, setInspection] = useState<OperationsInspection | null>(
-    null,
-  );
-  const inFlight = useRef(false);
+  const { secret, setSecret, busy, error, inspection, lock, load } =
+    useOperationsInspection(mode);
 
-  useEffect(() => {
-    setInspection(null);
-    setError(null);
-  }, [mode]);
-
-  async function loadReport() {
-    if (!api || !secret || inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    setError(null);
-    const passphrase = secret;
-    setSecret("");
-    const trimmedDate = dateInput.trim();
-    try {
-      const result = await api.inspect(
-        {
-          date: trimmedDate === "" ? null : trimmedDate,
-          customerSearch: "",
-          customerId: null,
-        },
-        passphrase,
-      );
-      if (result.ok) setInspection(result.value);
-      else setError(result.error);
-    } catch {
-      setError("operations_storage_unavailable");
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
+  function loadReport() {
+    return load({
+      date: dateInput.trim() || null,
+      customerSearch: "",
+      customerId: null,
+    });
   }
 
   function renderGoldPoolCard(
@@ -604,12 +572,12 @@ export function ReportsPage({
                   >
                     {t("operations.reports.loadButton")}
                   </button>
-                  {inspection && (
+                  {(inspection || busy) && (
                     <button
                       id="report-lock"
                       type="button"
                       className="operations-button operations-button-secondary"
-                      onClick={() => setInspection(null)}
+                      onClick={lock}
                     >
                       {t("operations.clearUnlocked")}
                     </button>

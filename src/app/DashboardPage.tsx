@@ -1,10 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import type {
-  OperationsDeskErrorCode,
-  OperationsInspection,
-} from "../core/operations/operationsDesk";
+import type { OperationsDeskErrorCode } from "../core/operations/operationsDesk";
 import type { OperationsReadiness } from "../services/operationsDesk";
 import { useDisplayPreferences } from "./DisplayPreferences";
 import {
@@ -13,6 +10,7 @@ import {
   formatOperationsRationalMmk,
 } from "./operationsPresentation";
 import { PageFrame } from "./PageFrame";
+import { useOperationsInspection } from "./useOperationsInspection";
 
 const metricKeys = [
   "todaySales",
@@ -34,14 +32,15 @@ export function DashboardPage() {
   const [readinessError, setReadinessError] =
     useState<OperationsDeskErrorCode | null>(null);
 
-  const [secret, setSecret] = useState("");
-  const [inspectBusy, setInspectBusy] = useState(false);
-  const [inspectError, setInspectError] =
-    useState<OperationsDeskErrorCode | null>(null);
-  const [inspection, setInspection] = useState<OperationsInspection | null>(
-    null,
-  );
-  const inFlight = useRef(false);
+  const {
+    secret,
+    setSecret,
+    busy: inspectBusy,
+    error: inspectError,
+    inspection,
+    lock,
+    load,
+  } = useOperationsInspection("dashboard");
 
   const loadReadiness = useCallback(() => {
     if (!api) return () => {};
@@ -76,26 +75,8 @@ export function DashboardPage() {
 
   useEffect(() => loadReadiness(), [loadReadiness]);
 
-  async function unlockSummary() {
-    if (!api || !secret || inFlight.current) return;
-    inFlight.current = true;
-    setInspectBusy(true);
-    setInspectError(null);
-    const passphrase = secret;
-    setSecret("");
-    try {
-      const result = await api.inspect(
-        { date: null, customerSearch: "", customerId: null },
-        passphrase,
-      );
-      if (result.ok) setInspection(result.value);
-      else setInspectError(result.error);
-    } catch {
-      setInspectError("operations_storage_unavailable");
-    } finally {
-      inFlight.current = false;
-      setInspectBusy(false);
-    }
+  function unlockSummary() {
+    return load({ date: null, customerSearch: "", customerId: null });
   }
 
   function metricDisplay(key: (typeof metricKeys)[number]): {
@@ -447,12 +428,12 @@ export function DashboardPage() {
                     >
                       {t("operations.unlockButton")}
                     </button>
-                    {inspection && (
+                    {(inspection || inspectBusy) && (
                       <button
                         id="dashboard-lock"
                         type="button"
                         className="operations-button operations-button-secondary"
-                        onClick={() => setInspection(null)}
+                        onClick={lock}
                       >
                         {t("operations.clearUnlocked")}
                       </button>

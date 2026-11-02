@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Operations Desk stale-response privacy correction — review pending
+
+- [x] Correct Dashboard, Customers and Reports/Payments Lock and navigation handling from merged `e02c846`: invalidate all outstanding inspection handlers, hide protected data immediately, require fresh authorization per newly opened view and preserve newer requests' busy/error/data state. Lock is available during initial inspection as well as refresh. [Scope and fresh evidence](docs/validation/operations-desk-v1.md#stale-response-privacy-correction-from-e02c846).
+- [x] Reproduce 42 failing cases against the original pages, then pass 53 bilingual UI tests and 63 focused Operations Desk/localization tests; application/shared-smoke/Electron typechecks, lint, application/Electron builds and scoped formatting/whitespace pass. Repository formatting remains a separate baseline failure. Preserve the seven existing uncommitted files in the old Operations Desk worktree; they contain six trailing blank-line additions and one line-ending-only change, with no privacy fix to reuse.
+- [ ] Technical review and merge authorization. Existing financial/native/candidate validation remains historical; no new live activation, cutover, human wording/IME/printer or recovery acceptance is claimed. Frozen candidates, real profiles and PR #30 remain untouched.
+
 ## Fast Checkout Lookup v1 — draft capability ready for review
 
 - [x] Add existing-code and English/Burmese description lookup using the existing paged inventory API, scanner-style Enter, explicit ambiguous selection, detail-checked eligibility and visible loading/empty/error reasons. Preserve customer/payment drafts, invalidate item price review and retain protected-request/owner/posting guards. [Scope and validation](docs/validation/fast-checkout-lookup-v1.md).
