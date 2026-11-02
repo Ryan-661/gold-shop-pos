@@ -1,17 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { formatSaleVoucherTime } from "../core/gold/saleVoucher";
-import type {
-  OperationsDeskErrorCode,
-  OperationsInspection,
-} from "../core/operations/operationsDesk";
 import { useDisplayPreferences } from "./DisplayPreferences";
 import {
   formatExactGoldGrams,
   formatOperationsMmk,
 } from "./operationsPresentation";
 import { PageFrame } from "./PageFrame";
+import { useOperationsInspection } from "./useOperationsInspection";
 
 export function CustomersPage() {
   const { t, i18n } = useTranslation();
@@ -22,43 +19,15 @@ export function CustomersPage() {
   const title = t("nav.customers");
 
   const [search, setSearch] = useState("");
-  const [secret, setSecret] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<OperationsDeskErrorCode | null>(null);
-  const [inspection, setInspection] = useState<OperationsInspection | null>(
-    null,
-  );
-  const inFlight = useRef(false);
+  const { secret, setSecret, busy, error, inspection, lock, load } =
+    useOperationsInspection(id ?? "directory");
 
-  useEffect(() => {
-    setInspection(null);
-    setError(null);
-  }, [id]);
-
-  async function loadCustomers() {
-    if (!api || !secret || inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    setError(null);
-    const passphrase = secret;
-    setSecret("");
-    try {
-      const result = await api.inspect(
-        {
-          date: null,
-          customerSearch: id ? "" : search,
-          customerId: id ?? null,
-        },
-        passphrase,
-      );
-      if (result.ok) setInspection(result.value);
-      else setError(result.error);
-    } catch {
-      setError("operations_storage_unavailable");
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
+  function loadCustomers() {
+    return load({
+      date: null,
+      customerSearch: id ? "" : search,
+      customerId: id ?? null,
+    });
   }
 
   return (
@@ -131,12 +100,12 @@ export function CustomersPage() {
                   >
                     {t("operations.customers.loadButton")}
                   </button>
-                  {inspection && (
+                  {(inspection || busy) && (
                     <button
                       id="customer-lock"
                       type="button"
                       className="operations-button operations-button-secondary"
-                      onClick={() => setInspection(null)}
+                      onClick={lock}
                     >
                       {t("operations.clearUnlocked")}
                     </button>

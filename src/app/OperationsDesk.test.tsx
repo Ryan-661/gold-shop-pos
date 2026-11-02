@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { exactRational } from "../core/common";
 import { gramsToTraditional, ywayToGrams } from "../core/gold/weightConversion";
@@ -687,4 +687,310 @@ describe("Operations Desk v1 bilingual UI", () => {
     );
     expect(document.querySelector("[data-report-channels]")).toBeNull();
   });
+
+  const views = [
+    {
+      path: "/dashboard",
+      prefix: "dashboard",
+      submit: "unlock",
+      protected: '[data-metric-key="todaySales"]',
+    },
+    {
+      path: "/customers",
+      prefix: "customer",
+      submit: "load",
+      protected: "[data-customer-directory]",
+    },
+    {
+      path: "/reports",
+      prefix: "report",
+      submit: "load",
+      protected: "[data-report-channels]",
+    },
+  ] as const;
+  type InspectionResult = Awaited<ReturnType<OperationsDeskApi["inspect"]>>;
+  function deferredInspection() {
+    let resolve!: (result: InspectionResult) => void;
+    let reject!: (reason: Error) => void;
+    const promise = new Promise<InspectionResult>((yes, no) => {
+      resolve = yes;
+      reject = no;
+    });
+    return { promise, resolve, reject };
+  }
+  async function finishOld(
+    pending: ReturnType<typeof deferredInspection>,
+    outcome: string,
+  ) {
+    await act(async () => {
+      if (outcome === "success")
+        pending.resolve({ ok: true, value: makeFixtureInspection() });
+      else if (outcome === "denied")
+        pending.resolve({ ok: false, error: "authorization_denied" });
+      else pending.reject(new Error("synthetic source failure"));
+    });
+  }
+  function submit(prefix: string, action = "load") {
+    fireEvent.change(document.getElementById(`${prefix}-passphrase`)!, {
+      target: { value: "synthetic-owner-passphrase" },
+    });
+    fireEvent.click(document.getElementById(`${prefix}-${action}`)!);
+  }
+  function expectLocked(view: (typeof views)[number]) {
+    if (view.prefix === "dashboard") {
+      expect(document.querySelector(view.protected)!.textContent).toContain(
+        i18n.t("dashboard.unavailable"),
+      );
+    } else expect(document.querySelector(view.protected)).toBeNull();
+  }
+  function TestNavigation({ to }: { to: string }) {
+    const navigate = useNavigate();
+    return (
+      <button data-testid="privacy-navigate" onClick={() => navigate(to)}>
+        Navigate test route
+      </button>
+    );
+  }
+  function mountRoutes(path: string, to = "/away") {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <DisplayPreferencesProvider>
+          <TestNavigation to={to} />
+          <Routes>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/customers/:id?" element={<CustomersPage />} />
+            <Route path="/reports" element={<ReportsPage mode="reports" />} />
+            <Route path="/payments" element={<ReportsPage mode="payments" />} />
+            <Route path="/away" element={<p>Unprotected test route</p>} />
+          </Routes>
+        </DisplayPreferencesProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  for (const language of ["en", "my"] as const) {
+    for (const view of views) {
+      for (const outcome of ["success", "denied", "failure"]) {
+        it(`${language}: ${view.prefix} Lock invalidates a pending refresh and its ${outcome}/completion cannot disturb fresh authorization`, async () => {
+          await i18n.changeLanguage(language);
+          readinessMock.mockResolvedValue({
+            ok: true,
+            value: fixtureReadiness,
+          });
+          inspectMock.mockResolvedValueOnce({
+            ok: true,
+            value: makeFixtureInspection(),
+          });
+          const old = deferredInspection(),
+            fresh = deferredInspection();
+          inspectMock
+            .mockReturnValueOnce(old.promise)
+            .mockReturnValueOnce(fresh.promise);
+          mountRoutes(view.path);
+          submit(view.prefix, view.submit);
+          await waitFor(() =>
+            expect(document.getElementById(`${view.prefix}-lock`)).toBeTruthy(),
+          );
+          submit(view.prefix, view.submit);
+          expect(inspectMock).toHaveBeenCalledTimes(2);
+          fireEvent.click(document.getElementById(`${view.prefix}-lock`)!);
+          expectLocked(view);
+          expect(
+            (
+              document.getElementById(
+                `${view.prefix}-passphrase`,
+              ) as HTMLInputElement
+            ).value,
+          ).toBe("");
+          expect(document.querySelector("[role=alert]")).toBeNull();
+          // Lock releases the old UI request but a fresh passphrase is required.
+          expect(
+            (
+              document.getElementById(
+                `${view.prefix}-${view.submit}`,
+              ) as HTMLButtonElement
+            ).disabled,
+          ).toBe(true);
+          submit(view.prefix, view.submit);
+          expect(inspectMock).toHaveBeenCalledTimes(3);
+          await finishOld(old, outcome);
+          expectLocked(view);
+          expect(document.querySelector("[role=alert]")).toBeNull();
+          expect(
+            (
+              document.getElementById(
+                `${view.prefix}-passphrase`,
+              ) as HTMLInputElement
+            ).disabled,
+          ).toBe(true);
+          // An old finally must not allow a second submission over the newer one.
+          fireEvent.submit(
+            document
+              .getElementById(`${view.prefix}-${view.submit}`)!
+              .closest("form")!,
+          );
+          expect(inspectMock).toHaveBeenCalledTimes(3);
+          await act(async () =>
+            fresh.resolve({ ok: true, value: makeFixtureInspection() }),
+          );
+          expect(document.getElementById(`${view.prefix}-lock`)).toBeTruthy();
+          if (view.prefix === "dashboard")
+            expect(
+              document.querySelector(view.protected)!.textContent,
+            ).toContain("1,000,000");
+          else expect(document.querySelector(view.protected)).toBeTruthy();
+        });
+      }
+
+      it(`${language}: ${view.prefix} can lock its first pending inspection and reopening after unmount requires authorization`, async () => {
+        await i18n.changeLanguage(language);
+        readinessMock.mockResolvedValue({ ok: true, value: fixtureReadiness });
+        const old = deferredInspection();
+        inspectMock.mockReturnValueOnce(old.promise);
+        const mounted = mountRoutes(view.path);
+        submit(view.prefix, view.submit);
+        expect(document.getElementById(`${view.prefix}-lock`)).toBeTruthy();
+        fireEvent.click(document.getElementById(`${view.prefix}-lock`)!);
+        expectLocked(view);
+        mounted.unmount();
+        mountRoutes(view.path);
+        await finishOld(old, "success");
+        expectLocked(view);
+        expect(
+          (
+            document.getElementById(
+              `${view.prefix}-passphrase`,
+            ) as HTMLInputElement
+          ).value,
+        ).toBe("");
+        expect(inspectMock).toHaveBeenCalledTimes(1);
+      });
+
+      it(`${language}: ${view.prefix} a delayed refresh success cannot reopen the locked view`, async () => {
+        await i18n.changeLanguage(language);
+        readinessMock.mockResolvedValue({ ok: true, value: fixtureReadiness });
+        inspectMock.mockResolvedValueOnce({
+          ok: true,
+          value: makeFixtureInspection(),
+        });
+        const old = deferredInspection();
+        inspectMock.mockReturnValueOnce(old.promise);
+        mountRoutes(view.path);
+        submit(view.prefix, view.submit);
+        await waitFor(() =>
+          expect(document.getElementById(`${view.prefix}-lock`)).toBeTruthy(),
+        );
+        submit(view.prefix, view.submit);
+        fireEvent.click(document.getElementById(`${view.prefix}-lock`)!);
+        expectLocked(view);
+        await finishOld(old, "success");
+        expectLocked(view);
+        expect(document.getElementById(`${view.prefix}-lock`)).toBeNull();
+      });
+
+      it(`${language}: ${view.prefix} an unmounted request cannot unlock or complete a newly opened view`, async () => {
+        await i18n.changeLanguage(language);
+        readinessMock.mockResolvedValue({ ok: true, value: fixtureReadiness });
+        const old = deferredInspection(),
+          fresh = deferredInspection();
+        inspectMock
+          .mockReturnValueOnce(old.promise)
+          .mockReturnValueOnce(fresh.promise);
+        const mounted = mountRoutes(view.path);
+        submit(view.prefix, view.submit);
+        mounted.unmount();
+        mountRoutes(view.path);
+        expectLocked(view);
+        expect(
+          (
+            document.getElementById(
+              `${view.prefix}-passphrase`,
+            ) as HTMLInputElement
+          ).value,
+        ).toBe("");
+        submit(view.prefix, view.submit);
+        await finishOld(old, "success");
+        expectLocked(view);
+        expect(
+          (
+            document.getElementById(
+              `${view.prefix}-passphrase`,
+            ) as HTMLInputElement
+          ).disabled,
+        ).toBe(true);
+        await finishOld(fresh, "denied");
+        expect(screen.getByRole("alert").textContent).toBe(
+          i18n.t("operations.errors.authorization_denied"),
+        );
+      });
+    }
+
+    for (const change of ["reports-payments", "customer-target"] as const) {
+      for (const outcome of ["success", "denied", "failure"]) {
+        it(`${language}: ${change} invalidates old ${outcome} and completion while the new target requires authorization`, async () => {
+          await i18n.changeLanguage(language);
+          const reports = change === "reports-payments";
+          const prefix = reports ? "report" : "customer";
+          const from = reports ? "/reports" : `/customers/${custId}`;
+          const to = reports
+            ? "/payments"
+            : "/customers/cust-aaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb";
+          inspectMock.mockResolvedValueOnce({
+            ok: true,
+            value: makeFixtureInspection(),
+          });
+          const old = deferredInspection(),
+            fresh = deferredInspection();
+          inspectMock
+            .mockReturnValueOnce(old.promise)
+            .mockReturnValueOnce(fresh.promise);
+          mountRoutes(from, to);
+          submit(prefix);
+          await waitFor(() =>
+            expect(document.getElementById(`${prefix}-lock`)).toBeTruthy(),
+          );
+          submit(prefix);
+          fireEvent.click(screen.getByTestId("privacy-navigate"));
+          expect(
+            document.querySelector(
+              reports ? "[data-report-channels]" : "[data-customer-detail]",
+            ),
+          ).toBeNull();
+          expect(
+            (
+              document.getElementById(
+                `${prefix}-passphrase`,
+              ) as HTMLInputElement
+            ).value,
+          ).toBe("");
+          submit(prefix);
+          expect(inspectMock).toHaveBeenCalledTimes(3);
+          if (!reports)
+            expect(inspectMock.mock.calls[2]![0].customerId).toBe(
+              "cust-aaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb",
+            );
+          await finishOld(old, outcome);
+          expect(
+            document.querySelector(
+              reports ? "[data-report-channels]" : "[data-customer-detail]",
+            ),
+          ).toBeNull();
+          expect(document.querySelector("[role=alert]")).toBeNull();
+          expect(
+            (
+              document.getElementById(
+                `${prefix}-passphrase`,
+              ) as HTMLInputElement
+            ).disabled,
+          ).toBe(true);
+          await act(async () =>
+            fresh.resolve({ ok: false, error: "operations_unavailable" }),
+          );
+          expect(screen.getByRole("alert").textContent).toBe(
+            i18n.t("operations.errors.operations_unavailable"),
+          );
+        });
+      }
+    }
+  }
 });

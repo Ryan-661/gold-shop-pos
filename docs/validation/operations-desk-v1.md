@@ -51,3 +51,25 @@ Retained local evidence directory: `C:\Users\R\AppData\Local\Temp\pos-operations
 
 - Scoped `npx --no-install prettier --check <changed files>` and `git diff --check` pass; repository-wide `npm run format:check` continues to report unchanged baseline CRLF files on Windows without normalizing unrelated files.
 - Automated synthetic tests and screenshots do not constitute personal owner workflow sign-off, native-speaker Burmese wording review, physical Burmese IME entry testing, physical A5 printer verification, or a replacement-machine recovery drill.
+
+## Stale-response privacy correction from e02c846
+
+Separate correction branch `review/operations-inspection-privacy`, based on merged `master` at `e02c8462eef293c2622fdf6e0b9a193080ed58d8`. Review/merge, live activation and cutover remain unauthorized. Original implementation commands, native captures and full-suite counts above are historical and were not rerun for this renderer-only correction.
+
+The original pages cleared visible inspection state without invalidating pending promises. A delayed success could reopen a locked view; route changes also retained the old busy guard, preventing fresh authorization until that old request completed. A shared `useOperationsInspection` hook now invalidates request generations on Lock, route/customer/mode changes and unmount. Success, denial, exception and finally handlers all check the generation. Lock clears protected data, credentials, error and loading state synchronously; a layout effect clears reused route state before paint. Lock remains available during initial requests and refreshes. The main-process inspection may finish, but its invalidated renderer result is discarded; authorization, accounting, IPC, storage and policies are unchanged.
+
+### Fresh regression and validation evidence
+
+Windows x64, Node 24.20.0, npm 11.19.0; dependencies unchanged. Synthetic mocked inspections and existing isolated temporary SQLite/credential fixtures only; no real profiles opened.
+
+- **Before fix:** run the final `src/app/OperationsDesk.test.tsx` against the three original page implementations from `git show e02c846:<path>`: **42 failed / 11 passed**, including all six English/Burmese delayed-success-after-Lock cases. The fixed pages were restored byte-for-byte immediately afterward. This is an intentional regression failure, not a validation pass.
+- `npx --no-install vitest run src/app/OperationsDesk.test.tsx --reporter=dot`: **53 passed** after the fix (5 existing + 48 new). Coverage includes both languages, all three views, Lock during pending refresh/initial inspection, late success/denial/rejection, fresh requests protected from old completion, Reports → Payments navigation, customer-target changes, unmount/reopen and fresh authorization.
+- `npx --no-install vitest run src/core/operations/operationsDesk.test.ts electron/operations/ipc.test.ts electron/operations/store.test.ts src/app/OperationsDesk.test.tsx src/locales/i18n.test.ts --maxWorkers=2 --testTimeout=30000`: **63 passed in 5 files**.
+- `npm run typecheck` and `npx --no-install tsc -p tsconfig.electron.json --pretty false`: **passed**.
+- `npm run lint`: **passed**.
+- `npm run desktop:build` (application build plus Electron main/preload builds): **passed**. Build outputs stay in this isolated worktree; no candidate is packaged or installed.
+- Scoped Prettier, working/staged whitespace and affected documentation links: checked for this correction. Repository-wide formatting is reported separately below; no unrelated files normalized.
+
+Repository formatting remains **failed**: `npm run format:check` initially reported 365 files in this fresh Windows checkout, including the three scoped documentation files before formatting them. After scoped documentation formatting, the same Prettier check reports **362 unchanged baseline files**. A read-only `prettier --list-different .` / Prettier API comparison confirms every remaining failure disappears when only CRLF is normalized in memory; zero scoped files fail. No baseline file was rewritten, and PR #30 remains separate.
+
+The seven pre-existing uncommitted files in `gold-shop-pos-operations-desk-v1` were inspected, left intact and checked by SHA-256. Six contain only an additional trailing blank line, and `electron/posting/policy.ts` differs only in line endings; none contains a privacy fix to transplant. The main checkout's notes and frozen candidates remain outside this correction. No native smoke, full financial suite, audit, physical keyboard/IME, human Burmese wording, printer, replacement-machine or live deployment test is claimed as fresh evidence here.
