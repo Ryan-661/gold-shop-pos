@@ -1,3 +1,4 @@
+import { GoldExchangeStore } from "../exchange/store";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   mkdtempSync,
@@ -193,6 +194,7 @@ describe(
       "write_books",
       "write_corrections",
       "write_buyback",
+      "write_exchange",
     ] as const)(
       "guards %s at the owner transaction, including final rollback",
       async (operation) => {
@@ -637,6 +639,85 @@ describe(
       ).toBe("2");
       expect(f.posting.canPost()).toBe(false);
     });
+    it("guards exchange operational activation and paused pending outcomes without a lab grant", async () => {
+      const f = await fixture(),
+        buybacks = new CustomerBuybackStore(
+          f.db,
+          f.rates.owner,
+          f.rates,
+          f.sales,
+          f.protection,
+          false,
+        ),
+        ex = new GoldExchangeStore(
+          f.db,
+          f.rates.owner,
+          f.sales,
+          buybacks,
+          f.protection,
+          false,
+        );
+      expect(ex.enabled).toBe(false);
+      expect(() => ex.review({})).toThrow("exchange_disabled");
+      await f.designate();
+      await f.activate();
+      expect(ex.enabled).toBe(true);
+      await f.rates.write(
+        {
+          operation: "publish_shop_rate",
+          retryId: randomUUID(),
+          purityGradeId: "15-pae",
+          purpose: "SHOP_BUY",
+          amountText: "7500000",
+          confirm: true,
+          confirmDate: f.rates.read().rateDate,
+          expectedCurrent: null,
+        },
+        fixtureOwner,
+      );
+      const sale = await f.saleCommand(),
+        review = ex.review({
+          itemId: sale.review.item.id,
+          pricing: sale.review.pricing,
+          entry: fixtureBuybackEntry(),
+        }),
+        command = {
+          retryId: randomUUID(),
+          review,
+          customer: sale.customer,
+          sellerEntitled: true as const,
+          newItemVerified: true as const,
+          payment: {
+            cash: "297500",
+            tender: "300000",
+            mmqr: "0",
+            bank: "0",
+            provider: null,
+            electronicVerified: false,
+            completed: true,
+          },
+        };
+      await ex.prepare(command, fixtureOwner);
+      await f.save(f.command("deactivate"));
+      expect(ex.enabled).toBe(false);
+      await expect(
+        ex.commit(command.retryId, true, fixtureOwner),
+      ).rejects.toThrow("exchange_disabled");
+      expect(
+        (await ex.read({ search: "", after: null }, fixtureOwner)).pending,
+      ).toMatchObject({ status: "prepared", available: false });
+      await expect(f.activate()).rejects.toThrow("posting_blocked");
+      await ex.abandon(command.retryId, fixtureOwner);
+      await f.activate();
+      const next = { ...command, retryId: randomUUID() };
+      await ex.prepare(next, fixtureOwner);
+      const r = await ex.commit(next.retryId, true, fixtureOwner);
+      expect([r.saleReference, r.buybackReference]).toEqual([
+        "SALE-000001",
+        "BUY-000001",
+      ]);
+      expect(f.db.get("SELECT count(*) n FROM exchange_records")?.n).toBe(1n);
+    });
     it("allows verified uncommitted book cancellation while paused without cash effects", async () => {
       const f = await fixture();
       await f.designate();
@@ -782,7 +863,7 @@ describe(
       const payload = JSON.parse(
         await decryptArchive(readFileSync(archive), fixtureKey),
       );
-      expect(payload.version).toBe("GOLD-PROTECTED-BACKUP-V6");
+      expect(payload.version).toBe("GOLD-PROTECTED-BACKUP-V7");
       expect(payload.data.posting_local_binding).toBeUndefined();
       const target = path.join(f.root, "restored"),
         protection = independentTestProtection();
@@ -887,8 +968,13 @@ describe(
       data.migrations = data.migrations.slice(0, 7);
       delete data.summary.posting;
       delete data.summary.buybacks;
+      delete data.summary.exchanges;
       for (const key of Object.keys(data.data))
-        if (key.startsWith("posting_") || key.startsWith("buyback_"))
+        if (
+          key.startsWith("posting_") ||
+          key.startsWith("buyback_") ||
+          key.startsWith("exchange_")
+        )
           delete data.data[key];
       writeFileSync(
         old,

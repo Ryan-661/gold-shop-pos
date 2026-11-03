@@ -244,8 +244,10 @@ describe("protected V6 buyback recovery", { timeout: 30000 }, () => {
     legacy.version = "GOLD-PROTECTED-BACKUP-V5";
     legacy.migrations = legacy.migrations.slice(0, 8);
     delete legacy.summary.buybacks;
+    delete legacy.summary.exchanges;
     for (const key of Object.keys(legacy.data))
-      if (key.startsWith("buyback_")) delete legacy.data[key];
+      if (key.startsWith("buyback_") || key.startsWith("exchange_"))
+        delete legacy.data[key];
     const filename = path.join(dir, "legacy.posbackup");
     writeFileSync(
       filename,

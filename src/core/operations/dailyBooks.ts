@@ -63,6 +63,8 @@ export function bookId(v: unknown): string {
   return v;
 }
 export interface BookTransaction {
+  readonly exchangeOffset?: string;
+  readonly exchangeId?: string;
   readonly id: string;
   readonly recordId: string;
   readonly reference: string;
@@ -84,6 +86,8 @@ export interface BookTransaction {
   readonly interest: string;
 }
 export interface BookTotals {
+  readonly exchangeOffset?: string;
+  readonly buybackPurchases?: string;
   readonly cashBuybackPayouts?: string;
   readonly buybackPayouts?: string;
   readonly cashSaleRefunds?: string;
@@ -120,6 +124,13 @@ export function totalBookTransactions(
     bankOut: 0n,
   };
   const ids = new Set<string>();
+  const exchanges = new Map<
+    string,
+    { sale?: BookTransaction; buyback?: BookTransaction }
+  >();
+  let exchangeOffset = 0n,
+    buybackPurchases = 0n,
+    hasExchange = false;
   let cashBuybackPayouts = 0n,
     buybackPayouts = 0n,
     hasBuyback = false;
@@ -138,7 +149,23 @@ export function totalBookTransactions(
       total = BigInt(bookMoney(e.total)),
       principal = BigInt(bookMoney(e.principal)),
       interest = BigInt(bookMoney(e.interest));
-    if (cash + mmqr + bank !== total)
+    const offset =
+      e.exchangeOffset === undefined
+        ? 0n
+        : BigInt(bookMoney(e.exchangeOffset, true));
+    if (offset > 0n) {
+      const id = bookId(e.exchangeId);
+      if (e.kind !== "sale" && e.kind !== "buyback_out")
+        return bookFail("book_storage_unavailable");
+      const pair = exchanges.get(id) ?? {},
+        key = e.kind === "sale" ? "sale" : "buyback";
+      if (pair[key]) return bookFail("book_storage_unavailable");
+      pair[key] = e;
+      exchanges.set(id, pair);
+      hasExchange = true;
+      if (e.kind === "sale") exchangeOffset += offset;
+    }
+    if (cash + mmqr + bank + offset !== total)
       return bookFail("book_storage_unavailable");
     if (e.kind === "sale_refund" || e.kind === "pawn_refund") {
       if (
@@ -168,7 +195,8 @@ export function totalBookTransactions(
         return bookFail("book_storage_unavailable");
       hasBuyback = true;
       cashBuybackPayouts += cash;
-      buybackPayouts += total;
+      buybackPayouts += cash + mmqr + bank;
+      buybackPurchases += total;
     } else if (e.kind === "pawn_out") {
       if (total !== principal || interest)
         return bookFail("book_storage_unavailable");
@@ -189,7 +217,27 @@ export function totalBookTransactions(
       sums.bankIn += bank;
     }
   }
+  for (const pair of exchanges.values()) {
+    const { sale, buyback } = pair;
+    if (
+      !sale ||
+      !buyback ||
+      sale.atUtc !== buyback.atUtc ||
+      sale.exchangeOffset !== buyback.exchangeOffset
+    )
+      return bookFail("book_storage_unavailable");
+    const s = BigInt(sale.total),
+      b = BigInt(buyback.total);
+    if (BigInt(sale.exchangeOffset!) !== (s < b ? s : b))
+      return bookFail("book_storage_unavailable");
+  }
   return freezeInventory({
+    ...(hasExchange
+      ? {
+          exchangeOffset: exchangeOffset.toString(),
+          buybackPurchases: buybackPurchases.toString(),
+        }
+      : {}),
     ...Object.fromEntries(
       Object.entries(sums).map(([k, v]) => [k, v.toString()]),
     ),

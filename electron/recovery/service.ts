@@ -1,3 +1,4 @@
+import { GoldExchangeStore } from "../exchange/store.js";
 import { CustomerBuybackStore } from "../buyback/store.js";
 import { verifyPostingJournal } from "../posting/evidence.js";
 import { disableRestoredPosting } from "../posting/store.js";
@@ -102,8 +103,14 @@ const tables = [
   "buyback_holding",
   "buyback_audit",
   "buyback_resolutions",
+  "exchange_pending",
+  "exchange_records",
+  "exchange_audit",
+  "exchange_resolutions",
 ] as const;
 const protectedTables = new Set<string>([
+  "exchange_pending",
+  "exchange_records",
   "jewelry_sales",
   "jewelry_sale_payments",
   "pawn_contracts",
@@ -139,6 +146,7 @@ export interface RecoverySummary {
   readonly pendingCount: number;
   readonly locked: boolean;
   readonly pawn?: ReturnType<PawnStore["verifyRecovery"]>;
+  readonly exchanges?: ReturnType<GoldExchangeStore["verifyRecovery"]>;
   readonly buybacks?: ReturnType<CustomerBuybackStore["verifyRecovery"]>;
   readonly corrections?: ReturnType<OwnerCorrectionsStore["verifyRecovery"]>;
   readonly books?: ReturnType<DailyBooksStore["verifyRecovery"]>;
@@ -224,6 +232,11 @@ const tableColumns: Record<(typeof tables)[number], string> = {
     "id,date,revision,operation,at_utc,actor_id,device_id,branch_id,evidence",
   book_audit: "event_id,retry_id,payload_hash",
   book_resolutions: "id,operation,event_id,actor_id,at_utc",
+  exchange_pending:
+    "id,actor_id,branch_id,device_id,at_utc,payload_hash,evidence",
+  exchange_records: "id,sale_id,buyback_id,at_utc,evidence",
+  exchange_audit: "id,actor_id,payload_hash",
+  exchange_resolutions: "id,operation,actor_id,at_utc",
   buyback_sequence: "singleton,next_counter",
   buyback_pending:
     "id,actor_id,branch_id,device_id,at_utc,payload_hash,evidence",
@@ -328,7 +341,8 @@ export function verifyRecoveryDatabase(
       (catalog.length >= 6 || !t.startsWith("book_")) &&
       (catalog.length >= 7 || !t.startsWith("correction_")) &&
       (catalog.length >= 8 || !t.startsWith("posting_")) &&
-      (catalog.length >= 9 || !t.startsWith("buyback_")),
+      (catalog.length >= 9 || !t.startsWith("buyback_")) &&
+      (catalog.length >= 10 || !t.startsWith("exchange_")),
   );
   const known = new Set<string>([
     "_pos_migrations",
@@ -373,6 +387,18 @@ export function verifyRecoveryDatabase(
     throw new RecoveryError();
   return {
     ...saleSummary,
+    ...(catalog.length >= 10 && buybacks
+      ? {
+          exchanges: new GoldExchangeStore(
+            db,
+            rates.owner,
+            sales,
+            buybacks,
+            protection,
+            true,
+          ).verifyRecovery(),
+        }
+      : {}),
     ...(buybacks ? { buybacks: buybacks.verifyRecovery() } : {}),
     ...(catalog.length >= 8 ? { posting: postingSummary(db, protection) } : {}),
     ...(catalog.length >= 7
@@ -524,7 +550,7 @@ export class ProtectedRecoveryService {
           );
         }
         payload = JSON.stringify({
-          version: "GOLD-PROTECTED-BACKUP-V6",
+          version: "GOLD-PROTECTED-BACKUP-V7",
           archiveId: randomUUID(),
           createdAtUtc: new Date().toISOString(),
           migrations: copy
@@ -701,6 +727,10 @@ export class ProtectedRecoveryService {
       sale: capturedBrowser.sale,
       inventory: capturedBrowser.inventory,
     };
+    const exchangeEvidenceSupplied =
+      !!input &&
+      typeof input === "object" &&
+      Object.hasOwn(input, "exchangeCount");
     const buybackEvidenceSupplied =
       !!input &&
       typeof input === "object" &&
@@ -720,6 +750,7 @@ export class ProtectedRecoveryService {
       "nextCounter",
       "complete",
       "pendingReviewed",
+      ...(exchangeEvidenceSupplied ? ["exchangeCount", "exchangeLastId"] : []),
       ...(buybackEvidenceSupplied
         ? [
             "buybackCount",
@@ -763,6 +794,12 @@ export class ProtectedRecoveryService {
       !buybackEvidenceSupplied
     )
       throw new RecoveryError("recovery_continuity_required");
+    if (
+      before.exchanges &&
+      (before.exchanges.count > 0 || before.exchanges.pendingCount > 0) &&
+      !exchangeEvidenceSupplied
+    )
+      throw new RecoveryError("recovery_continuity_required");
     const pawnFieldsRequired =
       !!before.pawn &&
       (before.pawn.contracts > 0 ||
@@ -804,6 +841,38 @@ export class ProtectedRecoveryService {
             (correctionEvidenceSupplied &&
               (data.correctionEvents !== String(current.events) ||
                 data.correctionLastAtUtc !== current.lastAtUtc))
+          )
+            throw new RecoveryError("recovery_continuity_required");
+        }
+        if (before.exchanges) {
+          const s = new JewelrySaleStore(
+              this.db,
+              this.rates.owner,
+              this.rates,
+              this.protection,
+              true,
+            ),
+            b = new CustomerBuybackStore(
+              this.db,
+              this.rates.owner,
+              this.rates,
+              s,
+              this.protection,
+              true,
+            ),
+            current = new GoldExchangeStore(
+              this.db,
+              this.rates.owner,
+              s,
+              b,
+              this.protection,
+              true,
+            ).verifyRecovery(tx);
+          if (
+            !sameContent(current, before.exchanges) ||
+            (exchangeEvidenceSupplied &&
+              (data.exchangeCount !== String(current.count) ||
+                data.exchangeLastId !== current.lastId))
           )
             throw new RecoveryError("recovery_continuity_required");
         }
@@ -954,7 +1023,8 @@ export async function restoreProtectedArchive(
       content.version !== "GOLD-PROTECTED-BACKUP-V3" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V4" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V5" &&
-      content.version !== "GOLD-PROTECTED-BACKUP-V6") ||
+      content.version !== "GOLD-PROTECTED-BACKUP-V6" &&
+      content.version !== "GOLD-PROTECTED-BACKUP-V7") ||
     typeof content.archiveId !== "string" ||
     !/^[0-9a-f-]{36}$/.test(content.archiveId)
   )
@@ -971,7 +1041,9 @@ export async function restoreProtectedArchive(
           ? 7
           : content.version === "GOLD-PROTECTED-BACKUP-V5"
             ? 8
-            : 9;
+            : content.version === "GOLD-PROTECTED-BACKUP-V6"
+              ? 9
+              : 10;
   const archiveCatalog = APP_MIGRATIONS.slice(0, head);
   const archiveTables = tables.filter(
     (t) =>
@@ -979,7 +1051,8 @@ export async function restoreProtectedArchive(
       (head >= 6 || !t.startsWith("book_")) &&
       (head >= 7 || !t.startsWith("correction_")) &&
       (head >= 8 || !t.startsWith("posting_")) &&
-      (head >= 9 || !t.startsWith("buyback_")),
+      (head >= 9 || !t.startsWith("buyback_")) &&
+      (head >= 10 || !t.startsWith("exchange_")),
   );
   const data = archiveFields(content.data, archiveTables);
   const identity = data.rate_identity;

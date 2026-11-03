@@ -29,6 +29,7 @@ describe("explicit non-cash exchange settlement", () => {
       const legs = exchangeLegs(c);
       expect(legs.sale.payment.cash).toBe(incoming);
       expect(legs.buyback.payment.cash).toBe(outgoing);
+      expect(legs.buyback.payment.payoutCompleted).toBe(outgoing !== "0");
       expect(() => captureSaleCommand(legs.sale)).toThrow();
       expect(() => captureBuybackCommand(legs.buyback)).toThrow();
       expect(captureSaleCommand(legs.sale, legs.binding)).toEqual(legs.sale);
@@ -62,6 +63,21 @@ describe("explicit non-cash exchange settlement", () => {
     });
     expect(exchangeChange(r)).toBe("2500");
     expect(exchangeLegs(r).sale.payment.mmqr).toBe("100000");
+  });
+  it("retains fully returned incoming cash tender with an electronic allocation", () => {
+    const c = fixtureExchangeCommand();
+    const r = captureExchangeCommand({
+      ...c,
+      payment: {
+        ...c.payment,
+        cash: "0",
+        tender: "1000",
+        mmqr: "297500",
+        electronicVerified: true,
+      },
+    });
+    expect(exchangeChange(r)).toBe("1000");
+    expect(exchangeLegs(r).sale.payment.tender).toBe("1000");
   });
   it.each(["0.5", "၁.၅"])(
     "rejects balanced fractional allocations %s",
@@ -117,7 +133,11 @@ describe("explicit non-cash exchange settlement", () => {
     ).toThrow();
   });
   it("copies and freezes the complete supported command", () => {
-    const c = structuredClone(fixtureExchangeCommand()),
+    const original = fixtureExchangeCommand();
+    const c = {
+        ...structuredClone(original),
+        customer: { ...original.customer },
+      },
       r = captureExchangeCommand(c);
     c.customer.name = "CHANGED";
     expect(r.customer.name).toBe("TEST customer");

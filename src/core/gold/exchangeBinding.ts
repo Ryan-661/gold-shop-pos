@@ -11,7 +11,7 @@ export function captureExchangeBinding(input: unknown): ExchangeBinding {
   if (
     d.version !== "GOLD-EXCHANGE-V1" ||
     typeof d.offset !== "string" ||
-    !/^[1-9][0-9]{0,29}$/.test(d.offset)
+    !/^[1-9][0-9]{0,63}$/.test(d.offset)
   )
     return saleFail();
   return Object.freeze({

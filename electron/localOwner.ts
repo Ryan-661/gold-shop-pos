@@ -45,6 +45,10 @@ export type LocalOwnerOperation =
   | "read_pawns"
   | "print_pawn"
   | "read_books"
+  | "read_exchanges"
+  | "write_exchange"
+  | "print_exchange"
+  | "abandon_exchange"
   | "read_buybacks"
   | "write_buyback"
   | "print_buyback"
@@ -186,15 +190,19 @@ export class LocalOwnerAuthority {
         "read_pawns",
         "print_pawn",
         "read_books",
+        "read_exchanges",
+        "print_exchange",
         "read_buybacks",
         "print_buyback",
         "read_operations_desk",
         "write_books",
         "write_buyback",
+        "write_exchange",
         "backup_profile",
         "confirm_recovery_continuity",
         "abandon_books",
         "abandon_buyback",
+        "abandon_exchange",
         "abandon_corrections",
         "inspect_posting",
         "prepare_posting",
@@ -254,9 +262,11 @@ export class LocalOwnerAuthority {
             "abandon_pawn",
             "write_books",
             "write_buyback",
+            "write_exchange",
             "write_corrections",
             "abandon_books",
             "abandon_buyback",
+            "abandon_exchange",
             "abandon_corrections",
           ].includes(operation)
         )
@@ -269,12 +279,30 @@ export class LocalOwnerAuthority {
             "commit_pawn",
             "write_books",
             "write_buyback",
+            "write_exchange",
           ].includes(operation) &&
           tx.get(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='correction_pending'",
           ) &&
           tx.get(
             "SELECT p.id FROM correction_pending p LEFT JOIN correction_resolutions r ON r.id=p.id WHERE r.id IS NULL",
+          )
+        )
+          throw new AuthorizationDeniedError();
+        if (
+          [
+            "finalize_jewelry_sale",
+            "prepare_pawn",
+            "commit_pawn",
+            "write_books",
+            "write_buyback",
+            "write_corrections",
+          ].includes(operation) &&
+          tx.get(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='exchange_pending'",
+          ) &&
+          tx.get(
+            "SELECT p.id FROM exchange_pending p LEFT JOIN exchange_resolutions r ON r.id=p.id WHERE r.id IS NULL",
           )
         )
           throw new AuthorizationDeniedError();
@@ -294,9 +322,11 @@ export class LocalOwnerAuthority {
             "abandon_pawn",
             "write_books",
             "write_buyback",
+            "write_exchange",
             "write_corrections",
             "abandon_books",
             "abandon_buyback",
+            "abandon_exchange",
             "abandon_corrections",
           ].includes(operation)
         )

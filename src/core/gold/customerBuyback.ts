@@ -341,7 +341,14 @@ export function captureBuybackCommand(
     if (payment.provider !== null) saleText(payment.provider, 100);
     if (
       typeof payment.electronicVerified !== "boolean" ||
-      payment.payoutCompleted !== true ||
+      payment.payoutCompleted !==
+        !(
+          binding &&
+          compareExact(
+            wholeSaleMmk(binding.offset),
+            review.calculation.payableMmk,
+          ) === 0
+        ) ||
       (BigInt(mmqr.numerator) + BigInt(bank.numerator) > 0n &&
         payment.electronicVerified !== true) ||
       compareExact(
@@ -353,7 +360,11 @@ export function captureBuybackCommand(
       ) !== 0
     )
       return buybackFail("invalid_buyback", "payment");
-    if (binding && !sameContent(d.exchange, binding)) return buybackFail();
+    if (
+      binding &&
+      (binding.id !== d.retryId || !sameContent(d.exchange, binding))
+    )
+      return buybackFail();
     const result = freezeInventory({
       ...(binding ? { exchange: binding } : {}),
       retryId: saleId(d.retryId),

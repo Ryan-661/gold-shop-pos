@@ -446,7 +446,11 @@ export function captureSaleCommand(
       wholeSaleMmk(payment[key]);
     if (payment.provider !== null) saleText(payment.provider, 100);
     if (typeof payment.electronicReceived !== "boolean") return saleFail();
-    if (binding && !sameContent(d.exchange, binding)) return saleFail();
+    if (
+      binding &&
+      (binding.id !== d.retryId || !sameContent(d.exchange, binding))
+    )
+      return saleFail();
     const command: SaleCommand = freezeInventory({
       ...(binding ? { exchange: binding } : {}),
       operation: "finalize_jewelry_sale",

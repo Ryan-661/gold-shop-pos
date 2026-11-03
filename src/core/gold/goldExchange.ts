@@ -99,6 +99,7 @@ export function exchangeReview(
     const s = captureSaleReview(sale),
       b = captureBuybackReview(buyback);
     if (
+      (s.item.purity?.id !== "15-pae" && s.item.purity?.id !== "16-pae") ||
       s.pricing.mode !== "combined" ||
       s.item.branchId !== b.rate.current!.quote.branchId ||
       myanmarRateDate(s.atUtc) !== myanmarRateDate(atUtc) ||
@@ -181,8 +182,7 @@ export function captureExchangeCommand(input: unknown): ExchangeCommand {
       tender < cash ||
       (r.amounts.direction !== "customer_pays" && tender !== cash) ||
       (mmqr + bank > 0n && p.electronicVerified !== true) ||
-      (mmqr + bank === 0n && p.electronicVerified !== false) ||
-      (cash === 0n && tender !== 0n)
+      (mmqr + bank === 0n && p.electronicVerified !== false)
     )
       return exchangeFail();
     const c = freezeInventory({
@@ -241,7 +241,7 @@ export function exchangeLegs(c: ExchangeCommand): {
         bank: outgoing ? p.bank : "0",
         provider: outgoing ? p.provider : null,
         electronicVerified: outgoing ? p.electronicVerified : false,
-        payoutCompleted: true,
+        payoutCompleted: outgoing ? p.completed : false,
       },
     },
   });

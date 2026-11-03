@@ -1,3 +1,4 @@
+import { GoldExchangeStore } from "../exchange/store.js";
 import { CustomerBuybackStore } from "../buyback/store.js";
 import { OwnerCorrectionsStore } from "../corrections/store.js";
 import { OperationsDeskStore } from "../operations/store.js";
@@ -106,6 +107,15 @@ export function openRateRuntime(
       salesLab,
       pawns.restoredReadOnly,
     );
+    const exchanges = new GoldExchangeStore(
+      connection,
+      store.owner,
+      sales,
+      buybacks,
+      windowsSaleProtection,
+      salesLab,
+      pawns.restoredReadOnly,
+    );
     const books = new DailyBooksStore(
       connection,
       store.owner,
@@ -149,6 +159,7 @@ export function openRateRuntime(
       corrections,
       operations,
       buybacks,
+      exchanges,
       connection,
       enrollmentPath,
     };

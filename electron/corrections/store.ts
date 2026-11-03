@@ -223,6 +223,15 @@ export class OwnerCorrectionsStore {
       c.kind === "sale" &&
       c.operation === "reverse" &&
       tx.get(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='exchange_records'",
+      ) &&
+      tx.get("SELECT id FROM exchange_records WHERE sale_id=?", [c.targetId])
+    )
+      return correctionFail("correction_unavailable");
+    if (
+      c.kind === "sale" &&
+      c.operation === "reverse" &&
+      tx.get(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='buyback_records'",
       ) &&
       tx.get("SELECT id FROM buyback_records WHERE linked_sale_id=?", [

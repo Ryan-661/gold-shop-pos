@@ -1,3 +1,4 @@
+import type { GoldExchangeApi } from "../src/services/goldExchange.js";
 import type { CustomerBuybackApi } from "../src/services/customerBuyback.js";
 import type { OwnerCorrectionsApi } from "../src/services/ownerCorrections.js";
 import type { OperationsDeskApi } from "../src/services/operationsDesk.js";
@@ -156,3 +157,20 @@ const buyback: CustomerBuybackApi = {
     ipcRenderer.invoke("pos-buyback:print", { id, language, passphrase }),
 };
 contextBridge.exposeInMainWorld("customerBuyback", Object.freeze(buyback));
+
+const exchanges: GoldExchangeApi = {
+  review: (request) => ipcRenderer.invoke("pos-exchange:review", { request }),
+  read: (request, passphrase) =>
+    ipcRenderer.invoke("pos-exchange:read", { request, passphrase }),
+  prepare: (command, passphrase) =>
+    ipcRenderer.invoke("pos-exchange:prepare", { command, passphrase }),
+  commit: (id, reviewed, passphrase) =>
+    ipcRenderer.invoke("pos-exchange:commit", { id, reviewed, passphrase }),
+  recover: (id, passphrase) =>
+    ipcRenderer.invoke("pos-exchange:recover", { id, passphrase }),
+  abandon: (id, passphrase) =>
+    ipcRenderer.invoke("pos-exchange:abandon", { id, passphrase }),
+  print: (id, language, passphrase) =>
+    ipcRenderer.invoke("pos-exchange:print", { id, language, passphrase }),
+};
+contextBridge.exposeInMainWorld("goldExchange", Object.freeze(exchanges));
