@@ -1198,3 +1198,9 @@ body {
   background: #fffaf0;
   margin-top: 1rem;
 }
+
+.exchange-page label,
+.exchange-page legend,
+.exchange-page h1 {
+  overflow-wrap: anywhere;
+}
