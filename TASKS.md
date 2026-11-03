@@ -1,9 +1,11 @@
 # Tasks and decisions
 
-## Gold Exchange v1 ? implementation in progress
+## Gold Exchange v1 — implementation ready for review
 
 - [x] Owner explicitly approved the combined six-part policy, including same customer, independent grades/rates, per-leg rounding, non-cash offset, actual net settlement and atomic linked SALE/BUY references. [Authoritative rules](docs/shop-rules.md#28-gold-exchange), [combined capability](docs/gold-exchange-v1.md).
-- [ ] Complete implementation, financial/transaction/native/recovery validation and one draft capability PR. Technical/human acceptance remains pending; live activation and cutover remain unauthorized. Preserve profiles, frozen candidates and PR #30.
+- [x] Implement the bilingual intake/review, atomic linked SALE/BUY save, non-cash offset and actual settlement, protected pending recovery, history/statement, Daily Books/report projections and V7 backup/restore/continuity. Append migration 10 without modifying applied migrations. Reuse the existing owner, posting, exact pricing and leg persistence boundaries; no sequential standalone finalization or invented full payment. [Fresh checks and limitations](docs/validation/gold-exchange-v1.md).
+- [x] Validate 92 focused checks in seven files plus the final 26-case coordinator suite; final full suite **2,396 tests / 102 files**, app/shared/Electron typechecks, lint, desktop/workstation builds, five-process Windows exchange restore/restart smoke and desktop security/reload smoke pass. Inspect bilingual 375/768/1280px captures and ordinary/overflow A5 PDFs. Scoped formatting, whitespace and 218 local links pass; full formatting separately fails on 351 unchanged CRLF-only files. Exact commands, intermediate fixes and actual native/UI/PDF limits remain in the report.
+- [ ] Technical review and human wording/keyboard/IME/printer acceptance. Different-account/replacement-machine exchange recovery and operational deployment checks remain pending. Live activation and cutover remain unauthorized. Profiles, stashes, frozen candidates and PR #30 are preserved. Earlier acceptance narratives below remain historical; the exchange-specific owner decisions above supersede their then-OPEN exchange wording.
 
 ## Customer Gold Buyback v1 — draft implementation ready for review
 
