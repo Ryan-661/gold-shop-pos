@@ -27,6 +27,11 @@ const DashboardPage = lazy(() =>
     default: module.DashboardPage,
   })),
 );
+const StocktakingPage = lazy(() =>
+  import("./StocktakingPage").then((module) => ({
+    default: module.StocktakingPage,
+  })),
+);
 const PawnOverviewPage = lazy(() =>
   import("./PawnDeskPage").then((module) => ({
     default: module.PawnDeskPage,
@@ -177,6 +182,7 @@ function AppLayout() {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/inventory/:id" element={<InventoryDetailPage />} />
             <Route path="/inventory/new" element={<InventoryRegisterPage />} />
+            <Route path="/stocktaking" element={<StocktakingPage />} />
             <Route path="/customers/:id" element={<CustomersPage />} />
             <Route
               path="/suppliers/:id"

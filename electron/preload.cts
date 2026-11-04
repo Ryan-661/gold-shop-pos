@@ -1,4 +1,5 @@
 import type { GoldExchangeApi } from "../src/services/goldExchange.js";
+import type { StocktakingApi } from "../src/services/stocktaking.js";
 import type { CustomerBuybackApi } from "../src/services/customerBuyback.js";
 import type { OwnerCorrectionsApi } from "../src/services/ownerCorrections.js";
 import type { OperationsDeskApi } from "../src/services/operationsDesk.js";
@@ -80,6 +81,14 @@ const inventory: InventoryApi = {
     invoke("pos-inventory:register", { request, passphrase }),
 };
 contextBridge.exposeInMainWorld("inventory", Object.freeze(inventory));
+const stocktaking: StocktakingApi = {
+  recover: (command) => invoke("pos-stocktaking:recover", command),
+  list: () => invoke("pos-stocktaking:list"),
+  detail: (id) => invoke("pos-stocktaking:detail", id),
+  write: (command) => invoke("pos-stocktaking:write", command),
+  print: (id, language) => invoke("pos-stocktaking:print", { id, language }),
+};
+contextBridge.exposeInMainWorld("stocktaking", Object.freeze(stocktaking));
 const sales: JewelrySaleApi = {
   enabled: () => invoke("pos-sale:enabled"),
   review: (input) => invoke("pos-sale:review", input),

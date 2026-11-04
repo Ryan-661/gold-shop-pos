@@ -1247,3 +1247,25 @@ body {
 .owner-sign-in p {
   overflow-wrap: anywhere;
 }
+
+.stocktaking-page .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.stocktaking-page table {
+  width: 100%;
+  min-width: 42rem;
+  border-collapse: collapse;
+}
+.stocktaking-page th,
+.stocktaking-page td {
+  padding: 0.6rem;
+  border-bottom: 1px solid var(--ion-color-light-shade, #ccc);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.stocktaking-page h2,
+.stocktaking-page button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
