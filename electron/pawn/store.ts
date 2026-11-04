@@ -834,6 +834,7 @@ export class PawnStore {
         this.verifyRecovery(tx);
         const p = this.#pending(tx, id, actor),
           prior = this.#outcome(tx, id, actor);
+        if (p.command.operation === "return") this.owner.requireFresh();
         if (prior) return prior;
         if (tx.get("SELECT id FROM pawn_pending_resolutions WHERE id=?", [id]))
           return pawnFail("pawn_stale");

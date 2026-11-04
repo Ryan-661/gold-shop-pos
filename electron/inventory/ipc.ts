@@ -1,4 +1,5 @@
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
 import {
@@ -87,9 +88,18 @@ export function attachInventoryIpc(
         "request",
         "passphrase",
       ]);
-      return store.register(
-        data.request as InventoryRegisterRequest,
-        data.passphrase as string,
+      return ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-inventory:register",
+        data,
+        (captured) => {
+          const d = inventoryFields(captured, ["request", "passphrase"]);
+          return store.register(
+            d.request as InventoryRegisterRequest,
+            d.passphrase as string,
+          );
+        },
       );
     }),
   );

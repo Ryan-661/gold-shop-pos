@@ -1,3 +1,4 @@
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -37,7 +38,13 @@ export function attachBookIpc(
         bookApiResult(() => {
           if (!isLocalMainFrameSender(event, window, development))
             throw new AuthorizationDeniedError();
-          return work(bookFields(input, keys));
+          return ownerSessionRequest(
+            store.owner,
+            window,
+            "pos-books:" + name,
+            input,
+            (captured) => work(bookFields(captured, keys)),
+          );
         }),
     );
   handle("read", ["request", "passphrase"], (d) =>

@@ -1,3 +1,4 @@
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -41,67 +42,48 @@ export function attachSaleIpc(
     guard(event);
     return store.enabled;
   });
-  ipcMain.handle("pos-sale:review", (event, input: unknown) =>
-    saleApiResult(() => {
-      guard(event);
-      return store.review(input);
-    }),
-  );
-  ipcMain.handle("pos-sale:protect", (event, input: unknown) =>
-    saleApiResult(() => {
-      guard(event);
-      return store.protect(input);
-    }),
-  );
-  ipcMain.handle("pos-sale:finalize", (event, input: unknown) =>
-    saleApiResult(() => {
-      guard(event);
+  const handle = (name: string, work: (input: unknown) => unknown) =>
+    ipcMain.handle("pos-sale:" + name, (event, input: unknown) =>
+      saleApiResult(() => {
+        guard(event);
+        return ownerSessionRequest(
+          store.owner,
+          window,
+          "pos-sale:" + name,
+          input,
+          work,
+        );
+      }),
+    );
+  handle("review", (input) => store.review(input));
+  handle("protect", (input) => store.protect(input));
+  for (const action of ["finalize", "recover"] as const)
+    handle(action, (input) => {
       const d = saleFields(input, ["envelope", "passphrase"]);
-      return store.finalize(d.envelope, d.passphrase as string);
-    }),
-  );
-  ipcMain.handle("pos-sale:recover", (event, input: unknown) =>
-    saleApiResult(() => {
-      guard(event);
-      const d = saleFields(input, ["envelope", "passphrase"]);
-      return store.recover(d.envelope, d.passphrase as string);
-    }),
-  );
-  ipcMain.handle("pos-sale:history", (event, input: unknown) =>
-    saleApiResult(() => {
-      guard(event);
-      const d = saleFields(input, ["request", "passphrase"]);
-      return store.history(d.request, d.passphrase as string);
-    }),
-  );
-  ipcMain.handle("pos-sale:detail", (event, input: unknown) =>
-    saleApiResult(() => {
-      guard(event);
-      const d = saleFields(input, ["id", "passphrase"]);
-      return store.detail(d.id, d.passphrase as string);
-    }),
-  );
-  ipcMain.handle("pos-sale:print", (event, input: unknown) =>
-    saleApiResult(async () => {
-      guard(event);
-      const d = saleFields(input, ["request", "passphrase"]),
-        request = saleFields(d.request, ["id", "language"]);
-      if (request.language !== "en" && request.language !== "my")
-        return saleFail();
-      const language = request.language;
-      const saved = await store.detail(
-        request.id,
-        d.passphrase as string,
-        true,
-      );
-      // Committed snapshot only, fresh authorization; print cancellation never repeats finalization.
-      try {
-        return { printed: await printer(saved, language) };
-      } catch {
-        return saleFail("sale_print_failed");
-      }
-    }),
-  );
+      return store[action](d.envelope, d.passphrase as string);
+    });
+  handle("history", (input) => {
+    const d = saleFields(input, ["request", "passphrase"]);
+    return store.history(d.request, d.passphrase as string);
+  });
+  handle("detail", (input) => {
+    const d = saleFields(input, ["id", "passphrase"]);
+    return store.detail(d.id, d.passphrase as string);
+  });
+  handle("print", async (input) => {
+    const d = saleFields(input, ["request", "passphrase"]),
+      request = saleFields(d.request, ["id", "language"]);
+    if (request.language !== "en" && request.language !== "my")
+      return saleFail();
+    const saved = await store.detail(request.id, d.passphrase as string, true);
+    try {
+      return {
+        printed: await printer(saved, request.language, store.owner.sessions),
+      };
+    } catch {
+      return saleFail("sale_print_failed");
+    }
+  });
   return () => {
     for (const name of [
       "enabled",

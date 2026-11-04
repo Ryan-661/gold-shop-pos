@@ -89,7 +89,7 @@ export class InventoryStore {
   readonly #sales: boolean;
   constructor(
     connection: SqliteConnection,
-    owner: LocalOwnerAuthority,
+    readonly owner: LocalOwnerAuthority,
     readonly currentSale?: (
       tx: SqliteExecutor,
       itemId: string,

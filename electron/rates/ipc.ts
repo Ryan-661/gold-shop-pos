@@ -1,4 +1,5 @@
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { isLocalMainFrameSender as isRateSender } from "../ipcSender.js";
 export { isLocalMainFrameSender as isRateSender } from "../ipcSender.js";
 import { copyData, record } from "../../src/core/gold/shopRateEvidence.js";
@@ -55,9 +56,18 @@ export function attachRateIpc(
       } catch {
         throw new RateError("invalid_rate_request");
       }
-      const result = await store.write(
-        data.request as RateWriteRequest,
-        data.passphrase as string,
+      const result = await ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-rates:write",
+        data,
+        (captured) => {
+          const d = record(captured);
+          return store.write(
+            d.request as RateWriteRequest,
+            d.passphrase as string,
+          );
+        },
       );
       if (!result.replayed && !window.isDestroyed())
         window.webContents.send("pos-rates:changed");

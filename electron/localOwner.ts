@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { OwnerSessions, type OwnerProof } from "./ownerSession.js";
 import type { PostingPolicy } from "./posting/policy.js";
 import { instant, later } from "../src/core/gold/shopRateEvidence.js";
 import {
@@ -61,13 +62,51 @@ export type LocalOwnerOperation =
   | "prepare_posting"
   | "change_posting";
 // Recovery does not grant a remembered privileged session or posting permission.
-type RecoveryOperation = "backup_profile" | "confirm_recovery_continuity";
+type RecoveryOperation =
+  "backup_profile" | "confirm_recovery_continuity" | "restore_profile";
 type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
 
-/** One enrolled identity, throttle and short per-attempt proof for local owner actions.
+/** One enrolled identity and throttle; main-process sessions and scoped fresh proofs.
  * Main-process only; no renderer token, role default or rate permission is reused.
  */
 export class LocalOwnerAuthority {
+  #sessions: OwnerSessions | undefined;
+  // Synchronous and scoped: session validation participates in the same transaction.
+  #executor: SqliteExecutor | undefined;
+  get sessions() {
+    return this.#sessions;
+  }
+  enableSessions(
+    profile: string,
+    windowId: number,
+    clock?: () => number,
+    limits?: ConstructorParameters<typeof OwnerSessions>[4],
+  ) {
+    if (this.#sessions) throw new AuthorizationDeniedError();
+    this.#sessions = new OwnerSessions(
+      profile,
+      windowId,
+      {
+        authenticate: (credential, lifetime) =>
+          this.#authenticate(credential, lifetime),
+        validate: (proof) =>
+          this.#authorize(
+            this.#executor ?? this.#connection,
+            proof.before,
+            proof.session,
+            this.now(this.identity()),
+          ),
+        enrolled: () => !!this.identity(),
+      },
+      clock,
+      limits,
+    );
+    return this.#sessions;
+  }
+  /** Dynamic financial operations call this using captured or stored commands inside the transaction. */
+  requireFresh() {
+    this.#sessions?.requireFresh();
+  }
   #posting: PostingPolicy | undefined;
   get posting() {
     return this.#posting;
@@ -103,7 +142,9 @@ export class LocalOwnerAuthority {
     this.#connection = connection;
     this.#clock = clock;
   }
-  identity(db: SqliteExecutor = this.#connection): SqliteRow | undefined {
+  identity(
+    db: SqliteExecutor = this.#executor ?? this.#connection,
+  ): SqliteRow | undefined {
     return db.get("SELECT * FROM rate_identity WHERE singleton=1");
   }
   now(identity?: SqliteRow): string {
@@ -116,7 +157,7 @@ export class LocalOwnerAuthority {
     return at;
   }
   #authorize(
-    tx: SqliteTransaction,
+    tx: SqliteExecutor,
     before: SqliteRow,
     session: TrustedSession,
     at: string,
@@ -163,6 +204,40 @@ export class LocalOwnerAuthority {
       throw new AuthorizationDeniedError();
     return context;
   }
+  async #authenticate(
+    credential: string,
+    lifetime: number,
+  ): Promise<OwnerProof> {
+    const passphrase = capturePassphrase(credential),
+      before = this.identity();
+    if (!before) throw new LocalOwnerFailure("not_enrolled");
+    const start = this.now(before);
+    if (later(instant(text(before.blocked_until)), instant(start)))
+      throw new AuthorizationDeniedError();
+    this.#connection.transaction((tx) =>
+      tx.run("UPDATE rate_identity SET blocked_until=? WHERE singleton=1", [
+        new Date(Date.parse(start) + 1000).toISOString(),
+      ]),
+    );
+    if (
+      !(await verifyOwnerCredential(passphrase, before.salt, before.verifier))
+    )
+      throw new AuthorizationDeniedError();
+    const issuedAtUtc = this.now(before);
+    const session: TrustedSession = Object.freeze({
+      reference: randomUUID(),
+      sessionId: randomUUID(),
+      staffId: text(before.owner_id),
+      branchId: text(before.branch_id),
+      deviceId: text(before.device_id),
+      active: true,
+      revoked: false,
+      issuedAtUtc,
+      expiresAtUtc: new Date(Date.parse(issuedAtUtc) + lifetime).toISOString(),
+    });
+    this.#authorize(this.#connection, before, session, issuedAtUtc);
+    return { before, session };
+  }
   async run<T>(
     operation: LocalOwnerOperation | RecoveryOperation,
     credential: string,
@@ -200,6 +275,7 @@ export class LocalOwnerAuthority {
         "write_exchange",
         "backup_profile",
         "confirm_recovery_continuity",
+        "restore_profile",
         "abandon_books",
         "abandon_buyback",
         "abandon_exchange",
@@ -210,148 +286,134 @@ export class LocalOwnerAuthority {
       ].includes(operation)
     )
       throw new AuthorizationDeniedError();
-    const passphrase = capturePassphrase(credential);
+    credential = capturePassphrase(credential);
     const postingBinding = this.#posting?.capture(operation);
     if (this.#maintenance) throw new AuthorizationDeniedError();
     if (this.#busy) throw new AuthorizationDeniedError();
     this.#busy = true;
     try {
-      const before = this.identity();
-      if (!before) throw new LocalOwnerFailure("not_enrolled");
-      const start = this.now(before);
-      if (later(instant(text(before.blocked_until)), instant(start)))
-        throw new AuthorizationDeniedError();
-      this.#connection.transaction((tx) =>
-        tx.run("UPDATE rate_identity SET blocked_until=? WHERE singleton=1", [
-          new Date(Date.parse(start) + 1000).toISOString(),
-        ]),
-      );
-      if (
-        !(await verifyOwnerCredential(passphrase, before.salt, before.verifier))
-      )
-        throw new AuthorizationDeniedError();
-      const issuedAtUtc = this.now(before);
-      const session: TrustedSession = Object.freeze({
-        reference: randomUUID(),
-        sessionId: randomUUID(),
-        staffId: text(before.owner_id),
-        branchId: text(before.branch_id),
-        deviceId: text(before.device_id),
-        active: true,
-        revoked: false,
-        issuedAtUtc,
-        expiresAtUtc: new Date(Date.parse(issuedAtUtc) + 30000).toISOString(),
-      });
+      const { before, session } = this.#sessions
+        ? await this.#sessions.proof(operation, credential)
+        : await this.#authenticate(credential, 30000);
+      credential = "";
       await this.#posting?.preflight(operation);
       await preflight?.();
       if (postingBinding !== undefined)
         this.#posting?.check(operation, this.#connection, postingBinding);
       return this.#connection.transaction<T>((tx) => {
-        const at = this.now(this.identity(tx));
-        const actor = this.#authorize(tx, before, session, at);
-        if (postingBinding !== undefined)
-          this.#posting?.check(operation, tx, postingBinding);
-        if (
-          [
-            "publish_shop_rate",
-            "reconfirm_shop_rate",
-            "register_inventory",
-            "finalize_jewelry_sale",
-            "prepare_pawn",
-            "commit_pawn",
-            "abandon_pawn",
-            "write_books",
-            "write_buyback",
-            "write_exchange",
-            "write_corrections",
-            "abandon_books",
-            "abandon_buyback",
-            "abandon_exchange",
-            "abandon_corrections",
-          ].includes(operation)
-        )
-          this.assertWritable(tx);
-        if (
-          [
-            "register_inventory",
-            "finalize_jewelry_sale",
-            "prepare_pawn",
-            "commit_pawn",
-            "write_books",
-            "write_buyback",
-            "write_exchange",
-          ].includes(operation) &&
-          tx.get(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='correction_pending'",
-          ) &&
-          tx.get(
-            "SELECT p.id FROM correction_pending p LEFT JOIN correction_resolutions r ON r.id=p.id WHERE r.id IS NULL",
-          )
-        )
-          throw new AuthorizationDeniedError();
-        if (
-          [
-            "finalize_jewelry_sale",
-            "prepare_pawn",
-            "commit_pawn",
-            "write_books",
-            "write_buyback",
-            "write_corrections",
-          ].includes(operation) &&
-          tx.get(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='exchange_pending'",
-          ) &&
-          tx.get(
-            "SELECT p.id FROM exchange_pending p LEFT JOIN exchange_resolutions r ON r.id=p.id WHERE r.id IS NULL",
-          )
-        )
-          throw new AuthorizationDeniedError();
-        const value = body(tx, actor, at);
-        if (value && typeof value === "object" && "then" in value)
-          throw new AuthorizationDeniedError();
-        const finished = this.now(this.identity(tx));
-        this.#authorize(tx, before, session, finished);
-        if (
-          [
-            "publish_shop_rate",
-            "reconfirm_shop_rate",
-            "register_inventory",
-            "finalize_jewelry_sale",
-            "prepare_pawn",
-            "commit_pawn",
-            "abandon_pawn",
-            "write_books",
-            "write_buyback",
-            "write_exchange",
-            "write_corrections",
-            "abandon_books",
-            "abandon_buyback",
-            "abandon_exchange",
-            "abandon_corrections",
-          ].includes(operation)
-        )
-          this.assertWritable(tx);
-        let updateClock = !final || final(value, finished, tx);
-        if (postingBinding !== undefined)
-          this.#posting?.check(operation, tx, postingBinding);
-        // Artifact I/O must not extend a short owner proof or bypass a date boundary.
-        const completed = this.#posting
-          ? this.now(this.identity(tx))
-          : finished;
-        if (this.#posting) {
-          this.#authorize(tx, before, session, completed);
-          if (final && completed !== finished)
-            updateClock = final(value, completed, tx);
-          this.#authorize(tx, before, session, this.now(this.identity(tx)));
+        this.#executor = tx;
+        try {
+          const at = this.now(this.identity(tx));
+          this.#sessions?.assertRequest();
+          const actor = this.#authorize(tx, before, session, at);
           if (postingBinding !== undefined)
-            this.#posting.check(operation, tx, postingBinding, false);
+            this.#posting?.check(operation, tx, postingBinding);
+          if (
+            [
+              "publish_shop_rate",
+              "reconfirm_shop_rate",
+              "register_inventory",
+              "finalize_jewelry_sale",
+              "prepare_pawn",
+              "commit_pawn",
+              "abandon_pawn",
+              "write_books",
+              "write_buyback",
+              "write_exchange",
+              "write_corrections",
+              "abandon_books",
+              "abandon_buyback",
+              "abandon_exchange",
+              "abandon_corrections",
+            ].includes(operation)
+          )
+            this.assertWritable(tx);
+          if (
+            [
+              "register_inventory",
+              "finalize_jewelry_sale",
+              "prepare_pawn",
+              "commit_pawn",
+              "write_books",
+              "write_buyback",
+              "write_exchange",
+            ].includes(operation) &&
+            tx.get(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='correction_pending'",
+            ) &&
+            tx.get(
+              "SELECT p.id FROM correction_pending p LEFT JOIN correction_resolutions r ON r.id=p.id WHERE r.id IS NULL",
+            )
+          )
+            throw new AuthorizationDeniedError();
+          if (
+            [
+              "finalize_jewelry_sale",
+              "prepare_pawn",
+              "commit_pawn",
+              "write_books",
+              "write_buyback",
+              "write_corrections",
+            ].includes(operation) &&
+            tx.get(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='exchange_pending'",
+            ) &&
+            tx.get(
+              "SELECT p.id FROM exchange_pending p LEFT JOIN exchange_resolutions r ON r.id=p.id WHERE r.id IS NULL",
+            )
+          )
+            throw new AuthorizationDeniedError();
+          const value = body(tx, actor, at);
+          if (value && typeof value === "object" && "then" in value)
+            throw new AuthorizationDeniedError();
+          const finished = this.now(this.identity(tx));
+          this.#authorize(tx, before, session, finished);
+          this.#sessions?.assertRequest();
+          if (
+            [
+              "publish_shop_rate",
+              "reconfirm_shop_rate",
+              "register_inventory",
+              "finalize_jewelry_sale",
+              "prepare_pawn",
+              "commit_pawn",
+              "abandon_pawn",
+              "write_books",
+              "write_buyback",
+              "write_exchange",
+              "write_corrections",
+              "abandon_books",
+              "abandon_buyback",
+              "abandon_exchange",
+              "abandon_corrections",
+            ].includes(operation)
+          )
+            this.assertWritable(tx);
+          let updateClock = !final || final(value, finished, tx);
+          if (postingBinding !== undefined)
+            this.#posting?.check(operation, tx, postingBinding);
+          // Artifact I/O must not extend a short owner proof or bypass a date boundary.
+          const completed = this.#posting
+            ? this.now(this.identity(tx))
+            : finished;
+          if (this.#posting) {
+            this.#authorize(tx, before, session, completed);
+            if (final && completed !== finished)
+              updateClock = final(value, completed, tx);
+            this.#authorize(tx, before, session, this.now(this.identity(tx)));
+            this.#sessions?.assertRequest();
+            if (postingBinding !== undefined)
+              this.#posting.check(operation, tx, postingBinding, false);
+          }
+          if (updateClock)
+            tx.run(
+              "UPDATE rate_identity SET clock_highwater=? WHERE singleton=1",
+              [completed],
+            );
+          return value;
+        } finally {
+          this.#executor = undefined;
         }
-        if (updateClock)
-          tx.run(
-            "UPDATE rate_identity SET clock_highwater=? WHERE singleton=1",
-            [completed],
-          );
-        return value;
       });
     } finally {
       this.#busy = false;

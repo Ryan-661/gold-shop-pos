@@ -1,0 +1,6 @@
+{
+  "version": "OWNER-SESSION-V1",
+  "idleMilliseconds": 600000,
+  "absoluteMilliseconds": 28800000,
+  "reauthenticationMilliseconds": 30000
+}

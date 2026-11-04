@@ -1,3 +1,4 @@
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -44,7 +45,13 @@ export function attachPawnIpc(
     ipcMain.handle(`pos-pawn:${name}`, (event, input: unknown) =>
       pawnApiResult(() => {
         guard(event);
-        return work(input);
+        return ownerSessionRequest(
+          store.owner,
+          window,
+          "pos-pawn:" + name,
+          input,
+          work,
+        );
       }),
     );
   ipcMain.handle("pos-pawn:status", (event) => {
@@ -82,7 +89,9 @@ export function attachPawnIpc(
     if (d.language !== "en" && d.language !== "my") return pawnFail();
     const saved = await store.detail(d.id, d.passphrase as string, true);
     try {
-      return { printed: await printer(saved, d.language) };
+      return {
+        printed: await printer(saved, d.language, store.owner.sessions),
+      };
     } catch {
       return pawnFail("pawn_print_failed");
     }

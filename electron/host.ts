@@ -20,6 +20,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 export interface DesktopIntegration {
+  readonly ownerSessions?: boolean;
   readonly preload: string;
   readonly attach: (window: BrowserWindow) => void;
 }
@@ -74,6 +75,9 @@ export async function launchDesktop(
       ...RENDERER_PREFERENCES,
       session: rendererSession,
       ...(integration ? { preload: integration.preload } : {}),
+      ...(integration?.ownerSessions
+        ? { additionalArguments: ["--pos-owner-sessions"] }
+        : {}),
     },
   });
   window.removeMenu();
