@@ -1,3 +1,4 @@
+import { ownerSessionRequest } from "../sessionRequest.js";
 import {
   app,
   dialog,
@@ -122,6 +123,7 @@ export function attachRecoveryIpc(
 ) {
   let busy = false,
     restoredPath: string | null = null,
+    restoredSessionGeneration: number | undefined,
     seeded = false,
     generation = 0;
   let quitRequested = false;
@@ -155,7 +157,13 @@ export function attachRecoveryIpc(
         if (busy) throw new RecoveryError();
         busy = true;
         try {
-          const result = await work(input);
+          const result = await ownerSessionRequest(
+            service.rates.owner,
+            window,
+            "pos-recovery:" + name,
+            input,
+            work,
+          );
           guard(event);
           return result;
         } finally {
@@ -195,6 +203,15 @@ export function attachRecoveryIpc(
       credential = capturePassphrase(d.passphrase),
       key = recoveryPassphrase(d.recoveryKey),
       fingerprint = captureOwnerFingerprint(d.ownerFingerprint);
+    // Enrolled profiles also require fresh local authority. An unenrolled
+    // replacement uses supervised bootstrap into a continuity-locked target.
+    if (service.rates.owner.sessions && service.rates.owner.identity())
+      await service.rates.owner.run(
+        "restore_profile",
+        credential,
+        () => undefined,
+        () => false,
+      );
     const choice = await dialogs.restore(window);
     if (!choice) throw new RecoveryError("recovery_cancelled");
     const target = path.join(
@@ -209,7 +226,10 @@ export function attachRecoveryIpc(
       fingerprint,
       syntheticTarget,
     );
+    service.rates.owner.sessions?.assertRequest();
     restoredPath = target;
+    restoredSessionGeneration =
+      service.rates.owner.sessions?.status().generation;
     return summary;
   });
   handle("confirm", async (input) => {
@@ -223,6 +243,9 @@ export function attachRecoveryIpc(
   });
   handle("open", async () => {
     if (!restoredPath) throw new RecoveryError();
+    const sessions = service.rates.owner.sessions;
+    if (sessions && restoredSessionGeneration !== sessions.status().generation)
+      throw new AuthorizationDeniedError();
     activateRestoredProfile(activationBase, restoredPath);
     relaunch(restoredPath);
     app.quit();

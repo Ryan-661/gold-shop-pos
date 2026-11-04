@@ -1,4 +1,5 @@
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
 import {
@@ -71,13 +72,25 @@ export function attachInventoryIpc(
   ipcMain.handle("pos-inventory:list", (event, input: unknown) =>
     inventoryApiResult(() => {
       guard(event);
-      return store.list(input as InventoryListRequest);
+      return ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-inventory:list",
+        input,
+        (captured) => store.list(captured as InventoryListRequest),
+      );
     }),
   );
   ipcMain.handle("pos-inventory:detail", (event, input: unknown) =>
     inventoryApiResult(() => {
       guard(event);
-      return store.detail(input as string);
+      return ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-inventory:detail",
+        input,
+        (captured) => store.detail(captured as string),
+      );
     }),
   );
   ipcMain.handle("pos-inventory:register", (event, input: unknown) =>
@@ -87,9 +100,18 @@ export function attachInventoryIpc(
         "request",
         "passphrase",
       ]);
-      return store.register(
-        data.request as InventoryRegisterRequest,
-        data.passphrase as string,
+      return ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-inventory:register",
+        data,
+        (captured) => {
+          const d = inventoryFields(captured, ["request", "passphrase"]);
+          return store.register(
+            d.request as InventoryRegisterRequest,
+            d.passphrase as string,
+          );
+        },
       );
     }),
   );

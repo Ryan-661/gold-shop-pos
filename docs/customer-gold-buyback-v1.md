@@ -1,5 +1,7 @@
 # Customer Gold Buyback v1
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Implemented for technical review on `review/customer-gold-buyback-v1` from merged `master` at `4d4aabf`, with appended SQLite migration `9` (`customer-gold-buyback-v1`), `GOLD-PROTECTED-BACKUP-V6` recovery coverage and [validation](validation/customer-gold-buyback-v1.md). One draft capability PR; review acceptance, live activation and cutover are not authorized. The owner's explicit approval of the combined proposal and worked example is recorded in [shop rules](shop-rules.md#27-gold-buyback), the authoritative policy source. Earlier recommendations were not approval. Exchange stays separate.
 
 ## Bounded workflow

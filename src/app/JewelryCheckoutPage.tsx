@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -55,7 +56,8 @@ export function JewelryCheckoutPage() {
   });
   const [review, setReview] = useState<SaleReview>(),
     [reviewed, setReviewed] = useState("");
-  const [secret, setSecret] = useState(""),
+  const { secret, setSecret, canAuthorize, showPassphrase } =
+      useOwnerCredential(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<SaleErrorCode | "storage">();
   const [initial] = useState(readSalePending),
@@ -121,7 +123,16 @@ export function JewelryCheckoutPage() {
       setError("storage");
     }
   }
+  const ownerAttempt = useOwnerAttempt(() => {
+    setBusy(false);
+    setReviewed("");
+    setRecoveryReviewed(false);
+    if (envelope) setUncertain(true);
+  });
+
   async function recover() {
+    const sessionValid = ownerAttempt();
+
     if (!api || !envelope || busy || blocked || saved) return;
     setBusy(true);
     setError(undefined);
@@ -131,6 +142,8 @@ export function JewelryCheckoutPage() {
     setSecret("");
     try {
       const result = await api.recover(envelope, passphrase);
+      if (!sessionValid()) return;
+
       if (!result.ok) setError(result.error);
       else if (result.value.status === "committed")
         acceptSaved(result.value.sale);
@@ -151,12 +164,18 @@ export function JewelryCheckoutPage() {
         setReview(command.review);
       }
     } catch {
+      if (!sessionValid()) return;
+
       setError("sale_storage_unavailable");
     } finally {
-      setBusy(false);
+      if (sessionValid()) {
+        setBusy(false);
+      }
     }
   }
   async function calculate() {
+    const sessionValid = ownerAttempt();
+
     if (!api || locked || !selectedItem) return;
     setBusy(true);
     setError(undefined);
@@ -164,15 +183,23 @@ export function JewelryCheckoutPage() {
     setReviewed("");
     try {
       const result = await api.review({ itemId, pricing });
+      if (!sessionValid()) return;
+
       if (result.ok) setReview(result.value);
       else setError(result.error);
     } catch {
+      if (!sessionValid()) return;
+
       setError("sale_storage_unavailable");
     } finally {
-      setBusy(false);
+      if (sessionValid()) {
+        setBusy(false);
+      }
     }
   }
   async function finalize() {
+    const sessionValid = ownerAttempt();
+
     if (
       !api ||
       busy ||
@@ -197,6 +224,8 @@ export function JewelryCheckoutPage() {
           payment: { ...payment, provider: payment.provider || null },
         });
         const protectedResult = await api.protect(command);
+        if (!sessionValid()) return;
+
         if (!protectedResult.ok) {
           setError(protectedResult.error);
           return;
@@ -205,6 +234,8 @@ export function JewelryCheckoutPage() {
         try {
           saveSalePending(pending);
         } catch {
+          if (!sessionValid()) return;
+
           setBlocked(true);
           setError("storage");
           return;
@@ -212,6 +243,8 @@ export function JewelryCheckoutPage() {
         setEnvelope(pending);
       }
       const result = await api.finalize(pending, passphrase);
+      if (!sessionValid()) return;
+
       if (result.ok) {
         acceptSaved(result.value.sale);
       } else {
@@ -235,6 +268,8 @@ export function JewelryCheckoutPage() {
             setReviewed("");
             if (result.error !== "authorization_denied") setReview(undefined);
           } catch {
+            if (!sessionValid()) return;
+
             setBlocked(true);
             setError("storage");
           }
@@ -245,6 +280,8 @@ export function JewelryCheckoutPage() {
         }
       }
     } catch {
+      if (!sessionValid()) return;
+
       if (pending) {
         setUncertain(true);
         setRecovered(undefined);
@@ -252,7 +289,9 @@ export function JewelryCheckoutPage() {
       }
       setError(pending ? "sale_storage_unavailable" : "invalid_sale_input");
     } finally {
-      setBusy(false);
+      if (sessionValid()) {
+        setBusy(false);
+      }
     }
   }
   return (
@@ -514,29 +553,35 @@ export function JewelryCheckoutPage() {
                 <button
                   id="sale-recover"
                   type="button"
-                  disabled={busy || blocked || !secret}
+                  disabled={busy || blocked || !canAuthorize}
                   onClick={() => void recover()}
                 >
                   {t("checkout.recover")}
                 </button>
               </>
             )}
-            <label htmlFor="sale-passphrase">{t("rates.passphrase")}</label>
-            <input
-              id="sale-passphrase"
-              type="password"
-              autoComplete="off"
-              maxLength={1024}
-              value={secret}
-              disabled={busy || blocked}
-              onChange={(e) => setSecret(e.currentTarget.value)}
-            />
+
+            {showPassphrase && (
+              <>
+                <label htmlFor="sale-passphrase">{t("rates.passphrase")}</label>
+                <input
+                  id="sale-passphrase"
+                  type="password"
+                  autoComplete="off"
+                  maxLength={1024}
+                  value={secret}
+                  disabled={busy || blocked}
+                  onChange={(e) => setSecret(e.currentTarget.value)}
+                />
+              </>
+            )}
+
             <button
               id="sale-finalize"
               disabled={
                 busy ||
                 blocked ||
-                !secret ||
+                !canAuthorize ||
                 (!!envelope && (!recovered || !recoveryReviewed)) ||
                 (!envelope && (!review || reviewed !== key))
               }

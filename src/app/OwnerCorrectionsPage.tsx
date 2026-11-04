@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { monthlyRatePercent, pawnFinancialRows } from "../core/pawn/ticket";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -49,7 +50,6 @@ export function OwnerCorrectionsPage() {
       params.get("kind") === "pawn" ? "pawn" : "sale",
     ),
     [reference, setReference] = useState(params.get("reference") ?? ""),
-    [secret, setSecret] = useState(""),
     [workspace, setWorkspace] = useState<CorrectionWorkspace | null>(null),
     [pending, setPending] = useState<CorrectionPrepared | null>(null),
     [outcome, setOutcome] = useState<CorrectionRecord | null>(null),
@@ -71,13 +71,26 @@ export function OwnerCorrectionsPage() {
     locked = !!pending || uncertain,
     language = i18n.resolvedLanguage === "my" ? "my" : "en",
     context = workspace?.context;
+  const freshAction = pending?.command.operation === "reverse";
+  const { secret, setSecret, canAuthorize, showPassphrase } =
+    useOwnerCredential();
+  const canWrite = canAuthorize && (!freshAction || !!secret);
+  const ownerAttempt = useOwnerAttempt(() => {
+    inFlight.current = false;
+    setBusy(false);
+    setReviewed(false);
+    if (pending) setUncertain(true);
+  });
+
   async function run<T>(
     work: (pass: string) => Promise<CorrectionResult<T>>,
     done: (v: T) => void,
     mayWrite = false,
     initial = false,
   ) {
-    if (!secret || inFlight.current) return;
+    const sessionValid = ownerAttempt();
+
+    if (!canAuthorize || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -85,6 +98,8 @@ export function OwnerCorrectionsPage() {
     setSecret("");
     try {
       const r = await work(pass);
+      if (!sessionValid()) return;
+
       if (r.ok) done(r.value);
       else {
         setError(r.error);
@@ -96,11 +111,15 @@ export function OwnerCorrectionsPage() {
         }
       }
     } catch {
+      if (!sessionValid()) return;
+
       setError("correction_storage_unavailable");
       if (mayWrite) setUncertain(true);
     } finally {
-      inFlight.current = false;
-      setBusy(false);
+      if (sessionValid()) {
+        inFlight.current = false;
+        setBusy(false);
+      }
     }
   }
   function accept(r: CorrectionRecovery | null) {
@@ -134,7 +153,7 @@ export function OwnerCorrectionsPage() {
     );
   }
   function prepare() {
-    if (!api || !context || !workspace || !secret || locked) return;
+    if (!api || !context || !workspace || !canWrite || locked) return;
     let c: CorrectionCommand;
     try {
       c = captureCorrectionCommand({
@@ -184,7 +203,8 @@ export function OwnerCorrectionsPage() {
     );
   }
   function commit() {
-    if (!api || !pending || !reviewed || !available || uncertain) return;
+    if (!api || !pending || !reviewed || !available || uncertain || !canWrite)
+      return;
     void run(
       (pass) => api.commit(pending.id, true, pass),
       (v) => {
@@ -363,20 +383,24 @@ export function OwnerCorrectionsPage() {
                 />
               </div>
               <div className="preview-field">
-                <label htmlFor="correction-passphrase">
-                  {t("rates.passphrase")}
-                </label>
-                <input
-                  id="correction-passphrase"
-                  type="password"
-                  autoComplete="off"
-                  maxLength={1024}
-                  value={secret}
-                  disabled={busy}
-                  onChange={(e) => setSecret(e.target.value)}
-                />
+                {(showPassphrase || freshAction) && (
+                  <>
+                    <label htmlFor="correction-passphrase">
+                      {t("rates.passphrase")}
+                    </label>
+                    <input
+                      id="correction-passphrase"
+                      type="password"
+                      autoComplete="off"
+                      maxLength={1024}
+                      value={secret}
+                      disabled={busy}
+                      onChange={(e) => setSecret(e.target.value)}
+                    />
+                  </>
+                )}
               </div>
-              <button id="correction-load" disabled={busy || !secret}>
+              <button id="correction-load" disabled={busy || !canAuthorize}>
                 {t("corrections.load")}
               </button>
             </form>
@@ -525,7 +549,7 @@ export function OwnerCorrectionsPage() {
                       </fieldset>
                       <button
                         id="correction-prepare"
-                        disabled={busy || !secret}
+                        disabled={busy || !canAuthorize}
                       >
                         {t("corrections.prepare")}
                       </button>
@@ -570,7 +594,7 @@ export function OwnerCorrectionsPage() {
                   id="correction-commit"
                   disabled={
                     busy ||
-                    !secret ||
+                    !canWrite ||
                     !reviewed ||
                     uncertain ||
                     !available ||
@@ -583,7 +607,7 @@ export function OwnerCorrectionsPage() {
                 </button>
                 <button
                   id="correction-abandon"
-                  disabled={busy || !secret || workspace?.locked}
+                  disabled={busy || !canAuthorize || workspace?.locked}
                   onClick={abandon}
                 >
                   {t("corrections.abandon")}
@@ -599,7 +623,7 @@ export function OwnerCorrectionsPage() {
             {locked && (
               <button
                 id="correction-recover"
-                disabled={busy || !secret}
+                disabled={busy || !canAuthorize}
                 onClick={recover}
               >
                 {t("corrections.recover")}

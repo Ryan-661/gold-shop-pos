@@ -374,6 +374,15 @@ export class OwnerCorrectionsStore {
       (tx, a, at) => {
         this.verifyRecovery(tx);
         const r = this.#recovery(tx, id, at);
+        if (
+          (r.status === "committed"
+            ? r.record.command
+            : r.status === "prepared"
+              ? r.prepared.command
+              : null
+          )?.operation === "reverse"
+        )
+          this.owner.requireFresh();
         if (r.status === "committed") {
           replayed = true;
           return r.record;

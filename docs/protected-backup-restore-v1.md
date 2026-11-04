@@ -1,5 +1,7 @@
 # Protected Backup & Restore v1
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Status: **implementation and recovery review pending**. This capability does not enable live financial posting. Inventory v1 and Jewelry Sale v1/voucher corrections were technically accepted and merged through PR #38 (`e97acde`); their historical validation stays historical. Native-speaker wording, Burmese IME comfort and physical-printer acceptance remain pending.
 
 ## Confirmed owner policy

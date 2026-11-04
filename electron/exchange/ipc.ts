@@ -1,3 +1,4 @@
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -8,7 +9,7 @@ import {
 import { saleFields, SaleError } from "../../src/core/gold/jewelryCheckout.js";
 import type { ExchangeResult } from "../../src/services/goldExchange.js";
 import type { GoldExchangeStore } from "./store.js";
-import { savedDocumentWindow } from "../sales/printing.js";
+import { savedDocumentWindow, guardPrintSession } from "../sales/printing.js";
 import { exchangeStatementHtml } from "../../src/core/gold/exchangeStatement.js";
 export async function exchangeApiResult<T>(
   work: () => T | Promise<T>,
@@ -41,7 +42,9 @@ export async function printExchange(
     window = await savedDocumentWindow("exchange-print-" + record.id, (font) =>
       exchangeStatementHtml(record, language, font),
     );
+  let detach = () => {};
   try {
+    detach = guardPrintSession(window, store.owner.sessions);
     const ok = printer
       ? await printer(window)
       : await new Promise<boolean>((resolve) =>
@@ -52,7 +55,8 @@ export async function printExchange(
         );
     return ok ? ("printed" as const) : ("cancelled" as const);
   } finally {
-    window.destroy();
+    detach();
+    if (!window.isDestroyed()) window.destroy();
   }
 }
 export function attachExchangeIpc(
@@ -72,7 +76,13 @@ export function attachExchangeIpc(
         exchangeApiResult(() => {
           if (!isLocalMainFrameSender(event, window, development))
             throw new AuthorizationDeniedError();
-          return work(saleFields(input, keys));
+          return ownerSessionRequest(
+            store.owner,
+            window,
+            "pos-exchange:" + name,
+            input,
+            (captured) => work(saleFields(captured, keys)),
+          );
         }),
     );
   handle("review", ["request"], (d) => store.review(d.request));

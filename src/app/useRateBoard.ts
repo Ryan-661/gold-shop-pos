@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOwnerView } from "./OwnerSession";
 import type {
   RateApiError,
   RateBoard,
@@ -15,12 +16,13 @@ export function rateEntryKey(entry: RateEntry | undefined): string {
 
 /** Main-process clock and database decide validity; renderer polling only refreshes display. */
 export function useRateBoard() {
+  const { allowed, generation } = useOwnerView();
   const api = window.goldRates;
   const [board, setBoard] = useState<RateBoard>();
   const [error, setError] = useState<RateApiError>();
   const serial = useRef(0);
   const refresh = useCallback(async () => {
-    if (!api) return undefined;
+    if (!api || !allowed) return undefined;
     const id = ++serial.current;
     try {
       const result = await api.read();
@@ -38,9 +40,9 @@ export function useRateBoard() {
       }
       return undefined;
     }
-  }, [api]);
+  }, [api, allowed, generation]);
   useEffect(() => {
-    if (!api) return;
+    if (!api || !allowed) return;
     void refresh();
     const cleanup = api.onChanged(() => {
       void refresh();
@@ -58,6 +60,6 @@ export function useRateBoard() {
       window.clearInterval(timer);
       window.removeEventListener("focus", focus);
     };
-  }, [api, refresh]);
+  }, [api, refresh, allowed]);
   return { api, board, error, refresh };
 }

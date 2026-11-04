@@ -19,8 +19,17 @@ export function CustomersPage() {
   const title = t("nav.customers");
 
   const [search, setSearch] = useState("");
-  const { secret, setSecret, busy, error, inspection, lock, load } =
-    useOperationsInspection(id ?? "directory");
+  const {
+    secret,
+    setSecret,
+    canAuthorize,
+    showPassphrase,
+    busy,
+    error,
+    inspection,
+    lock,
+    load,
+  } = useOperationsInspection(id ?? "directory");
 
   function loadCustomers() {
     return load({
@@ -78,25 +87,31 @@ export function CustomersPage() {
                   </div>
                 )}
                 <div className="operations-field">
-                  <label htmlFor="customer-passphrase">
-                    {t("operations.passphraseLabel")}
-                  </label>
-                  <input
-                    id="customer-passphrase"
-                    type="password"
-                    autoComplete="off"
-                    maxLength={1024}
-                    value={secret}
-                    disabled={busy}
-                    onChange={(event) => setSecret(event.currentTarget.value)}
-                  />
+                  {showPassphrase && (
+                    <>
+                      <label htmlFor="customer-passphrase">
+                        {t("operations.passphraseLabel")}
+                      </label>
+                      <input
+                        id="customer-passphrase"
+                        type="password"
+                        autoComplete="off"
+                        maxLength={1024}
+                        value={secret}
+                        disabled={busy}
+                        onChange={(event) =>
+                          setSecret(event.currentTarget.value)
+                        }
+                      />
+                    </>
+                  )}
                 </div>
                 <div className="operations-link-row">
                   <button
                     id="customer-load"
                     type="submit"
                     className="operations-button"
-                    disabled={busy || !secret}
+                    disabled={busy || !canAuthorize}
                   >
                     {t("operations.customers.loadButton")}
                   </button>

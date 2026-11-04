@@ -1,5 +1,7 @@
 # Pawn Desk v1 — combined specification
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Status: **implemented for isolated synthetic lab validation; technical review and human acceptance pending**. The nine owner decisions and three operational follow-ups below are CONFIRMED. The first combined draft was accepted as requirements in progress; this implementation remains in the same capability review. [Shop rules](shop-rules.md) remain authoritative; [security rules](security.md) govern sensitive operations. Live posting stays disabled. See [fresh validation and limitations](validation/pawn-desk-v1.md).
 
 ## Target capability

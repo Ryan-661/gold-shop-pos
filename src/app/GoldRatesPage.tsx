@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -24,7 +25,12 @@ function RateCard({
 }) {
   const { t } = useTranslation();
   const [amount, setAmount] = useState("");
-  const [passphrase, setPassphrase] = useState("");
+  const {
+    secret: passphrase,
+    setSecret: setPassphrase,
+    canAuthorize,
+    showPassphrase,
+  } = useOwnerCredential();
   const [reviewed, setReviewed] = useState("");
   const [pending, setPending] = useState<{
     readonly request: RateWriteRequest;
@@ -38,7 +44,15 @@ function RateCard({
   const reviewKey = JSON.stringify([board.rateDate, entry.current, amount]);
   const confirmed = reviewed === reviewKey;
   const editsDisabled = busy || !!pending;
+  const ownerAttempt = useOwnerAttempt(() => {
+    setBusy(false);
+    setReviewed("");
+    if (pending) setPending({ ...pending, uncertain: true });
+  });
+
   async function submit(operation: RateWriteRequest["operation"]) {
+    const sessionValid = ownerAttempt();
+
     if (busy || (!pending && !confirmed)) return;
     const request = pending?.request ?? {
       ...slot,
@@ -56,12 +70,15 @@ function RateCard({
     setPassphrase("");
     try {
       const result = await api.write(request, secret);
+      if (!sessionValid()) return;
+
       if (result.ok) {
         setPending(undefined);
         setReviewed("");
         setMessage(result.value.replayed ? "recovered" : "saved");
         setHistory(undefined);
         await refresh();
+        if (!sessionValid()) return;
       } else {
         setMessage(result.error);
         // A denied retry describes this attempt, not the original operation.
@@ -69,20 +86,31 @@ function RateCard({
           setPending({ request, uncertain: true });
         else setPending(undefined);
         await refresh();
+        if (!sessionValid()) return;
       }
     } catch {
+      if (!sessionValid()) return;
+
       setPending({ request, uncertain: true });
       setMessage("rate_storage_unavailable");
     } finally {
-      setBusy(false);
+      if (sessionValid()) {
+        setBusy(false);
+      }
     }
   }
   async function loadHistory() {
+    const sessionValid = ownerAttempt();
+
     try {
       const r = await api.history(slot);
+      if (!sessionValid()) return;
+
       if (r.ok) setHistory(r.value);
       else setMessage(r.error);
     } catch {
+      if (!sessionValid()) return;
+
       setMessage("rate_storage_unavailable");
     }
   }
@@ -131,18 +159,26 @@ function RateCard({
             maxLength={4096}
           />
         </div>
-        <div className="preview-field">
-          <label htmlFor={`${key}-passphrase`}>{t("rates.passphrase")}</label>
-          <input
-            id={`${key}-passphrase`}
-            type="password"
-            autoComplete="off"
-            value={passphrase}
-            onChange={(e) => setPassphrase(e.currentTarget.value)}
-            disabled={busy}
-            maxLength={1024}
-          />
-        </div>
+        {(showPassphrase ||
+          !!amount ||
+          pending?.request.operation === "publish_shop_rate") && (
+          <>
+            <div className="preview-field">
+              <label htmlFor={`${key}-passphrase`}>
+                {t("rates.passphrase")}
+              </label>
+              <input
+                id={`${key}-passphrase`}
+                type="password"
+                autoComplete="off"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.currentTarget.value)}
+                disabled={busy}
+                maxLength={1024}
+              />
+            </div>
+          </>
+        )}
         <label className="rate-confirm">
           <input
             type="checkbox"
@@ -164,7 +200,12 @@ function RateCard({
             {pending.uncertain && <p role="status">{t("rates.uncertain")}</p>}
             <button
               type="button"
-              disabled={busy || !passphrase}
+              disabled={
+                busy ||
+                (pending.request.operation === "publish_shop_rate"
+                  ? !passphrase
+                  : !canAuthorize)
+              }
               onClick={() => void submit(pending.request.operation)}
             >
               {t("rates.retry")}
@@ -190,7 +231,7 @@ function RateCard({
               disabled={
                 busy ||
                 !confirmed ||
-                !passphrase ||
+                !canAuthorize ||
                 !entry.current ||
                 !board.enrolled ||
                 board.clockBlocked

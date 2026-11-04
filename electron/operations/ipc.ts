@@ -1,3 +1,4 @@
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import {
   OperationsDeskError,
@@ -75,7 +76,16 @@ export function attachOperationsIpc(
         const data = ipcPlainFields(input, ["request", "passphrase"]);
         if (typeof data.passphrase !== "string")
           return operationsFail("authorization_denied");
-        return store.inspect(data.request, data.passphrase);
+        return ownerSessionRequest(
+          store.owner,
+          window,
+          "pos-operations:inspect",
+          data,
+          (captured) => {
+            const d = ipcPlainFields(captured, ["request", "passphrase"]);
+            return store.inspect(d.request, d.passphrase as string);
+          },
+        );
       }),
   );
   return () => {

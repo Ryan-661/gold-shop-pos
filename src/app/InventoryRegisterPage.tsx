@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -38,7 +39,12 @@ export function InventoryRegisterPage() {
   );
   const [blocked, setBlocked] = useState(initial.blocked);
   const [busy, setBusy] = useState(false);
-  const [passphrase, setPassphrase] = useState("");
+  const {
+    secret: passphrase,
+    setSecret: setPassphrase,
+    canAuthorize,
+    showPassphrase,
+  } = useOwnerCredential();
   const [reviewed, setReviewed] = useState("");
   const [error, setError] = useState<InventoryErrorCode | "pendingStorage">();
   const [field, setField] = useState("");
@@ -73,7 +79,15 @@ export function InventoryRegisterPage() {
     key: keyof Omit<InventoryForm, "measurements">,
     value: string,
   ) => setForm({ ...form, [key]: value });
+  const ownerAttempt = useOwnerAttempt(() => {
+    setBusy(false);
+    setReviewed("");
+    if (pending) setPending({ ...pending, uncertain: true });
+  });
+
   async function submit() {
+    const sessionValid = ownerAttempt();
+
     if (!api || busy || blocked || (!pending && reviewed !== reviewKey)) return;
     setError(undefined);
     setField("");
@@ -87,6 +101,8 @@ export function InventoryRegisterPage() {
           draft: normalizeInventoryDraft(inventoryDraftFromForm(form)).draft,
         };
       } catch (caught) {
+        if (!sessionValid()) return;
+
         setError("invalid_inventory_input");
         setField(
           caught instanceof InventoryInputError ? caught.field : "record",
@@ -100,6 +116,8 @@ export function InventoryRegisterPage() {
       try {
         savePendingInventory(request);
       } catch {
+        if (!sessionValid()) return;
+
         setBlocked(true);
         setError("pendingStorage");
         return;
@@ -112,11 +130,15 @@ export function InventoryRegisterPage() {
     setPassphrase("");
     try {
       const result = await api.register(original, secret);
+      if (!sessionValid()) return;
+
       if (result.ok) {
         // If local cleanup fails, keep a recoverable original identity; never mint another.
         try {
           clearPendingInventory();
         } catch {
+          if (!sessionValid()) return;
+
           /* A replay remains safe on next opening. */
         }
         navigate(`/inventory/${result.value.itemId}`, { replace: true });
@@ -139,16 +161,22 @@ export function InventoryRegisterPage() {
             clearPendingInventory();
             setPending(undefined);
           } catch {
+            if (!sessionValid()) return;
+
             setPending({ request: original, uncertain: true });
             setError("pendingStorage");
           }
         }
       }
     } catch {
+      if (!sessionValid()) return;
+
       setPending({ request: original, uncertain: true });
       setError("inventory_storage_unavailable");
     } finally {
-      setBusy(false);
+      if (sessionValid()) {
+        setBusy(false);
+      }
     }
   }
   const grades = purityDefinitions.filter((grade) => grade.active);
@@ -318,18 +346,24 @@ export function InventoryRegisterPage() {
                   })}
               </p>
             )}
-            <label htmlFor="inventory-passphrase">
-              {t("rates.passphrase")}
-            </label>
-            <input
-              id="inventory-passphrase"
-              type="password"
-              value={passphrase}
-              autoComplete="off"
-              maxLength={1024}
-              disabled={busy || blocked}
-              onChange={(event) => setPassphrase(event.currentTarget.value)}
-            />
+
+            {showPassphrase && (
+              <>
+                <label htmlFor="inventory-passphrase">
+                  {t("rates.passphrase")}
+                </label>
+                <input
+                  id="inventory-passphrase"
+                  type="password"
+                  value={passphrase}
+                  autoComplete="off"
+                  maxLength={1024}
+                  disabled={busy || blocked}
+                  onChange={(event) => setPassphrase(event.currentTarget.value)}
+                />
+              </>
+            )}
+
             <p>{t("inventory.ownerHint")}</p>
             <button
               id="inventory-finalize"
@@ -337,7 +371,7 @@ export function InventoryRegisterPage() {
               disabled={
                 busy ||
                 blocked ||
-                !passphrase ||
+                !canAuthorize ||
                 (!pending && reviewed !== reviewKey)
               }
             >

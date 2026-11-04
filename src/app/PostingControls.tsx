@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
@@ -64,7 +65,7 @@ export function PostingControls() {
   const { t } = useTranslation(),
     api = window.operationalPosting;
   const [status, setStatus] = useState<PostingStatus>(),
-    [secret, setSecret] = useState(""),
+    { secret, setSecret, canAuthorize, generation } = useOwnerCredential(),
     [digest, setDigest] = useState("");
   const [reason, setReason] = useState(""),
     [readiness, setReadiness] = useState(emptyReadiness),
@@ -111,7 +112,12 @@ export function PostingControls() {
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [api, generation]);
+  const ownerAttempt = useOwnerAttempt(() => {
+    running.current = false;
+    setBusy(false);
+    setConfirmed(false);
+  });
   if (!api) return null;
   function savePointer(id: string) {
     localStorage.setItem(postingPendingKey, id);
@@ -138,8 +144,11 @@ export function PostingControls() {
       );
     }
   }
+
   async function run(work: (credential: string) => Promise<void>) {
-    if (running.current || !secret) return;
+    const sessionValid = ownerAttempt();
+
+    if (running.current || !canAuthorize) return;
     running.current = true;
     setBusy(true);
     setMessage("");
@@ -147,12 +156,17 @@ export function PostingControls() {
     setSecret("");
     try {
       await work(credential);
+      if (!sessionValid()) return;
     } catch {
+      if (!sessionValid()) return;
+
       setMessage("posting_storage");
     } finally {
-      running.current = false;
-      setBusy(false);
-      resultRef.current?.focus();
+      if (sessionValid()) {
+        running.current = false;
+        setBusy(false);
+        resultRef.current?.focus();
+      }
     }
   }
   const canPrepare =
@@ -311,18 +325,22 @@ export function PostingControls() {
                 id="posting-review"
                 disabled={
                   busy ||
-                  !secret ||
+                  !canAuthorize ||
                   storageBlocked ||
                   !/^[a-f0-9]{64}$/.test(digest) ||
                   readinessKeys.some((k) => !readiness[k].trim())
                 }
                 onClick={() =>
                   void run(async (credential) => {
+                    const sessionValid = ownerAttempt();
+
                     const result = await api.review(
                       digest,
                       readiness,
                       credential,
                     );
+                    if (!sessionValid()) return;
+
                     if (result.ok) {
                       setReview(result.value);
                       setMessage("reviewed");
@@ -349,6 +367,8 @@ export function PostingControls() {
             disabled={busy || !secret || !canPrepare}
             onClick={() =>
               void run(async (credential) => {
+                const sessionValid = ownerAttempt();
+
                 if (!status) return;
                 const command: PostingCommand = {
                   requestId: crypto.randomUUID(),
@@ -360,6 +380,8 @@ export function PostingControls() {
                 };
                 savePointer(command.requestId); // Persist before any request can reach main.
                 const result = await api.prepare(command, credential);
+                if (!sessionValid()) return;
+
                 if (result.ok) {
                   accept(result.value);
                   setMessage("prepared");
@@ -377,10 +399,14 @@ export function PostingControls() {
           <p>{pendingId}</p>
           <button
             id="posting-recover"
-            disabled={busy || !secret}
+            disabled={busy || !canAuthorize}
             onClick={() =>
               void run(async (credential) => {
+                const sessionValid = ownerAttempt();
+
                 const result = await api.recover(pendingId, credential);
+                if (!sessionValid()) return;
+
                 if (result.ok) {
                   accept(result.value);
                   setMessage(result.value.outcome);
@@ -423,7 +449,11 @@ export function PostingControls() {
                 }
                 onClick={() =>
                   void run(async (credential) => {
+                    const sessionValid = ownerAttempt();
+
                     const result = await api.commit(pendingId, credential);
+                    if (!sessionValid()) return;
+
                     if (result.ok) {
                       accept(result.value);
                       setMessage(result.value.outcome);
@@ -438,7 +468,11 @@ export function PostingControls() {
                 disabled={busy || !secret || status?.blocked === "continuity"}
                 onClick={() =>
                   void run(async (credential) => {
+                    const sessionValid = ownerAttempt();
+
                     const result = await api.abandon(pendingId, credential);
+                    if (!sessionValid()) return;
+
                     if (result.ok) {
                       accept(result.value);
                       setMessage("abandoned");

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOwnerView } from "./OwnerSession";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -9,13 +10,14 @@ import type {
 } from "../services/inventory";
 
 export function InventoryDetailPage() {
+  const { allowed, generation } = useOwnerView();
   const { t } = useTranslation();
   const { id } = useParams();
   const api = window.inventory;
   const [detail, setDetail] = useState<InventoryDetail>();
   const [error, setError] = useState<InventoryErrorCode>();
   useEffect(() => {
-    if (!api || !id) return;
+    if (!api || !id || !allowed) return;
     let active = true;
     setDetail(undefined);
     setError(undefined);
@@ -33,7 +35,7 @@ export function InventoryDetailPage() {
     return () => {
       active = false;
     };
-  }, [api, id]);
+  }, [api, id, allowed, generation]);
   return (
     <PageFrame title={t("nav.inventory")}>
       <div className="page-container inventory-page">

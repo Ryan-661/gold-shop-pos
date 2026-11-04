@@ -1204,3 +1204,46 @@ body {
 .exchange-page h1 {
   overflow-wrap: anywhere;
 }
+
+.owner-session-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 1rem;
+  background: #fffaf0;
+  border-bottom: 1px solid #bda46c;
+  z-index: 1000;
+}
+.owner-session-bar button {
+  min-height: 44px;
+}
+.owner-session-content {
+  position: absolute;
+  inset: 3.5rem 0 0;
+}
+.owner-session-content[hidden] {
+  display: none !important;
+}
+.owner-sign-in {
+  width: min(100%, 36rem);
+  margin: 0 auto;
+  padding: 1.5rem;
+  overflow-y: auto;
+  height: 100%;
+}
+.owner-sign-in form {
+  display: grid;
+  gap: 0.75rem;
+}
+.owner-sign-in input,
+.owner-sign-in button {
+  min-height: 44px;
+  width: 100%;
+}
+.owner-sign-in h1,
+.owner-sign-in p {
+  overflow-wrap: anywhere;
+}

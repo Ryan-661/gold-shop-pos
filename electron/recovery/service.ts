@@ -565,6 +565,7 @@ export class ProtectedRecoveryService {
       }
       this.stage("encrypt");
       const encrypted = await encryptArchive(payload, key);
+      this.rates.owner.sessions?.assertRequest();
       this.stage("publish");
       await publishRecoveryArtifact(
         destination,
@@ -575,6 +576,7 @@ export class ProtectedRecoveryService {
             (await decryptArchive(await readFile(temporary), key)) !== payload
           )
             throw new RecoveryError();
+          this.rates.owner.sessions?.assertRequest();
           return {};
         },
       );

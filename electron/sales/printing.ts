@@ -4,6 +4,25 @@ import { createRequire } from "node:module";
 import { saleVoucherHtml } from "../../src/core/gold/saleVoucher.js";
 import type { SavedJewelrySale } from "../../src/services/jewelrySale.js";
 import { RENDERER_PREFERENCES } from "../security.js";
+import type { OwnerSessions } from "../ownerSession.js";
+
+/** End application-owned print views on lock; already-spooled paper cannot be recalled. */
+export function guardPrintSession(
+  window: BrowserWindow,
+  sessions?: OwnerSessions,
+) {
+  if (!sessions) return () => {};
+  sessions?.assertRequest();
+  const generation = sessions?.status().generation;
+  const detach =
+    sessions?.onChanged((state) => {
+      if (!state.active || state.generation !== generation) {
+        if (!window.isDestroyed()) window.destroy();
+      }
+    }) ?? (() => {});
+  window.once("closed", detach);
+  return detach;
+}
 
 /** Fixed saved-snapshot document. No renderer HTML, URL, path or printer options. */
 export async function savedVoucherWindow(
@@ -63,16 +82,21 @@ export async function savedDocumentWindow(
 export async function printSavedSale(
   sale: SavedJewelrySale,
   language: "en" | "my",
+  sessions?: OwnerSessions,
 ): Promise<boolean> {
   const window = await savedVoucherWindow(sale, language);
+  let detach = () => {};
   try {
-    return await new Promise<boolean>((resolve) =>
+    detach = guardPrintSession(window, sessions);
+    return await new Promise<boolean>((resolve) => {
+      window.once("closed", () => resolve(false));
       window.webContents.print(
         { silent: false, pageSize: "A5", printBackground: true },
         (success) => resolve(success),
-      ),
-    );
+      );
+    });
   } finally {
-    window.destroy();
+    detach();
+    if (!window.isDestroyed()) window.destroy();
   }
 }

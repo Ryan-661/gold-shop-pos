@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOwnerView } from "./OwnerSession";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -6,6 +7,7 @@ import type { InventoryErrorCode, InventoryPage } from "../services/inventory";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
 
 export function InventoryListPage() {
+  const { allowed, generation } = useOwnerView();
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState({
@@ -17,7 +19,7 @@ export function InventoryListPage() {
   const [busy, setBusy] = useState(false);
   const api = window.inventory;
   useEffect(() => {
-    if (!api) return;
+    if (!api || !allowed) return;
     let active = true;
     setBusy(true);
     setError(undefined);
@@ -45,7 +47,7 @@ export function InventoryListPage() {
     return () => {
       active = false;
     };
-  }, [api, query]);
+  }, [api, query, allowed, generation]);
   return (
     <PageFrame title={t("nav.inventory")}>
       <div className="page-container inventory-page">

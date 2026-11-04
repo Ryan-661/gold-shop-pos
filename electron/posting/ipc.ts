@@ -1,3 +1,4 @@
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { ipcMain, type BrowserWindow } from "electron";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -43,7 +44,13 @@ export function attachPostingIpc(
       postingResult(() => {
         if (!isLocalMainFrameSender(event, window, development))
           throw new AuthorizationDeniedError();
-        return work(fields(input, keys));
+        return ownerSessionRequest(
+          store.owner,
+          window,
+          "pos-posting:" + name,
+          input,
+          (captured) => work(fields(captured, keys)),
+        );
       }),
     );
   };

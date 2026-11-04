@@ -1,5 +1,7 @@
 # Inventory v1 — registration capability, technical review accepted
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 This bounded desktop capability registers shop-owned stock, authenticates the existing owner for each save, and exposes a bilingual searchable list, detail and immutable registration history. It persists across restart. Technical implementation review accepted at `f4e9db7` after independent code review and focused checks. Owner/native-speaker wording, physical keyboard/IME and real-shop deployment acceptance remain pending. Financial posting remains disabled.
 
 ## Confirmed shop rules

@@ -1,5 +1,7 @@
 # Gold Exchange v1
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 One bounded implementation PR from `28c6c6e`. [Owner-confirmed rules](shop-rules.md#28-gold-exchange) are approved; implementation and technical acceptance are separate. Live activation, real opening-data entry and cutover remain unauthorized.
 
 ## Workflow and evidence

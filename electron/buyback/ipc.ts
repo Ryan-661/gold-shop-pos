@@ -1,3 +1,4 @@
+import { ownerSessionRequest } from "../sessionRequest.js";
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import { isLocalMainFrameSender } from "../ipcSender.js";
 import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization.js";
@@ -8,7 +9,7 @@ import {
 import { saleFields, SaleError } from "../../src/core/gold/jewelryCheckout.js";
 import type { BuybackResult } from "../../src/services/customerBuyback.js";
 import type { CustomerBuybackStore } from "./store.js";
-import { savedDocumentWindow } from "../sales/printing.js";
+import { savedDocumentWindow, guardPrintSession } from "../sales/printing.js";
 import { buybackVoucherHtml } from "../../src/core/gold/buybackVoucher.js";
 export async function buybackApiResult<T>(
   work: () => T | Promise<T>,
@@ -41,7 +42,9 @@ export async function printBuyback(
     window = await savedDocumentWindow("buyback-print-" + record.id, (font) =>
       buybackVoucherHtml(record, language, font),
     );
+  let detach = () => {};
   try {
+    detach = guardPrintSession(window, store.owner.sessions);
     const success = printer
       ? await printer(window)
       : await new Promise<boolean>((resolve) =>
@@ -52,7 +55,8 @@ export async function printBuyback(
         );
     return success ? ("printed" as const) : ("cancelled" as const);
   } finally {
-    window.destroy();
+    detach();
+    if (!window.isDestroyed()) window.destroy();
   }
 }
 export function attachBuybackIpc(
@@ -72,7 +76,13 @@ export function attachBuybackIpc(
         buybackApiResult(() => {
           if (!isLocalMainFrameSender(event, window, development))
             throw new AuthorizationDeniedError();
-          return work(saleFields(input, keys));
+          return ownerSessionRequest(
+            store.owner,
+            window,
+            "pos-buyback:" + name,
+            input,
+            (captured) => work(saleFields(captured, keys)),
+          );
         }),
     );
   handle("review", ["entry"], (d) => store.review(d.entry));

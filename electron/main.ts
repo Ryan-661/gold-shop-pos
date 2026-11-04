@@ -1,4 +1,5 @@
 import { attachExchangeIpc } from "./exchange/ipc.js";
+import { attachOwnerSessionIpc } from "./ownerSessionIpc.js";
 import { attachBuybackIpc } from "./buyback/ipc.js";
 import { attachCorrectionIpc } from "./corrections/ipc.js";
 import { attachOperationsIpc } from "./operations/ipc.js";
@@ -69,8 +70,15 @@ async function start() {
     runtime.connection.close();
   });
   await launchDesktop(development, true, {
+    ownerSessions: true,
     preload: fileURLToPath(new URL("./preload.cjs", import.meta.url)),
     attach: (window) => {
+      const detachSession = attachOwnerSessionIpc(
+        window,
+        runtime.store.owner,
+        app.getPath("userData"),
+        development,
+      );
       const detachPosting = attachPostingIpc(
         window,
         runtime.posting,
@@ -107,6 +115,7 @@ async function start() {
         Boolean(rehearsalRoot) || development || salesLab,
       );
       detach = () => {
+        detachSession();
         detachExchange();
         detachBuyback();
         detachOperations();

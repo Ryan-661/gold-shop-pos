@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -46,7 +47,7 @@ export function DailyBooksPage() {
     [cancelled, setCancelled] = useState(false),
     [uncertain, setUncertain] = useState(!!pointer()),
     [available, setAvailable] = useState(false),
-    [secret, setSecret] = useState(""),
+    { secret, setSecret, canAuthorize, showPassphrase } = useOwnerCredential(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [date, setDate] = useState(""),
@@ -57,13 +58,22 @@ export function DailyBooksPage() {
     [reviewed, setReviewed] = useState(false);
   const inFlight = useRef(false),
     lock = !!pending || uncertain;
+  const ownerAttempt = useOwnerAttempt(() => {
+    inFlight.current = false;
+    setBusy(false);
+    setReviewed(false);
+    if (pending) setUncertain(true);
+  });
+
   async function run<T>(
     work: (pass: string) => Promise<BookResult<T>>,
     done: (v: T) => void,
     mayWrite = false,
     initialPrepare = false,
   ) {
-    if (!api || !secret || inFlight.current) return;
+    const sessionValid = ownerAttempt();
+
+    if (!api || !canAuthorize || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -71,6 +81,8 @@ export function DailyBooksPage() {
     setSecret("");
     try {
       const result = await work(pass);
+      if (!sessionValid()) return;
+
       if (result.ok) done(result.value);
       else {
         setError(result.error);
@@ -82,11 +94,15 @@ export function DailyBooksPage() {
         }
       }
     } catch {
+      if (!sessionValid()) return;
+
       setError("book_storage_unavailable");
       if (mayWrite) setUncertain(true);
     } finally {
-      inFlight.current = false;
-      setBusy(false);
+      if (sessionValid()) {
+        inFlight.current = false;
+        setBusy(false);
+      }
     }
   }
   function load() {
@@ -259,18 +275,24 @@ export function DailyBooksPage() {
                 />
               </div>
               <div className="preview-field">
-                <label htmlFor="book-passphrase">{t("books.passphrase")}</label>
-                <input
-                  id="book-passphrase"
-                  type="password"
-                  autoComplete="off"
-                  maxLength={1024}
-                  value={secret}
-                  disabled={busy}
-                  onChange={(e) => setSecret(e.target.value)}
-                />
+                {showPassphrase && (
+                  <>
+                    <label htmlFor="book-passphrase">
+                      {t("books.passphrase")}
+                    </label>
+                    <input
+                      id="book-passphrase"
+                      type="password"
+                      autoComplete="off"
+                      maxLength={1024}
+                      value={secret}
+                      disabled={busy}
+                      onChange={(e) => setSecret(e.target.value)}
+                    />
+                  </>
+                )}
               </div>
-              <button id="book-load" disabled={busy || !secret}>
+              <button id="book-load" disabled={busy || !canAuthorize}>
                 {t("books.load")}
               </button>
             </form>
@@ -413,7 +435,10 @@ export function DailyBooksPage() {
                           />
                         </div>
                       </fieldset>
-                      <button id="book-prepare" disabled={busy || !secret}>
+                      <button
+                        id="book-prepare"
+                        disabled={busy || !canAuthorize}
+                      >
                         {t("books.prepare")}
                       </button>
                     </form>
@@ -538,7 +563,7 @@ export function DailyBooksPage() {
                   id="book-commit"
                   disabled={
                     busy ||
-                    !secret ||
+                    !canAuthorize ||
                     !reviewed ||
                     uncertain ||
                     !available ||
@@ -551,7 +576,7 @@ export function DailyBooksPage() {
                 </button>
                 <button
                   id="book-abandon"
-                  disabled={busy || !secret || workspace?.locked}
+                  disabled={busy || !canAuthorize || workspace?.locked}
                   onClick={abandon}
                 >
                   {t("books.abandon")}
@@ -561,7 +586,7 @@ export function DailyBooksPage() {
             {lock && (
               <button
                 id="book-recover"
-                disabled={busy || !secret}
+                disabled={busy || !canAuthorize}
                 onClick={recover}
               >
                 {t("books.recover")}

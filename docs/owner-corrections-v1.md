@@ -1,5 +1,7 @@
 # Narrow Owner Corrections v1
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Implemented for isolated synthetic sales-lab validation; technical review and human acceptance pending. Live posting remains disabled. [Confirmed shop policy](shop-rules.md#narrow-owner-corrections-v1--confirmed) is separate from the engineering choices below. [Validation](validation/owner-corrections-v1.md) distinguishes fresh checks from historical evidence.
 
 ## Bounded workflow
