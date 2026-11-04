@@ -1,5 +1,9 @@
 # Business rules — confirmed development rules and open decisions
 
+## Owner session — confirmed authorization change only
+
+The owner approved [Owner Sign-in & Session v1](owner-session-v1.md): routine work uses a main-process session; listed sensitive actions require request-bound fresh confirmation. Explicit reviews, daily rate confirmation, payment/ticket attestations, immutable snapshots, exact formulas and final transactional owner/state/posting checks remain mandatory. Lock preserves pending identities and requires authenticated resumption. This supersedes routine passphrase-entry wording, not financial rules or historical evidence. No live activation/cutover is authorized.
+
 ## Operational posting authority — confirmed implementation scope
 
 The owner approved the [two posting policies and safeguards](shop-rules.md#operational-posting-boundary-v1--confirmed-for-implementation-only) for implementation only. Activation/deactivation changes authority for a specific profile; it creates no cash opening, stock registration, payout, repayment, refund, balance adjustment, collateral event or document number. All existing exact calculations, immutable snapshots, paper-pawn cash procedure and operational prerequisites remain unchanged. Real activation/cutover remains unauthorized.

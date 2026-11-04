@@ -1,5 +1,11 @@
 # Gold Shop Operational Rules
 
+## Owner Sign-in & Session v1 — CONFIRMED for implementation
+
+The owner explicitly approved one existing-owner session per app opening: routine owner work uses it; refunds/reversals, physical collateral release, official rate publication/change, protected backup/restore, security changes and posting activation/reactivation require action-specific fresh passphrase confirmation. Lock after 10 idle minutes or 8 absolute hours, on manual Lock, Windows lock/suspend, restart or profile change; OS resume never unlocks the POS. Durations are configurable security policy. Preserve drafts, encrypted retry identities, explicit reviews and all existing final guards. Sign-in never confirms rates, payments or attestations and never enables posting. [Exact mapping and implementation limits](owner-session-v1.md).
+
+This later policy supersedes routine per-attempt passphrase-entry and publicly visible desktop-screen wording below, while retaining trusted owner validation for every protected attempt. No staff accounts, PIN/reset/transfer, remembered restart login or broader permission grants are approved. Financial rules and all remaining OPEN/PROVISIONAL decisions remain unchanged. Implementation acceptance is pending.
+
 ## Operational posting boundary v1 — CONFIRMED for implementation only
 
 On 2026-10-27, after the reviewer recommended the two policies and safeguards, the owner answered the explicit grouped question **“Approve both policies for implementation only.”** This is owner policy/design authorization for one bounded implementation PR, not authorization to activate any real profile, enter opening data, deploy or cut over.
@@ -1461,7 +1467,7 @@ See [Gold Rate Publication and Daily Validity](gold-rate-management.md) for the 
 
 ## Local Owner and Rate Entry — CONFIRMED v1
 
-The owner approved one local passphrase account, enrolled through an explicit supervised setup command on the owner-controlled Windows account. Publication and reconfirmation require the passphrase on every attempt; v1 provides no remembered privileged login, password reset or owner transfer. Anyone using the workstation may view published rates/Preview and enter an unsaved proposal. Proposals are not persisted and confer no authority; only owner verification permits official writes. These decisions do not approve general staff permissions, earlier-rate exceptions or financial posting.
+The owner approved one local passphrase account, enrolled through an explicit supervised setup command on the owner-controlled Windows account. The later [Owner Sign-in & Session v1 policy](owner-session-v1.md) requires fresh passphrase confirmation for publication, and an active session plus explicit daily confirmation for unchanged reconfirmation. Desktop screens require sign-in. Unsaved proposals are not persisted and confer no authority. No remembered restart login, password reset/transfer, general staff grants, earlier-rate exception or financial posting is approved.
 
 [Gold Rate Management v1](gold-rate-v1.md) implements the bounded local owner/rate/Preview capability, with technical review accepted at `2e8df25`. REFERENCE management, withdrawal, earlier-rate approvals, clock/recovery deployment safeguards and all other OPEN/PROVISIONAL rules remain unchanged.
 

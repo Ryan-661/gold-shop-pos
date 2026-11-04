@@ -12,6 +12,7 @@ await build({
     rolldownOptions: {
       input: {
         main: "electron/main.ts",
+        "owner-session-smoke": "electron/owner-session-smoke.ts",
         smoke: "electron/smoke.ts",
         security: "electron/security.ts",
         "sqlite-smoke": "electron/sqlite-smoke.ts",

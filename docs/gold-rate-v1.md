@@ -1,5 +1,7 @@
 # Offline Gold Rate Management v1
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Status: **technical implementation review accepted at `2e8df25`**. Personal Burmese wording/IME and deployment checks remain pending. This is one bounded capability, not readiness for real-shop deployment. Financial posting remains disabled. [Shop rules](shop-rules.md#local-owner-and-rate-entry--confirmed-v1) are authoritative; earlier helper/planning acceptance remains historical.
 
 ## Owner-confirmed access

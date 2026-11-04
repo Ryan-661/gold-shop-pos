@@ -1,8 +1,10 @@
 # Shop decisions and open questions before live transactions
 
+**RESOLVED — Owner Sign-in & Session v1 policy, implementation only:** the owner explicitly approved [the routine/fresh mapping and configurable 10-minute/8-hour defaults](owner-session-v1.md). Implementation review, actual Windows lock/suspend acceptance, Burmese/IME and hardware checks remain pending. Staff login/grants, credential recovery/transfer, legal/privacy and live deployment decisions remain OPEN. Session sign-in neither grants posting authority nor implements Stocktaking.
+
 **RESOLVED — two operational posting policies, implementation only:** the owner explicitly approved restart persistence without remembered privileged login, and guarded deactivation with verified-uncommitted cancellation and existing guarded rate/stock preparation. [Approval provenance and safeguards](shop-rules.md#operational-posting-boundary-v1--confirmed-for-implementation-only). This does not resolve actual opening amounts/responsibilities, human/hardware acceptance or real activation/cutover. No further repeated request for unavailable shop stock information is needed.
 
-Current local rate capability/status: [Gold Rate Management v1](gold-rate-v1.md), technical review accepted at `2e8df25`. The v1 owner passphrase/per-action policy and unsaved-proposal access are now CONFIRMED; the wider permission matrix and deployment safeguards are not.
+Current local rate capability/status: [Gold Rate Management v1](gold-rate-v1.md), technical review accepted at `2e8df25`. Existing owner enrollment and unsaved proposals remain CONFIRMED; session/fresh-confirmation requirements follow the later Owner Sign-in & Session v1 policy linked above. The wider permission matrix and deployment safeguards remain unresolved.
 
 This register separates confirmed decisions from provisional proposals and unanswered questions. `shop-rules.md` is the primary source for confirmed real-shop rules. AGENTS, README, TASKS, business rules, architecture, database and feature documentation have been reconciled with that source and the owner's latest decisions. Useful superseded wording is recorded below as history. This documentation review does not change application code or policy configuration.
 

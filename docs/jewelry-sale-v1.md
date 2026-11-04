@@ -1,5 +1,7 @@
 # Jewelry Sale v1 — isolated development capability
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Status: **implemented for isolated development/tests; technical review accepted at `3c85fb2` (with voucher follow-ups accepted at `3c823fa` and `e97acde`)**. One registered shop-owned piece → exact reviewed checkout → full payment → owner-authorized atomic save → available-stock removal → saved voucher/history → reopen. Live financial posting remains disabled. [Confirmed rules](shop-rules.md#jewelry-sale-v1--confirmed-bounded-rules) are separate from the engineering decisions below. No real enrolled profile or customer data is used for validation.
 
 ## Isolated use

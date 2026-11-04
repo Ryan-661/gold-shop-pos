@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Owner Sign-in & Session v1 — implementation review pending
+
+- [x] Record the owner-approved session policy and implement trusted main-process authority, configurable 10-minute/8-hour defaults, manual/Windows/suspend locking, routine session access, request-bound fresh sensitive-action confirmation, bilingual sign-in and protected draft/pending resumption. Existing owner enrollment, financial reviews, final guards, immutable history and posting-disabled defaults remain. [Capability and exact mapping](docs/owner-session-v1.md).
+- [x] Run milestone validation: 2,462 tests / 109 files, 54 session-focused checks, typecheck/lint, desktop/workstation builds and five-process Windows session/recovery smoke pass. Scoped formatting/whitespace and local links pass; repository formatting remains FAILED on 345 unchanged CRLF-only files. [Exact commands, provenance and limitations](docs/validation/owner-session-v1.md).
+- [ ] Technical/human acceptance and merge review. Actual Windows lock/suspend, native-speaker/physical keyboard/IME/printer checks remain pending. No Stocktaking implementation, live activation, opening data, cutover or merge is authorized. Existing Stocktaking decisions, historical evidence and PR #30 are preserved.
+
 ## Gold Exchange v1 — implementation ready for review
 
 - [x] Owner explicitly approved the combined six-part policy, including same customer, independent grades/rates, per-leg rounding, non-cash offset, actual net settlement and atomic linked SALE/BUY references. [Authoritative rules](docs/shop-rules.md#28-gold-exchange), [combined capability](docs/gold-exchange-v1.md).

@@ -1,5 +1,7 @@
 # Rate-command consistency contract
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Status: **ENGINEERING PROPOSAL — documentation review accepted at `4561755`; NOT IMPLEMENTED.** Prepared from clean, synchronized `master` at `7e3168d141bb5ad191b6909120d88a2a69bff2b6` on `review/rate-command-consistency-contract`. This is a technical recommendation for future single-workstation SHOP_BUY/SHOP_SELL publication and reconfirmation, not authorization to build a writer. Financial writes remain disabled.
 
 ## Confirmed business rules — unchanged

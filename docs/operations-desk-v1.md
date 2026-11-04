@@ -1,5 +1,7 @@
 # Operations Desk v1 — Morning Readiness, Customer History & Reconciled Reports
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Status: implemented on `review/operations-desk-v1` for technical review and synthetic/lab validation; human wording, IME, and real deployment acceptance remain pending. Live financial posting remains disabled by default unless activated through the separate operational posting boundary. [Shop rules](shop-rules.md) remain authoritative; [business rules](business-rules.md), [open questions](open-questions.md), and [security](security.md) govern calculation and privacy boundaries; [validation](validation/operations-desk-v1.md) records exact fresh checks and limitations.
 
 ## Scope and confirmed rules relied upon

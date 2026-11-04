@@ -1,5 +1,7 @@
 # Daily Books and Owner Reconciliation v1
 
+Current authorization is governed by the later owner-approved [Owner Sign-in & Session v1 mapping](owner-session-v1.md): routine actions use a trusted main-process session; listed sensitive actions require fresh request-bound passphrase confirmation. Earlier routine per-attempt passphrase-entry descriptions below are superseded; all final authority/state checks and historical validation evidence remain.
+
 Status: implemented for isolated synthetic lab validation; technical review and human acceptance pending. Live posting remains disabled. [Shop rules](shop-rules.md) remain authoritative; [validation](validation/daily-books-v1.md) separates fresh checks from historical evidence.
 
 ## Confirmed policy
