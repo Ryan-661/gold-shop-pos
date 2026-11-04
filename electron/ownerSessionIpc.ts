@@ -107,7 +107,7 @@ export function attachOwnerSessionIpc(
     powerMonitor.removeListener("suspend", suspend);
     powerMonitor.removeListener("resume", resume);
     window.removeListener("closed", closed);
-    if (!window.webContents.isDestroyed()) {
+    if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
       window.webContents.removeListener("before-input-event", input);
       window.webContents.removeListener("before-mouse-event", input);
       window.webContents.removeListener("did-start-navigation", navigation);
