@@ -1,3 +1,5 @@
+import { exchangeLegContext } from "../exchange/evidence.js";
+import type { ExchangeBinding } from "../../src/core/gold/exchangeBinding.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
   calculateBuyback,
@@ -135,7 +137,22 @@ export class CustomerBuybackStore {
       digest: hash(source.sale),
     };
   }
-  #current(tx: SqliteExecutor, c: BuybackCommand, at: string) {
+  validateExchangeReview(
+    tx: SqliteExecutor,
+    review: BuybackCommand["review"],
+    at: string,
+  ) {
+    return this.#current(tx, { review }, at);
+  }
+  validateExchangeSource(
+    tx: SqliteExecutor,
+    command: BuybackCommand,
+    expected: PreparedBuyback["linkedSale"],
+  ) {
+    if (!sameContent(this.#link(tx, command), expected))
+      return buybackFail("buyback_conflict");
+  }
+  #current(tx: SqliteExecutor, c: Pick<BuybackCommand, "review">, at: string) {
     if (
       c.review.date !== myanmarRateDate(at) ||
       later(instant(c.review.atUtc), instant(at))
@@ -164,8 +181,21 @@ export class CustomerBuybackStore {
       "deviceId",
       "preparedAtUtc",
     ]) as unknown as PreparedBuyback;
-    const c = captureBuybackCommand(p.command);
+    const contextRow = tx.get(
+      "SELECT id FROM buyback_records WHERE retry_id=?",
+      [id],
+    );
+    const context = contextRow
+      ? exchangeLegContext(
+          tx,
+          this.protection,
+          "buyback",
+          String(contextRow.id),
+        )
+      : null;
+    const c = captureBuybackCommand(p.command, context?.binding);
     if (
+      (context && !sameContent(c, context.command)) ||
       p.id !== id ||
       c.retryId !== id ||
       row.payload_hash !== hash(c) ||
@@ -511,64 +541,113 @@ export class CustomerBuybackStore {
           ])
         )
           return buybackFail("buyback_conflict");
-        const counter = BigInt(summary.nextCounter);
-        if ((counter + 1n).toString().length > 30 || summary.count >= MAX_ROWS)
-          return buybackFail("buyback_storage_unavailable");
-        const r: SavedBuyback = freezeInventory({
-          id: randomUUID(),
-          holdingId: randomUUID(),
-          reference: formatDocumentReference("gold_purchase", counter),
-          counter: counter.toString(),
-          prepared: p,
-          atUtc: at,
-        });
-        tx.run("UPDATE buyback_sequence SET next_counter=? WHERE singleton=1", [
-          (counter + 1n).toString(),
-        ]);
-        tx.run("INSERT INTO buyback_records VALUES(?,?,?,?,?,?,?,?)", [
-          r.id,
-          id,
-          r.reference,
-          r.counter,
-          p.branchId,
-          at,
-          p.linkedSale?.id ?? null,
-          this.#seal(r),
-        ]);
-        tx.run("INSERT INTO buyback_payments VALUES(?,?)", [
-          r.id,
-          this.#seal(p.command.payment),
-        ]);
-        tx.run(
-          "INSERT INTO buyback_holding VALUES(?,?,'shop','used_holding',?)",
-          [
-            r.holdingId,
-            r.id,
-            this.#seal({
-              measurements: p.command.review.measurements,
-              weightStandard:
-                p.command.review.rate.current!.quote.weightStandard,
-            }),
-          ],
-        );
-        tx.run("INSERT INTO buyback_audit VALUES(?,?,?)", [
-          r.id,
-          id,
-          hash(p.command),
-        ]);
-        tx.run("INSERT INTO buyback_resolutions VALUES(?,'committed',?,?,?)", [
-          id,
-          r.id,
-          p.actorId,
-          at,
-        ]);
-        return r;
+        return this.#persist(tx, p, at, summary);
       },
       (r, at, tx) => {
         if (!replayed) this.#current(tx, r.prepared.command, at);
         return !replayed;
       },
     );
+  }
+  /** Main-process only; invoked within the coordinator's single owner transaction. */
+  persistExchangeLeg(
+    tx: SqliteTransaction,
+    input: unknown,
+    actor: AuthenticatedContext,
+    at: string,
+    binding: ExchangeBinding,
+  ) {
+    const c = captureBuybackCommand(input, binding),
+      summary = this.verifyRecovery(tx);
+    this.#current(tx, c, at);
+    if (
+      c.review.rate.current!.quote.branchId !== actor.branchId ||
+      tx.get("SELECT id FROM buyback_pending WHERE id=?", [c.retryId])
+    )
+      return buybackFail("buyback_conflict");
+    const linkedSale = this.#link(tx, c);
+    if (
+      linkedSale &&
+      tx.get("SELECT id FROM buyback_records WHERE linked_sale_id=?", [
+        linkedSale.id,
+      ])
+    )
+      return buybackFail("buyback_conflict");
+    const p = freezeInventory({
+      id: c.retryId,
+      command: c,
+      linkedSale,
+      actorId: actor.staffId,
+      branchId: actor.branchId,
+      deviceId: actor.deviceId,
+      preparedAtUtc: at,
+    });
+    tx.run("INSERT INTO buyback_pending VALUES(?,?,?,?,?,?,?)", [
+      p.id,
+      p.actorId,
+      p.branchId,
+      p.deviceId,
+      at,
+      hash(c),
+      this.#seal(p),
+    ]);
+    return this.#persist(tx, p, at, summary);
+  }
+  #persist(
+    tx: SqliteTransaction,
+    p: PreparedBuyback,
+    at: string,
+    summary: ReturnType<CustomerBuybackStore["verifyRecovery"]>,
+  ): SavedBuyback {
+    const id = p.id;
+    const counter = BigInt(summary.nextCounter);
+    if ((counter + 1n).toString().length > 30 || summary.count >= MAX_ROWS)
+      return buybackFail("buyback_storage_unavailable");
+    const r: SavedBuyback = freezeInventory({
+      id: randomUUID(),
+      holdingId: randomUUID(),
+      reference: formatDocumentReference("gold_purchase", counter),
+      counter: counter.toString(),
+      prepared: p,
+      atUtc: at,
+    });
+    tx.run("UPDATE buyback_sequence SET next_counter=? WHERE singleton=1", [
+      (counter + 1n).toString(),
+    ]);
+    tx.run("INSERT INTO buyback_records VALUES(?,?,?,?,?,?,?,?)", [
+      r.id,
+      id,
+      r.reference,
+      r.counter,
+      p.branchId,
+      at,
+      p.linkedSale?.id ?? null,
+      this.#seal(r),
+    ]);
+    tx.run("INSERT INTO buyback_payments VALUES(?,?)", [
+      r.id,
+      this.#seal(p.command.payment),
+    ]);
+    tx.run("INSERT INTO buyback_holding VALUES(?,?,'shop','used_holding',?)", [
+      r.holdingId,
+      r.id,
+      this.#seal({
+        measurements: p.command.review.measurements,
+        weightStandard: p.command.review.rate.current!.quote.weightStandard,
+      }),
+    ]);
+    tx.run("INSERT INTO buyback_audit VALUES(?,?,?)", [
+      r.id,
+      id,
+      hash(p.command),
+    ]);
+    tx.run("INSERT INTO buyback_resolutions VALUES(?,'committed',?,?,?)", [
+      id,
+      r.id,
+      p.actorId,
+      at,
+    ]);
+    return r;
   }
   async abandon(input: unknown, credential: string) {
     this.#readable();
@@ -623,6 +702,9 @@ export class CustomerBuybackStore {
           customer: c.customer.name,
           item: c.review.entry.description,
           kind: "buyback_out",
+          ...(c.exchange
+            ? { exchangeOffset: c.exchange.offset, exchangeId: c.exchange.id }
+            : {}),
           cash: wholeSaleMmk(c.payment.cash).numerator,
           mmqr: wholeSaleMmk(c.payment.mmqr).numerator,
           bank: wholeSaleMmk(c.payment.bank).numerator,

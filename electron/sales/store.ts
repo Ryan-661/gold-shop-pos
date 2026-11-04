@@ -1,3 +1,6 @@
+import { exchangeLegContext } from "../exchange/evidence.js";
+import type { ExchangeBinding } from "../../src/core/gold/exchangeBinding.js";
+import { exactDecimal } from "../../src/core/common.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
   correctionRecords,
@@ -359,7 +362,15 @@ export class JewelrySaleStore {
         cash,
         mmqr,
         bank,
-        total: (BigInt(cash) + BigInt(mmqr) + BigInt(bank)).toString(),
+        total: sale.command.exchange
+          ? sale.checkout.payable.numerator
+          : (BigInt(cash) + BigInt(mmqr) + BigInt(bank)).toString(),
+        ...(sale.command.exchange
+          ? {
+              exchangeOffset: sale.command.exchange.offset,
+              exchangeId: sale.command.exchange.id,
+            }
+          : {}),
         principal: "0",
         interest: "0",
       });
@@ -402,7 +413,13 @@ export class JewelrySaleStore {
       "command",
       "checkout",
     ]);
-    const command = captureSaleCommand(raw.command),
+    const context = exchangeLegContext(
+      tx,
+      this.protection,
+      "sale",
+      String(row.id),
+    );
+    const command = captureSaleCommand(raw.command, context?.binding),
       counter = raw.counter;
     if (
       typeof counter !== "string" ||
@@ -438,6 +455,7 @@ export class JewelrySaleStore {
     );
     const hash = digest(command);
     if (
+      (context && !sameContent(command, context.command)) ||
       !retry ||
       retry.id !== command.retryId ||
       retry.actor_id !== actorId ||
@@ -455,16 +473,36 @@ export class JewelrySaleStore {
       !payment ||
       !sameContent(
         this.#open(payment.evidence),
-        validateSalePayment(command.payment, command.review.checkout.payable),
+        validateSalePayment(
+          command.payment,
+          command.review.checkout.payable,
+          context ? exactDecimal(context.binding.offset) : undefined,
+        ),
       )
     )
       return saleFail("sale_storage_unavailable");
     return freezeInventory({ ...raw, command } as unknown as SavedJewelrySale);
   }
-  #current(tx: SqliteExecutor, command: SaleCommand, at: string) {
+  validateExchangeReview(
+    tx: SqliteExecutor,
+    review: SaleReview,
+    at: string,
+    savedId?: string,
+  ) {
+    return this.#current(tx, { review }, at, savedId);
+  }
+  #current(
+    tx: SqliteExecutor,
+    command: Pick<SaleCommand, "review">,
+    at: string,
+    savedId?: string,
+  ) {
     this.#reviewDay(command, at);
     const item = this.#item(tx, command.review.item.id);
-    this.#available(tx, item.id);
+    if (savedId) {
+      if (this.currentItemSale(tx, item.id)?.id !== savedId)
+        return saleFail("sale_conflict");
+    } else this.#available(tx, item.id);
     if (!sameContent(item, command.review.item) || !item.purity)
       return saleFail("sale_conflict");
     const rate = this.#rate(tx, item.purity.id as RatePurityId, at);
@@ -483,7 +521,7 @@ export class JewelrySaleStore {
       return saleFail("sale_rate_changed");
     return item;
   }
-  #reviewDay(command: SaleCommand, at: string) {
+  #reviewDay(command: Pick<SaleCommand, "review">, at: string) {
     if (
       later(instant(command.review.atUtc), instant(at)) ||
       command.review.rate.confirmation!.rateDate !== myanmarRateDate(at)
@@ -569,13 +607,12 @@ export class JewelrySaleStore {
   async finalize(envelope: unknown, credential: string): Promise<SaleOutcome> {
     this.#enabled();
     // Complete capture/decrypt precedes the asynchronous credential check.
-    const command = this.#command(envelope),
-      hash = digest(command);
+    const command = this.#command(envelope);
     return this.#ownerRun(
       "finalize_jewelry_sale",
       credential,
       (tx, actor, at) => {
-        const counter = this.#sequence(tx);
+        this.#sequence(tx);
         const saleFromRetry = this.#retry(tx, command, actor);
         if (saleFromRetry) {
           return freezeInventory({
@@ -584,63 +621,7 @@ export class JewelrySaleStore {
             sale: saleFromRetry,
           });
         }
-        const item = this.#current(tx, command, at);
-        if (counter > 100000n) return saleFail("sale_storage_unavailable");
-        if (
-          item.branchId !== actor.branchId ||
-          command.review.rate.current?.quote.branchId !== actor.branchId
-        )
-          return saleFail("sale_conflict");
-        const sale: SavedJewelrySale = freezeInventory({
-          version: "JEWELRY-SALE-V1",
-          id: randomUUID(),
-          reference: formatDocumentReference("sale", counter),
-          counter: counter.toString(),
-          actorId: actor.staffId,
-          branchId: actor.branchId,
-          deviceId: actor.deviceId,
-          atUtc: at,
-          command,
-          checkout: command.review.checkout,
-        });
-        tx.run(
-          "UPDATE jewelry_sale_sequence SET next_counter=? WHERE singleton=1 AND next_counter=?",
-          [(counter + 1n).toString(), counter.toString()],
-        );
-        tx.run("INSERT INTO jewelry_sales VALUES(?,?,?,?,?,?,?)", [
-          sale.id,
-          actor.branchId,
-          item.id,
-          sale.reference,
-          sale.counter,
-          at,
-          this.#seal(sale),
-        ]);
-        tx.run("INSERT INTO jewelry_sale_movements VALUES(?,?,'sale')", [
-          item.id,
-          sale.id,
-        ]);
-        tx.run("INSERT INTO jewelry_sale_payments VALUES(?,?)", [
-          sale.id,
-          this.#seal(
-            validateSalePayment(command.payment, sale.checkout.payable),
-          ),
-        ]);
-        tx.run("INSERT INTO jewelry_sale_audit VALUES(?,?,?,?,?,?,?)", [
-          sale.id,
-          command.retryId,
-          actor.staffId,
-          actor.deviceId,
-          actor.branchId,
-          at,
-          hash,
-        ]);
-        tx.run("INSERT INTO jewelry_sale_retries VALUES(?,?,?,?)", [
-          command.retryId,
-          sale.id,
-          actor.staffId,
-          hash,
-        ]);
+        const sale = this.#persist(tx, command, actor, at);
         return freezeInventory({
           scope: "committed_jewelry_sale" as const,
           replayed: false,
@@ -661,6 +642,94 @@ export class JewelrySaleStore {
         return !outcome.replayed;
       },
     );
+  }
+  /** Main-process transaction helper; the exchange coordinator owns authorization and joint commit. */
+  persistExchangeLeg(
+    tx: SqliteTransaction,
+    input: unknown,
+    actor: AuthenticatedContext,
+    at: string,
+    binding: ExchangeBinding,
+  ) {
+    return this.#persist(
+      tx,
+      captureSaleCommand(input, binding),
+      actor,
+      at,
+      binding,
+    );
+  }
+  #persist(
+    tx: SqliteTransaction,
+    command: SaleCommand,
+    actor: AuthenticatedContext,
+    at: string,
+    binding?: ExchangeBinding,
+  ): SavedJewelrySale {
+    const counter = this.#sequence(tx),
+      hash = digest(command);
+    const item = this.#current(tx, command, at);
+    if (counter > 100000n) return saleFail("sale_storage_unavailable");
+    if (
+      item.branchId !== actor.branchId ||
+      command.review.rate.current?.quote.branchId !== actor.branchId
+    )
+      return saleFail("sale_conflict");
+    const sale: SavedJewelrySale = freezeInventory({
+      version: "JEWELRY-SALE-V1",
+      id: randomUUID(),
+      reference: formatDocumentReference("sale", counter),
+      counter: counter.toString(),
+      actorId: actor.staffId,
+      branchId: actor.branchId,
+      deviceId: actor.deviceId,
+      atUtc: at,
+      command,
+      checkout: command.review.checkout,
+    });
+    tx.run(
+      "UPDATE jewelry_sale_sequence SET next_counter=? WHERE singleton=1 AND next_counter=?",
+      [(counter + 1n).toString(), counter.toString()],
+    );
+    tx.run("INSERT INTO jewelry_sales VALUES(?,?,?,?,?,?,?)", [
+      sale.id,
+      actor.branchId,
+      item.id,
+      sale.reference,
+      sale.counter,
+      at,
+      this.#seal(sale),
+    ]);
+    tx.run("INSERT INTO jewelry_sale_movements VALUES(?,?,'sale')", [
+      item.id,
+      sale.id,
+    ]);
+    tx.run("INSERT INTO jewelry_sale_payments VALUES(?,?)", [
+      sale.id,
+      this.#seal(
+        validateSalePayment(
+          command.payment,
+          sale.checkout.payable,
+          binding ? exactDecimal(binding.offset) : undefined,
+        ),
+      ),
+    ]);
+    tx.run("INSERT INTO jewelry_sale_audit VALUES(?,?,?,?,?,?,?)", [
+      sale.id,
+      command.retryId,
+      actor.staffId,
+      actor.deviceId,
+      actor.branchId,
+      at,
+      hash,
+    ]);
+    tx.run("INSERT INTO jewelry_sale_retries VALUES(?,?,?,?)", [
+      command.retryId,
+      sale.id,
+      actor.staffId,
+      hash,
+    ]);
+    return sale;
   }
   async #ownerRun<T>(
     operation:

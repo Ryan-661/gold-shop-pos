@@ -425,11 +425,13 @@ export function DailyBooksPage() {
                     <li key={e.id}>
                       <Link
                         to={
-                          e.kind === "sale" || e.kind === "sale_refund"
-                            ? `/sale-history/${e.recordId}`
-                            : e.kind === "buyback_out"
-                              ? `/buy-gold?reference=${encodeURIComponent(e.reference)}`
-                              : "/pawn"
+                          e.exchangeId
+                            ? `/exchange?reference=${encodeURIComponent(e.reference)}`
+                            : e.kind === "sale" || e.kind === "sale_refund"
+                              ? `/sale-history/${e.recordId}`
+                              : e.kind === "buyback_out"
+                                ? `/buy-gold?reference=${encodeURIComponent(e.reference)}`
+                                : "/pawn"
                         }
                       >
                         {e.reference}

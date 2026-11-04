@@ -87,6 +87,11 @@ const InventoryDetailPage = lazy(() =>
   })),
 );
 
+const GoldExchangePage = lazy(() =>
+  import("./GoldExchangePage").then((module) => ({
+    default: module.GoldExchangePage,
+  })),
+);
 const CustomerBuybackPage = lazy(() =>
   import("./CustomerBuybackPage").then((module) => ({
     default: module.CustomerBuybackPage,
@@ -183,6 +188,8 @@ function AppLayout() {
                 element={
                   route.labelKey === "dashboard" ? (
                     <DashboardPage />
+                  ) : route.labelKey === "exchange" ? (
+                    <GoldExchangePage />
                   ) : route.labelKey === "buyGold" ? (
                     <CustomerBuybackPage />
                   ) : route.labelKey === "sales" ? (

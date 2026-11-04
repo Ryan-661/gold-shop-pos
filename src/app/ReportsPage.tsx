@@ -329,6 +329,24 @@ export function ReportsPage({
         {t("operations.reports.activityRule")}
       </p>
       <dl className="operations-dl">
+        {inspection.selectedActivity.exchangeOffsetMmk !== undefined && (
+          <>
+            <dt>{t("exchange.offsetTotal")}</dt>
+            <dd>
+              {formatOperationsMmk(
+                t,
+                inspection.selectedActivity.exchangeOffsetMmk,
+              )}
+            </dd>
+            <dt>{t("exchange.buybackGross")}</dt>
+            <dd>
+              {formatOperationsMmk(
+                t,
+                inspection.selectedActivity.buybackPurchasesMmk!,
+              )}
+            </dd>
+          </>
+        )}
         <dt>
           {t("operations.reports.grossSales", {
             count: inspection.selectedActivity.grossSalesCount,

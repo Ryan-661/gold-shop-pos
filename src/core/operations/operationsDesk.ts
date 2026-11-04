@@ -211,6 +211,8 @@ export interface OperationsPawnInput {
 }
 
 export interface OperationsDateActivitySummary {
+  readonly exchangeOffsetMmk?: string;
+  readonly buybackPurchasesMmk?: string;
   readonly date: string;
   readonly grossSalesCount: number;
   readonly saleRefundCount: number;
@@ -382,8 +384,10 @@ export function summarizePhysicalGoldOwnership(
     "shop",
     buybacks.map(
       (record) =>
-        captureBuybackCommand(record.prepared.command).review.calculation
-          .physicalGrams,
+        captureBuybackCommand(
+          record.prepared.command,
+          record.prepared.command.exchange,
+        ).review.calculation.physicalGrams,
     ),
   );
   const combinedGrams = addExact(
@@ -608,7 +612,10 @@ export function buildCustomerDirectory(
     const bankMmk = bookMoney(sale.command.payment.bank);
     const payableMmk = exactWholeMoney(sale.checkout.payable);
     if (
-      BigInt(cashMmk) + BigInt(mmqrMmk) + BigInt(bankMmk) !==
+      BigInt(cashMmk) +
+        BigInt(mmqrMmk) +
+        BigInt(bankMmk) +
+        BigInt(sale.command.exchange?.offset ?? "0") !==
       BigInt(payableMmk)
     )
       return operationsFail("operations_storage_unavailable");
@@ -905,6 +912,8 @@ function summarizeBookDay(input: OperationsBookDayInput): {
     "interestRefunded",
     "cashBuybackPayouts",
     "buybackPayouts",
+    "exchangeOffset",
+    "buybackPurchases",
   ] as const) {
     if (
       (verifiedTotals[optionalKey] ?? "0") !==
@@ -984,6 +993,12 @@ function summarizeBookDay(input: OperationsBookDayInput): {
   const bankOutMmk = bookMoney(verifiedTotals.bankOut);
 
   const activity: OperationsDateActivitySummary = freezeInventory({
+    ...(verifiedTotals.exchangeOffset !== undefined
+      ? {
+          exchangeOffsetMmk: verifiedTotals.exchangeOffset,
+          buybackPurchasesMmk: verifiedTotals.buybackPurchases!,
+        }
+      : {}),
     date,
     grossSalesCount: input.entries.filter((entry) => entry.kind === "sale")
       .length,

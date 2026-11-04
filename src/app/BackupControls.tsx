@@ -19,6 +19,11 @@ export function BackupControls() {
     [pendingReviewed, setPendingReviewed] = useState(false),
     [restored, setRestored] = useState(false);
   const active = useRef(false);
+  const [exchangeCount, setExchangeCount] = useState(""),
+    [exchangeId, setExchangeId] = useState("");
+  const hasExchanges =
+    !!summary?.exchanges &&
+    (summary.exchanges.count > 0 || summary.exchanges.pendingCount > 0);
   const [buybackEvidence, setBuybackEvidence] = useState({
     count: "",
     reference: "",
@@ -66,6 +71,7 @@ export function BackupControls() {
         !!counter &&
         (!hasBuybacks ||
           (!!buybackEvidence.count && !!buybackEvidence.counter)) &&
+        (!hasExchanges || !!exchangeCount) &&
         (!hasBooks || !!bookEvents) &&
         (!hasCorrections || !!correctionEvents) &&
         (!hasPawns || (!!pawnEvidence.counter && !!pawnEvidence.events))));
@@ -93,6 +99,9 @@ export function BackupControls() {
                     nextCounter: counter,
                     complete,
                     pendingReviewed,
+                    ...(hasExchanges
+                      ? { exchangeCount, exchangeLastId: exchangeId || null }
+                      : {}),
                     ...(hasBuybacks
                       ? {
                           buybackCount: buybackEvidence.count,
@@ -232,6 +241,18 @@ export function BackupControls() {
                 <dd>{summary.corrections.pendingCount}</dd>
               </div>
             </>
+          )}
+          {summary.exchanges && (
+            <section>
+              <h3>{t("exchange.title")}</h3>
+              <p>
+                {t("exchange.recoverySummary", {
+                  count: summary.exchanges.count,
+                  pending: summary.exchanges.pendingCount,
+                  id: summary.exchanges.lastId ?? t("recovery.none"),
+                })}
+              </p>
+            </section>
           )}
           {summary.buybacks && (
             <>
@@ -476,6 +497,27 @@ export function BackupControls() {
                       value={correctionAt}
                       maxLength={80}
                       onChange={(e) => setCorrectionAt(e.target.value)}
+                    />
+                  </fieldset>
+                )}
+                {hasExchanges && (
+                  <fieldset>
+                    <legend>{t("exchange.reconcile")}</legend>
+                    <label htmlFor="recovery-exchange-count">
+                      {t("exchange.count")}
+                    </label>
+                    <input
+                      id="recovery-exchange-count"
+                      value={exchangeCount}
+                      onChange={(e) => setExchangeCount(e.currentTarget.value)}
+                    />
+                    <label htmlFor="recovery-exchange-id">
+                      {t("exchange.internalId")}
+                    </label>
+                    <input
+                      id="recovery-exchange-id"
+                      value={exchangeId}
+                      onChange={(e) => setExchangeId(e.currentTarget.value)}
                     />
                   </fieldset>
                 )}

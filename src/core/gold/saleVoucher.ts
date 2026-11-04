@@ -45,7 +45,11 @@ export function saleVoucherSections(
   const labels = (language === "my" ? my : en).voucher,
     c = sale.command,
     result = sale.checkout,
-    payments = validateSalePayment(c.payment, result.payable);
+    payments = validateSalePayment(
+      c.payment,
+      result.payable,
+      c.exchange ? exactDecimal(c.exchange.offset) : undefined,
+    );
   return [
     {
       id: "metadata",
@@ -116,6 +120,14 @@ export function saleVoucherSections(
       id: "payments",
       title: labels.payments,
       rows: [
+        ...(c.exchange
+          ? [
+              [
+                (language === "my" ? my : en).exchange.offset,
+                formatExactPreviewValue(exactDecimal(c.exchange.offset)),
+              ] as const,
+            ]
+          : []),
         ...(["cash", "tender", "change", "mmqr", "bank"] as const).map(
           (key) =>
             [labels[key], formatExactPreviewValue(payments[key])] as const,

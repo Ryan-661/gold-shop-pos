@@ -935,16 +935,19 @@ Implementation acceptance, legal/privacy requirements, broader assay procedures,
 
 # 28. Gold Exchange
 
-Status: OPEN
+Status: CONFIRMED BOUNDED GOLD EXCHANGE V1; IMPLEMENTATION REVIEW PENDING
 
-Gold exchange should conceptually contain:
+The owner explicitly approved the complete six-part policy and authorized implementation in one capability PR after PR #49 merged. This approval concerns the rules below, not live activation or cutover.
 
-1. new gold sale
-2. old gold purchase
-3. settlement difference
+- Existing owner passphrase; one customer-gold piece for one available registered shop-owned jewelry item. The same customer is seller and buyer. Both pieces require verified known net gold and supported 15/16-Pae grades, which may differ. Today's system-captured Gregorian Asia/Yangon date only. No credit, partial settlement, historical imports or exchange reversals.
+- Old gold uses the approved Buyback v1 calculation and independently entered current/day-confirmed item-purity SHOP_BUY. Recheck grade/weight even with a voucher; preserve explicit whole-MMK deductions/reasons, zero confirmation, entitlement, voucher linkage and stone agreements. No missing-voucher penalty, extra exchange fee, gross substitution, making/profit credit or separately paid stones. Received gold enters separate used-gold holding, unavailable to retail checkout.
+- New jewelry uses approved sale pricing, combined retail allowance, applicable optional charges/discounts and current/day-confirmed item-purity SHOP_SELL. Round each leg independently using its existing nearest-100 halfway-up policy. Explicitly reviewed positive whole-MMK negotiated leg amounts are retained without re-rounding. Both final leg amounts must be positive; preserve exact inputs/intermediates and separate adjustments. Do not round the resulting difference or add a negotiated-net override.
+- With final sale S and buyback B: internal offset = min(S,B); customer pays max(S-B,0); shop pays max(B-S,0). Sale total equals offset plus actual customer payment; buyback total equals offset plus actual shop payout. The offset is non-cash, never an invented Cash/MMQR/Bank payment. Accept Cash/MMQR/Bank/Mixed for the full actual difference, with owner verification before completion. Incoming cash may produce recorded change; outgoing allocations must match without overpayment/change. Equal totals need no external payment or invented electronic confirmation.
+- Daily Books/payment channels count actual money moved only; reports retain both gross leg amounts and offset separately. Atomically save both legs, used holding, sold-item movement, settlement, offset, audit, retry outcome and linked SALE/BUY numbers. Use the existing independent continuous sequences and an opaque internal exchange ID; no EX-number sequence. Print one English/Burmese statement with both references, valuations, offset and payment direction. Original prior sales stay unchanged. Block independent refund/reversal of exchange legs; future exchange corrections require a separate policy.
 
-Do not implement final settlement calculations until sale and buyback formulas
-are confirmed.
+Approved synthetic acceptance examples (these are expectations, not evidence of an executed test): S=937,500 and B=640,000 gives offset 640,000/customer payment 297,500; equal positive totals have no external payment; S=600,000 and B=640,000 gives offset 600,000/shop payout 40,000. The 640,000 example uses 11 Yway, SHOP_BUY 7,500,000 and an explicitly entered 4,500 deduction, not an automatic charge.
+
+[Combined capability, engineering boundary and validation status](gold-exchange-v1.md). Broader grades, exchanges with multiple pieces, credit/imports/corrections and unaddressed legal/privacy/deployment decisions remain OPEN or unavailable. Other CONFIRMED/PROVISIONAL rules and historical snapshots remain unchanged.
 
 ---
 

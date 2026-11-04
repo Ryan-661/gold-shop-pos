@@ -1,3 +1,4 @@
+import { captureExchangeBinding } from "./exchangeBinding";
 import {
   addExact,
   compareExact,
@@ -407,20 +408,26 @@ export interface SalePayment {
   readonly electronicReceived: boolean;
 }
 export interface SaleCommand {
+  readonly exchange?: import("./exchangeBinding").ExchangeBinding;
   readonly operation: "finalize_jewelry_sale";
   readonly retryId: string;
   readonly review: SaleReview;
   readonly customer: SaleCustomer;
   readonly payment: SalePayment;
 }
-export function captureSaleCommand(value: unknown): SaleCommand {
+export function captureSaleCommand(
+  value: unknown,
+  binding?: import("./exchangeBinding").ExchangeBinding,
+): SaleCommand {
   try {
+    if (binding) binding = captureExchangeBinding(binding);
     const d = saleFields(value, [
       "operation",
       "retryId",
       "review",
       "customer",
       "payment",
+      ...(binding ? ["exchange"] : []),
     ]);
     if (d.operation !== "finalize_jewelry_sale") return saleFail();
     const customer = saleFields(d.customer, ["name", "address", "phone"]);
@@ -439,14 +446,24 @@ export function captureSaleCommand(value: unknown): SaleCommand {
       wholeSaleMmk(payment[key]);
     if (payment.provider !== null) saleText(payment.provider, 100);
     if (typeof payment.electronicReceived !== "boolean") return saleFail();
+    if (
+      binding &&
+      (binding.id !== d.retryId || !sameContent(d.exchange, binding))
+    )
+      return saleFail();
     const command: SaleCommand = freezeInventory({
+      ...(binding ? { exchange: binding } : {}),
       operation: "finalize_jewelry_sale",
       retryId: saleId(d.retryId),
       review: captureSaleReview(d.review),
       customer: customer as unknown as SaleCustomer,
       payment: payment as unknown as SalePayment,
     });
-    validateSalePayment(command.payment, command.review.checkout.payable);
+    validateSalePayment(
+      command.payment,
+      command.review.checkout.payable,
+      binding ? exactDecimal(binding.offset) : undefined,
+    );
     serializeSale(command);
     return command;
   } catch (error) {
@@ -457,13 +474,17 @@ export function captureSaleCommand(value: unknown): SaleCommand {
 export function validateSalePayment(
   payment: SalePayment,
   payable: ExactRational,
+  offset: ExactRational = exactDecimal("0"),
 ) {
   const cash = wholeSaleMmk(payment.cash),
     tender = wholeSaleMmk(payment.tender),
     mmqr = wholeSaleMmk(payment.mmqr),
     bank = wholeSaleMmk(payment.bank);
   if (
-    compareExact(addExact(addExact(cash, mmqr), bank), payable) !== 0 ||
+    compareExact(
+      addExact(addExact(addExact(cash, mmqr), bank), offset),
+      payable,
+    ) !== 0 ||
     compareExact(tender, cash) < 0 ||
     (compareExact(addExact(mmqr, bank), exactDecimal("0")) > 0 &&
       payment.electronicReceived !== true)

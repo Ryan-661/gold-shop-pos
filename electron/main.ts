@@ -1,3 +1,4 @@
+import { attachExchangeIpc } from "./exchange/ipc.js";
 import { attachBuybackIpc } from "./buyback/ipc.js";
 import { attachCorrectionIpc } from "./corrections/ipc.js";
 import { attachOperationsIpc } from "./operations/ipc.js";
@@ -106,6 +107,7 @@ async function start() {
         Boolean(rehearsalRoot) || development || salesLab,
       );
       detach = () => {
+        detachExchange();
         detachBuyback();
         detachOperations();
         detachPosting();
@@ -117,6 +119,11 @@ async function start() {
         detachRates();
         detachRecovery();
       };
+      const detachExchange = attachExchangeIpc(
+        window,
+        runtime.exchanges,
+        development,
+      );
       const detachBuyback = attachBuybackIpc(
         window,
         runtime.buybacks,

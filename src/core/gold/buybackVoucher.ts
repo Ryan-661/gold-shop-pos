@@ -15,7 +15,7 @@ export function buybackVoucherSections(
   reference: string | null = null,
   atUtc: string | null = null,
 ) {
-  const c = captureBuybackCommand(input),
+  const c = captureBuybackCommand(input, input.exchange),
     all = language === "my" ? my : en,
     t = all.buyback,
     calc = c.review.calculation;
@@ -73,6 +73,9 @@ export function buybackVoucherSections(
       id: "amounts",
       title: t.amounts,
       rows: [
+        ...(c.exchange
+          ? ([[all.exchange.offset, c.exchange.offset]] as const)
+          : []),
         ...rows([
           "goldMmk",
           "deductionMmk",

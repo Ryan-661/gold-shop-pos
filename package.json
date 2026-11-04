@@ -37,6 +37,7 @@
     "books:smoke": "npm run desktop:build && node scripts/books-smoke.mjs",
     "corrections:smoke": "npm run desktop:build && node scripts/corrections-smoke.mjs",
     "posting:smoke": "node scripts/posting-smoke.mjs",
+    "exchange:smoke": "npm run desktop:build && node scripts/exchange-smoke.mjs",
     "buyback:smoke": "npm run desktop:build && node scripts/buyback-smoke.mjs",
     "operations:smoke": "npm run desktop:build && node scripts/operations-smoke.mjs"
   },
