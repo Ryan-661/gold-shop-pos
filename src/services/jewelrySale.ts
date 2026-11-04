@@ -33,7 +33,7 @@ export interface SaleHistoryPage {
   readonly items: readonly SavedJewelrySale[];
   readonly nextAfter: string | null;
 }
-/** Development-lab only. Each sensitive read/write/print requires fresh owner verification. */
+/** Development-lab only. Routine read/write/print uses trusted owner-session verification; posting guards remain. */
 export interface JewelrySaleApi {
   enabled(): Promise<boolean>;
   review(input: {

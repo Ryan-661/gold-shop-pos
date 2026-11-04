@@ -21,8 +21,17 @@ export function ReportsPage({
   const title = mode === "payments" ? t("nav.payments") : t("nav.reports");
 
   const [dateInput, setDateInput] = useState("");
-  const { secret, setSecret, busy, error, inspection, lock, load } =
-    useOperationsInspection(mode);
+  const {
+    secret,
+    setSecret,
+    canAuthorize,
+    showPassphrase,
+    busy,
+    error,
+    inspection,
+    lock,
+    load,
+  } = useOperationsInspection(mode);
 
   function loadReport() {
     return load({
@@ -587,25 +596,31 @@ export function ReportsPage({
                   )}
 
                 <div className="operations-field">
-                  <label htmlFor="report-passphrase">
-                    {t("operations.passphraseLabel")}
-                  </label>
-                  <input
-                    id="report-passphrase"
-                    type="password"
-                    autoComplete="off"
-                    maxLength={1024}
-                    value={secret}
-                    disabled={busy}
-                    onChange={(event) => setSecret(event.currentTarget.value)}
-                  />
+                  {showPassphrase && (
+                    <>
+                      <label htmlFor="report-passphrase">
+                        {t("operations.passphraseLabel")}
+                      </label>
+                      <input
+                        id="report-passphrase"
+                        type="password"
+                        autoComplete="off"
+                        maxLength={1024}
+                        value={secret}
+                        disabled={busy}
+                        onChange={(event) =>
+                          setSecret(event.currentTarget.value)
+                        }
+                      />
+                    </>
+                  )}
                 </div>
                 <div className="operations-link-row">
                   <button
                     id="report-load"
                     type="submit"
                     className="operations-button"
-                    disabled={busy || !secret}
+                    disabled={busy || !canAuthorize}
                   >
                     {t("operations.reports.loadButton")}
                   </button>

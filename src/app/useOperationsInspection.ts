@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type {
@@ -10,7 +11,8 @@ import type {
 export function useOperationsInspection(target: string) {
   const api = window.operationsDesk;
   const { key: routeKey } = useLocation();
-  const [secret, setSecret] = useState("");
+  const { secret, setSecret, canAuthorize, showPassphrase } =
+    useOwnerCredential();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<OperationsDeskErrorCode | null>(null);
   const [inspection, setInspection] = useState<OperationsInspection | null>(
@@ -27,6 +29,7 @@ export function useOperationsInspection(target: string) {
     setError(null);
     setBusy(false);
   }, []);
+  useOwnerAttempt(lock);
 
   // Clear before painting a different route/target, even if React reuses the page.
   useLayoutEffect(() => {
@@ -38,7 +41,7 @@ export function useOperationsInspection(target: string) {
   }, [api, routeKey, target, lock]);
 
   async function load(request: OperationsInspectRequest) {
-    if (!api || !secret || inFlight.current !== null) return;
+    if (!api || !canAuthorize || inFlight.current !== null) return;
     const token = ++generation.current;
     inFlight.current = token;
     setBusy(true);
@@ -61,5 +64,15 @@ export function useOperationsInspection(target: string) {
     }
   }
 
-  return { secret, setSecret, busy, error, inspection, lock, load };
+  return {
+    secret,
+    setSecret,
+    canAuthorize,
+    showPassphrase,
+    busy,
+    error,
+    inspection,
+    lock,
+    load,
+  };
 }

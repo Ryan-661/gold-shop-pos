@@ -1,11 +1,16 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { RecoverySummary } from "../services/protectedRecovery";
 
-export function BackupControls() {
+export function BackupControls({
+  restoreOnly = false,
+}: { restoreOnly?: boolean } = {}) {
   const { t } = useTranslation();
-  const [mode, setMode] = useState("inspect"),
-    [secret, setSecret] = useState(""),
+  const [mode, setMode] = useState(restoreOnly ? "restore" : "inspect"),
+    { secret, setSecret, canAuthorize, showPassphrase } = useOwnerCredential(
+      mode !== "inspect",
+    ),
     [key, setKey] = useState(""),
     [repeat, setRepeat] = useState("");
   const [fingerprint, setFingerprint] = useState("");
@@ -56,10 +61,18 @@ export function BackupControls() {
       summary.pawn.pendingCount > 0 ||
       summary.pawn.events !== "0");
   const api = window.protectedRecovery;
+  const ownerAttempt = useOwnerAttempt(() => {
+    active.current = false;
+    setBusy(false);
+    setKey("");
+    setRepeat("");
+    setComplete(false);
+    setPendingReviewed(false);
+  });
   if (!api) return <p>{t("recovery.desktopOnly")}</p>;
   const needsKey = mode === "backup" || mode === "restore";
   const valid =
-    !!secret &&
+    (restoreOnly ? !!secret : canAuthorize) &&
     (!needsKey || !!key) &&
     (mode !== "backup" || (key === repeat && key !== secret)) &&
     (mode !== "restore" ||
@@ -75,7 +88,10 @@ export function BackupControls() {
         (!hasBooks || !!bookEvents) &&
         (!hasCorrections || !!correctionEvents) &&
         (!hasPawns || (!!pawnEvidence.counter && !!pawnEvidence.events))));
+
   async function submit() {
+    const sessionValid = ownerAttempt();
+
     if (!api || active.current || !valid || restored) return;
     active.current = true;
     setBusy(true);
@@ -133,6 +149,8 @@ export function BackupControls() {
                   credential,
                 )
               : await api.inspect(credential);
+      if (!sessionValid()) return;
+
       if (!result.ok) {
         setStatus(result.error);
         return;
@@ -151,10 +169,14 @@ export function BackupControls() {
               : "inspected",
       );
     } catch {
+      if (!sessionValid()) return;
+
       setStatus("recovery_failed");
     } finally {
-      active.current = false;
-      setBusy(false);
+      if (sessionValid()) {
+        active.current = false;
+        setBusy(false);
+      }
     }
   }
   return (
@@ -329,6 +351,7 @@ export function BackupControls() {
             <label htmlFor="recovery-mode">{t("recovery.action")}</label>
             <select
               id="recovery-mode"
+              disabled={restoreOnly}
               value={mode}
               onChange={(event) => {
                 setMode(event.currentTarget.value);
@@ -351,17 +374,23 @@ export function BackupControls() {
                 </option>
               ))}
             </select>
-            <label htmlFor="recovery-owner">{t("rates.passphrase")}</label>
-            <input
-              id="recovery-owner"
-              type="password"
-              autoComplete="off"
-              minLength={15}
-              maxLength={1024}
-              required
-              value={secret}
-              onChange={(event) => setSecret(event.currentTarget.value)}
-            />
+
+            {showPassphrase && (
+              <>
+                <label htmlFor="recovery-owner">{t("rates.passphrase")}</label>
+                <input
+                  id="recovery-owner"
+                  type="password"
+                  autoComplete="off"
+                  minLength={15}
+                  maxLength={1024}
+                  required
+                  value={secret}
+                  onChange={(event) => setSecret(event.currentTarget.value)}
+                />
+              </>
+            )}
+
             {needsKey && (
               <>
                 <label htmlFor="recovery-key">{t("recovery.key")}</label>

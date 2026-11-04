@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -14,13 +15,20 @@ export function SavedSaleVoucher({
   readonly sale: SavedJewelrySale;
 }) {
   const { t, i18n } = useTranslation(),
-    [secret, setSecret] = useState(""),
+    { secret, setSecret, canAuthorize, showPassphrase } = useOwnerCredential(),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   const language = i18n.resolvedLanguage === "my" ? "my" : "en";
   const printing = useRef(false);
+  const ownerAttempt = useOwnerAttempt(() => {
+    printing.current = false;
+    setBusy(false);
+  });
+
   async function print() {
-    if (!window.jewelrySales || printing.current || !secret) return;
+    const sessionValid = ownerAttempt();
+
+    if (!window.jewelrySales || printing.current || !canAuthorize) return;
     printing.current = true;
     setBusy(true);
     const passphrase = secret;
@@ -30,6 +38,8 @@ export function SavedSaleVoucher({
         { id: sale.id, language },
         passphrase,
       );
+      if (!sessionValid()) return;
+
       setStatus(
         result.ok
           ? result.value.printed
@@ -38,10 +48,14 @@ export function SavedSaleVoucher({
           : result.error,
       );
     } catch {
+      if (!sessionValid()) return;
+
       setStatus("sale_print_failed");
     } finally {
-      printing.current = false;
-      setBusy(false);
+      if (sessionValid()) {
+        printing.current = false;
+        setBusy(false);
+      }
     }
   }
   return (
@@ -81,17 +95,24 @@ export function SavedSaleVoucher({
           void print();
         }}
       >
-        <label htmlFor="sale-print-passphrase">{t("rates.passphrase")}</label>
-        <input
-          id="sale-print-passphrase"
-          type="password"
-          value={secret}
-          autoComplete="off"
-          maxLength={1024}
-          disabled={busy}
-          onChange={(e) => setSecret(e.currentTarget.value)}
-        />
-        <button id="sale-print" type="submit" disabled={busy || !secret}>
+        {showPassphrase && (
+          <>
+            <label htmlFor="sale-print-passphrase">
+              {t("rates.passphrase")}
+            </label>
+            <input
+              id="sale-print-passphrase"
+              type="password"
+              value={secret}
+              autoComplete="off"
+              maxLength={1024}
+              disabled={busy}
+              onChange={(e) => setSecret(e.currentTarget.value)}
+            />
+          </>
+        )}
+
+        <button id="sale-print" type="submit" disabled={busy || !canAuthorize}>
           {t("checkout.print")}
         </button>
       </form>
@@ -103,13 +124,20 @@ export function JewelrySaleHistoryPage() {
   const { t } = useTranslation(),
     { id } = useParams(),
     api = window.jewelrySales;
-  const [secret, setSecret] = useState(""),
+  const { secret, setSecret, canAuthorize, showPassphrase } =
+      useOwnerCredential(),
     [search, setSearch] = useState(""),
     [page, setPage] = useState<SaleHistoryPage>(),
     [sale, setSale] = useState<SavedJewelrySale>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const ownerAttempt = useOwnerAttempt(() => {
+    setBusy(false);
+  });
+
   async function load(detailId?: string, after: string | null = null) {
+    const sessionValid = ownerAttempt();
+
     if (!api || busy) return;
     setBusy(true);
     setError("");
@@ -120,17 +148,25 @@ export function JewelrySaleHistoryPage() {
     try {
       if (detailId) {
         const result = await api.detail(detailId, passphrase);
+        if (!sessionValid()) return;
+
         if (result.ok) setSale(result.value);
         else setError(result.error);
       } else {
         const result = await api.history({ search, after }, passphrase);
+        if (!sessionValid()) return;
+
         if (result.ok) setPage(result.value);
         else setError(result.error);
       }
     } catch {
+      if (!sessionValid()) return;
+
       setError("sale_storage_unavailable");
     } finally {
-      setBusy(false);
+      if (sessionValid()) {
+        setBusy(false);
+      }
     }
   }
   return (
@@ -152,19 +188,25 @@ export function JewelrySaleHistoryPage() {
             maxLength={160}
             onChange={(e) => setSearch(e.currentTarget.value)}
           />
-          <label htmlFor="sale-history-passphrase">
-            {t("rates.passphrase")}
-          </label>
-          <input
-            id="sale-history-passphrase"
-            type="password"
-            autoComplete="off"
-            maxLength={1024}
-            value={secret}
-            disabled={busy}
-            onChange={(e) => setSecret(e.currentTarget.value)}
-          />
-          <button id="sale-history-load" disabled={busy || !secret}>
+
+          {showPassphrase && (
+            <>
+              <label htmlFor="sale-history-passphrase">
+                {t("rates.passphrase")}
+              </label>
+              <input
+                id="sale-history-passphrase"
+                type="password"
+                autoComplete="off"
+                maxLength={1024}
+                value={secret}
+                disabled={busy}
+                onChange={(e) => setSecret(e.currentTarget.value)}
+              />
+            </>
+          )}
+
+          <button id="sale-history-load" disabled={busy || !canAuthorize}>
             {t("checkout.load")}
           </button>
         </form>
@@ -181,7 +223,7 @@ export function JewelrySaleHistoryPage() {
                   </span>{" "}
                   <button
                     type="button"
-                    disabled={busy || !secret}
+                    disabled={busy || !canAuthorize}
                     onClick={() => void load(item.id)}
                   >
                     {t("checkout.detail")}
@@ -193,7 +235,7 @@ export function JewelrySaleHistoryPage() {
             {page.nextAfter && (
               <button
                 type="button"
-                disabled={busy || !secret}
+                disabled={busy || !canAuthorize}
                 onClick={() => void load(undefined, page.nextAfter)}
               >
                 {t("checkout.next")}

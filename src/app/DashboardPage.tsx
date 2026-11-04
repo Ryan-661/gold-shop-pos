@@ -35,6 +35,8 @@ export function DashboardPage() {
   const {
     secret,
     setSecret,
+    canAuthorize,
+    showPassphrase,
     busy: inspectBusy,
     error: inspectError,
     inspection,
@@ -406,25 +408,31 @@ export function DashboardPage() {
                   }}
                 >
                   <div className="operations-field">
-                    <label htmlFor="dashboard-passphrase">
-                      {t("operations.passphraseLabel")}
-                    </label>
-                    <input
-                      id="dashboard-passphrase"
-                      type="password"
-                      autoComplete="off"
-                      maxLength={1024}
-                      value={secret}
-                      disabled={inspectBusy}
-                      onChange={(event) => setSecret(event.currentTarget.value)}
-                    />
+                    {showPassphrase && (
+                      <>
+                        <label htmlFor="dashboard-passphrase">
+                          {t("operations.passphraseLabel")}
+                        </label>
+                        <input
+                          id="dashboard-passphrase"
+                          type="password"
+                          autoComplete="off"
+                          maxLength={1024}
+                          value={secret}
+                          disabled={inspectBusy}
+                          onChange={(event) =>
+                            setSecret(event.currentTarget.value)
+                          }
+                        />
+                      </>
+                    )}
                   </div>
                   <div className="operations-link-row">
                     <button
                       id="dashboard-unlock"
                       type="submit"
                       className="operations-button"
-                      disabled={inspectBusy || !secret}
+                      disabled={inspectBusy || !canAuthorize}
                     >
                       {t("operations.unlockButton")}
                     </button>

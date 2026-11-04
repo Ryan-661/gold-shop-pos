@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -105,7 +106,7 @@ export function ExchangeRows({
 }
 function SavedExchangeStatement({ record }: { record: SavedExchange }) {
   const { t, i18n } = useTranslation(),
-    [secret, setSecret] = useState(""),
+    { secret, setSecret, canAuthorize, showPassphrase } = useOwnerCredential(),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const active = useRef(false),
@@ -116,8 +117,16 @@ function SavedExchangeStatement({ record }: { record: SavedExchange }) {
     },
     [],
   );
+  const ownerAttempt = useOwnerAttempt(() => {
+    active.current = false;
+    generation.current++;
+    setBusy(false);
+  });
+
   async function print() {
-    if (!window.goldExchange || active.current || !secret) return;
+    const sessionValid = ownerAttempt();
+
+    if (!window.goldExchange || active.current || !canAuthorize) return;
     active.current = true;
     setBusy(true);
     setMessage("");
@@ -130,14 +139,20 @@ function SavedExchangeStatement({ record }: { record: SavedExchange }) {
         i18n.resolvedLanguage === "my" ? "my" : "en",
         credential,
       );
+      if (!sessionValid()) return;
+
       if (token === generation.current)
         setMessage(r.ok ? "exchange.printDone" : "exchange.error");
     } catch {
+      if (!sessionValid()) return;
+
       if (token === generation.current) setMessage("exchange.error");
     } finally {
-      if (token === generation.current) {
-        active.current = false;
-        setBusy(false);
+      if (sessionValid()) {
+        if (token === generation.current) {
+          active.current = false;
+          setBusy(false);
+        }
       }
     }
   }
@@ -153,19 +168,23 @@ function SavedExchangeStatement({ record }: { record: SavedExchange }) {
         className="preview-form"
       >
         <div className="preview-field">
-          <label htmlFor="exchange-print-owner">
-            {t("exchange.passphrase")}
-          </label>
-          <input
-            id="exchange-print-owner"
-            type="password"
-            autoComplete="off"
-            value={secret}
-            onChange={(e) => setSecret(e.currentTarget.value)}
-            maxLength={1024}
-          />
+          {showPassphrase && (
+            <>
+              <label htmlFor="exchange-print-owner">
+                {t("exchange.passphrase")}
+              </label>
+              <input
+                id="exchange-print-owner"
+                type="password"
+                autoComplete="off"
+                value={secret}
+                onChange={(e) => setSecret(e.currentTarget.value)}
+                maxLength={1024}
+              />
+            </>
+          )}
         </div>
-        <button id="exchange-print" disabled={busy || !secret}>
+        <button id="exchange-print" disabled={busy || !canAuthorize}>
           {t("exchange.print")}
         </button>
       </form>
@@ -181,7 +200,8 @@ export function GoldExchangePage() {
     [prepared, setPrepared] = useState<PreparedExchange>(),
     [saved, setSaved] = useState<SavedExchange>(),
     [review, setReview] = useState<ExchangeReview>();
-  const [secret, setSecret] = useState(""),
+  const { secret, setSecret, canAuthorize, showPassphrase } =
+      useOwnerCredential(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [uncertain, setUncertain] = useState(false),
@@ -255,12 +275,25 @@ export function GoldExchangePage() {
       if (r.status === "committed") setSaved(r.record);
     }
   }
+  const ownerAttempt = useOwnerAttempt(() => {
+    generation.current++;
+    active.current = false;
+    setBusy(false);
+    setReviewed(false);
+    if (prepared) {
+      setUncertain(true);
+      uncertainRef.current = true;
+    }
+  });
+
   async function action<T>(
     work: (credential: string) => Promise<ExchangeResult<T>>,
     success: (value: T) => void,
     failed?: (code: string) => void,
   ) {
-    if (!api || active.current || !secret) return;
+    const sessionValid = ownerAttempt();
+
+    if (!api || active.current || !canAuthorize) return;
     active.current = true;
     setBusy(true);
     setError("");
@@ -269,6 +302,8 @@ export function GoldExchangePage() {
     setSecret("");
     try {
       const r = await work(credential);
+      if (!sessionValid()) return;
+
       if (token !== generation.current) return;
       if (!r.ok) {
         failed?.(r.error);
@@ -277,11 +312,15 @@ export function GoldExchangePage() {
       }
       success(r.value);
     } catch {
+      if (!sessionValid()) return;
+
       if (token === generation.current) setError("exchange.error");
     } finally {
-      if (token === generation.current) {
-        active.current = false;
-        setBusy(false);
+      if (sessionValid()) {
+        if (token === generation.current) {
+          active.current = false;
+          setBusy(false);
+        }
       }
     }
   }
@@ -299,6 +338,8 @@ export function GoldExchangePage() {
     );
   }
   async function calculate() {
+    const sessionValid = ownerAttempt();
+
     if (!api || active.current || pending || !item) return;
     const token = generation.current;
     active.current = true;
@@ -320,20 +361,26 @@ export function GoldExchangePage() {
         pricing,
         entry: selectedEntry,
       });
+      if (!sessionValid()) return;
+
       if (token !== generation.current) return;
       if (r.ok) setReview(r.value);
       else setError("exchange.error");
     } catch {
+      if (!sessionValid()) return;
+
       if (token === generation.current) setError("exchange.error");
     } finally {
-      if (token === generation.current) {
-        active.current = false;
-        setBusy(false);
+      if (sessionValid()) {
+        if (token === generation.current) {
+          active.current = false;
+          setBusy(false);
+        }
       }
     }
   }
   function prepare() {
-    if (!review || !reviewed || pending || !secret) return;
+    if (!review || !reviewed || pending || !canAuthorize) return;
     let command: PreparedExchange["command"];
     try {
       command = captureExchangeCommand({
@@ -473,19 +520,23 @@ export function GoldExchangePage() {
                 />
               </div>
               <div className="preview-field">
-                <label htmlFor="exchange-owner">
-                  {t("exchange.passphrase")}
-                </label>
-                <input
-                  id="exchange-owner"
-                  type="password"
-                  autoComplete="off"
-                  maxLength={1024}
-                  value={secret}
-                  onChange={(e) => setSecret(e.currentTarget.value)}
-                />
+                {showPassphrase && (
+                  <>
+                    <label htmlFor="exchange-owner">
+                      {t("exchange.passphrase")}
+                    </label>
+                    <input
+                      id="exchange-owner"
+                      type="password"
+                      autoComplete="off"
+                      maxLength={1024}
+                      value={secret}
+                      onChange={(e) => setSecret(e.currentTarget.value)}
+                    />
+                  </>
+                )}
               </div>
-              <button id="exchange-load" disabled={busy || !secret}>
+              <button id="exchange-load" disabled={busy || !canAuthorize}>
                 {t("exchange.load")}
               </button>
               <button type="button" id="exchange-lock" onClick={lock}>
@@ -519,7 +570,7 @@ export function GoldExchangePage() {
                       id="exchange-commit"
                       disabled={
                         busy ||
-                        !secret ||
+                        !canAuthorize ||
                         !reviewed ||
                         !workspace.enabled ||
                         workspace.locked ||
@@ -531,7 +582,7 @@ export function GoldExchangePage() {
                     </button>
                     <button
                       id="exchange-abandon"
-                      disabled={busy || !secret || workspace.locked}
+                      disabled={busy || !canAuthorize || workspace.locked}
                       onClick={() =>
                         void action(
                           (c) => api.abandon(prepared.id, c),
@@ -935,7 +986,7 @@ export function GoldExchangePage() {
                             id="exchange-prepare"
                             type="button"
                             onClick={prepare}
-                            disabled={busy || !reviewed || !secret}
+                            disabled={busy || !reviewed || !canAuthorize}
                           >
                             {t("exchange.prepare")}
                           </button>
@@ -964,7 +1015,7 @@ export function GoldExchangePage() {
                   </ul>
                   {workspace.nextAfter && (
                     <button
-                      disabled={busy || !secret}
+                      disabled={busy || !canAuthorize}
                       onClick={() => load(workspace.nextAfter)}
                     >
                       {t("exchange.more")}

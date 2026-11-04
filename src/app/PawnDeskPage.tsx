@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -36,7 +37,6 @@ export function PawnDeskPage() {
     [form, setForm] = useState<PawnForm>(() => pawnForm()),
     [pending, setPending] = useState<PawnPrepared | null>(null),
     [uncertain, setUncertain] = useState(false),
-    [secret, setSecret] = useState(""),
     [search, setSearch] = useState(""),
     [reviewed, setReviewed] = useState(false),
     [busy, setBusy] = useState(false),
@@ -92,12 +92,25 @@ export function PawnDeskPage() {
     setError(null);
     setMessage("");
   }
+  const freshAction = pending?.command.operation === "return";
+  const { secret, setSecret, canAuthorize, showPassphrase } =
+    useOwnerCredential();
+  const canWrite = canAuthorize && (!freshAction || !!secret);
+  const ownerAttempt = useOwnerAttempt(() => {
+    inFlight.current = false;
+    setBusy(false);
+    setReviewed(false);
+    if (pending) setUncertain(true);
+  });
+
   async function run<T>(
     work: (pass: string) => Promise<PawnResult<T>>,
     success: (value: T) => void,
     preparing = false,
   ) {
-    if (inFlight.current || !secret || !api) return;
+    const sessionValid = ownerAttempt();
+
+    if (inFlight.current || !canAuthorize || !api) return;
     const wasUncertain = uncertain;
     inFlight.current = true;
     setBusy(true);
@@ -108,6 +121,8 @@ export function PawnDeskPage() {
     if (preparing) setUncertain(true);
     try {
       const result = await work(pass);
+      if (!sessionValid()) return;
+
       if (result.ok) success(result.value);
       else {
         setError({ code: result.error, field: result.field });
@@ -130,11 +145,15 @@ export function PawnDeskPage() {
         }
       }
     } catch {
+      if (!sessionValid()) return;
+
       setError({ code: "pawn_storage_unavailable", field: "record" });
       if (preparing || pending) setUncertain(true);
     } finally {
-      inFlight.current = false;
-      setBusy(false);
+      if (sessionValid()) {
+        inFlight.current = false;
+        setBusy(false);
+      }
     }
   }
   function openDetail(d: PawnDetail | null) {
@@ -192,7 +211,7 @@ export function PawnDeskPage() {
       !status.enabled ||
       status.locked ||
       inFlight.current ||
-      !secret
+      !canWrite
     )
       return;
     try {
@@ -256,7 +275,7 @@ export function PawnDeskPage() {
       !reviewed ||
       uncertain ||
       inFlight.current ||
-      !secret
+      !canWrite
     )
       return;
     setUncertain(true);
@@ -399,22 +418,28 @@ export function PawnDeskPage() {
             />
           </div>
           <div className="preview-field">
-            <label htmlFor="pawn-passphrase">{t("pawnDesk.passphrase")}</label>
-            <input
-              id="pawn-passphrase"
-              type="password"
-              autoComplete="off"
-              maxLength={1024}
-              value={secret}
-              disabled={busy}
-              onChange={(e) => setSecret(e.currentTarget.value)}
-            />
+            {(showPassphrase || freshAction) && (
+              <>
+                <label htmlFor="pawn-passphrase">
+                  {t("pawnDesk.passphrase")}
+                </label>
+                <input
+                  id="pawn-passphrase"
+                  type="password"
+                  autoComplete="off"
+                  maxLength={1024}
+                  value={secret}
+                  disabled={busy}
+                  onChange={(e) => setSecret(e.currentTarget.value)}
+                />
+              </>
+            )}
           </div>
           <button
             type="button"
             id="pawn-load"
             onClick={load}
-            disabled={busy || !secret}
+            disabled={busy || !canAuthorize}
           >
             {t("pawnDesk.load")}
           </button>
@@ -496,7 +521,7 @@ export function PawnDeskPage() {
                   <button
                     type="button"
                     id="pawn-print"
-                    disabled={busy || !secret}
+                    disabled={busy || !canAuthorize}
                     onClick={() => {
                       if (api)
                         void run(
@@ -566,7 +591,7 @@ export function PawnDeskPage() {
                     type="submit"
                     disabled={
                       busy ||
-                      !secret ||
+                      !canWrite ||
                       !reviewed ||
                       uncertain ||
                       status.locked ||
@@ -578,7 +603,7 @@ export function PawnDeskPage() {
                   <button
                     id="pawn-recover"
                     type="button"
-                    disabled={busy || !secret}
+                    disabled={busy || !canAuthorize}
                     onClick={recover}
                   >
                     {t("pawnDesk.recover")}
@@ -586,7 +611,7 @@ export function PawnDeskPage() {
                   <button
                     id="pawn-abandon"
                     type="button"
-                    disabled={busy || !secret || status.locked}
+                    disabled={busy || !canAuthorize || status.locked}
                     onClick={abandon}
                   >
                     {t("pawnDesk.abandon")}
@@ -596,7 +621,7 @@ export function PawnDeskPage() {
                 <button
                   type="button"
                   id="pawn-recover"
-                  disabled={busy || !secret}
+                  disabled={busy || !canAuthorize}
                   onClick={recover}
                 >
                   {t("pawnDesk.recover")}
@@ -763,7 +788,7 @@ export function PawnDeskPage() {
                     <button
                       id="pawn-prepare"
                       type="submit"
-                      disabled={busy || locked || status.locked || !secret}
+                      disabled={busy || locked || status.locked || !canWrite}
                     >
                       {t("pawnDesk.prepare")}
                     </button>

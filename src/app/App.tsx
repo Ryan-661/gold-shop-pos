@@ -1,3 +1,4 @@
+import { OwnerSessionProvider } from "./OwnerSession";
 import { lazy, Suspense, useEffect } from "react";
 import {
   IonApp,
@@ -242,11 +243,13 @@ function AppLayout() {
 export function App() {
   return (
     <IonApp>
-      <BrowserRouter>
-        <DisplayPreferencesProvider>
-          <AppLayout />
-        </DisplayPreferencesProvider>
-      </BrowserRouter>
+      <OwnerSessionProvider>
+        <BrowserRouter>
+          <DisplayPreferencesProvider>
+            <AppLayout />
+          </DisplayPreferencesProvider>
+        </BrowserRouter>
+      </OwnerSessionProvider>
     </IonApp>
   );
 }

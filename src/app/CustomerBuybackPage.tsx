@@ -1,3 +1,4 @@
+import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
@@ -93,7 +94,8 @@ function BuybackRows({
 export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
   const { t, i18n } = useTranslation(),
     api = window.customerBuyback;
-  const [secret, setSecret] = useState(""),
+  const { secret, setSecret, canAuthorize, showPassphrase } =
+      useOwnerCredential(),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const active = useRef(false),
@@ -104,8 +106,16 @@ export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
     },
     [],
   );
+  const ownerAttempt = useOwnerAttempt(() => {
+    active.current = false;
+    generation.current++;
+    setBusy(false);
+  });
+
   async function print() {
-    if (!api || !secret || active.current) return;
+    const sessionValid = ownerAttempt();
+
+    if (!api || !canAuthorize || active.current) return;
     active.current = true;
     setBusy(true);
     setMessage("");
@@ -118,6 +128,8 @@ export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
         i18n.resolvedLanguage === "my" ? "my" : "en",
         credential,
       );
+      if (!sessionValid()) return;
+
       if (token !== generation.current) return;
       setMessage(
         r.ok
@@ -127,12 +139,16 @@ export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
           : t("buyback.errors." + r.error),
       );
     } catch {
+      if (!sessionValid()) return;
+
       if (token === generation.current)
         setMessage(t("buyback.errors.buyback_storage_unavailable"));
     } finally {
-      if (token === generation.current) {
-        active.current = false;
-        setBusy(false);
+      if (sessionValid()) {
+        if (token === generation.current) {
+          active.current = false;
+          setBusy(false);
+        }
       }
     }
   }
@@ -157,20 +173,24 @@ export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
         }}
       >
         <div className="preview-field">
-          <label htmlFor="buyback-print-passphrase">
-            {t("buyback.passphrase")}
-          </label>
-          <input
-            id="buyback-print-passphrase"
-            type="password"
-            autoComplete="off"
-            maxLength={1024}
-            value={secret}
-            disabled={busy}
-            onChange={(e) => setSecret(e.currentTarget.value)}
-          />
+          {showPassphrase && (
+            <>
+              <label htmlFor="buyback-print-passphrase">
+                {t("buyback.passphrase")}
+              </label>
+              <input
+                id="buyback-print-passphrase"
+                type="password"
+                autoComplete="off"
+                maxLength={1024}
+                value={secret}
+                disabled={busy}
+                onChange={(e) => setSecret(e.currentTarget.value)}
+              />
+            </>
+          )}
         </div>
-        <button id="buyback-print" disabled={busy || !secret}>
+        <button id="buyback-print" disabled={busy || !canAuthorize}>
           {t("buyback.print")}
         </button>
       </form>
@@ -199,7 +219,8 @@ export function CustomerBuybackPage() {
     [payment, setPayment] = useState(initialPayment),
     [review, setReview] = useState<BuybackReview>(),
     [reviewed, setReviewed] = useState(false);
-  const [secret, setSecret] = useState(""),
+  const { secret, setSecret, canAuthorize, showPassphrase } =
+      useOwnerCredential(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<BuybackCode>(),
     [notice, setNotice] = useState(""),
@@ -294,12 +315,22 @@ export function CustomerBuybackPage() {
       finishPointer();
     }
   }
+  const ownerAttempt = useOwnerAttempt(() => {
+    generation.current++;
+    active.current = false;
+    setBusy(false);
+    setReviewed(false);
+    if (prepared) setUncertain(true);
+  });
+
   async function ownerAction<T>(
     work: (credential: string) => Promise<BuybackResult<T>>,
     success: (value: T) => void,
     denied?: (code: BuybackCode) => void,
   ) {
-    if (!api || !secret || active.current || blocked) return;
+    const sessionValid = ownerAttempt();
+
+    if (!api || !canAuthorize || active.current || blocked) return;
     active.current = true;
     setBusy(true);
     setError(undefined);
@@ -309,6 +340,8 @@ export function CustomerBuybackPage() {
     setSecret("");
     try {
       const r = await work(credential);
+      if (!sessionValid()) return;
+
       if (token !== generation.current) return;
       if (r.ok) success(r.value);
       else {
@@ -316,14 +349,18 @@ export function CustomerBuybackPage() {
         denied?.(r.error);
       }
     } catch {
+      if (!sessionValid()) return;
+
       if (token === generation.current) {
         setError("buyback_storage_unavailable");
         if (pointer || prepared) setUncertain(true);
       }
     } finally {
-      if (token === generation.current) {
-        active.current = false;
-        setBusy(false);
+      if (sessionValid()) {
+        if (token === generation.current) {
+          active.current = false;
+          setBusy(false);
+        }
       }
     }
   }
@@ -343,6 +380,8 @@ export function CustomerBuybackPage() {
     );
   }
   async function calculate() {
+    const sessionValid = ownerAttempt();
+
     if (!api || editingLocked || active.current) return;
     active.current = true;
     setBusy(true);
@@ -360,20 +399,29 @@ export function CustomerBuybackPage() {
           ]),
         ),
       });
+      if (!sessionValid()) return;
+
       if (token !== generation.current) return;
       if (r.ok) setReview(r.value);
       else setError(r.error);
     } catch {
+      if (!sessionValid()) return;
+
       if (token === generation.current) setError("buyback_storage_unavailable");
     } finally {
-      if (token === generation.current) {
-        active.current = false;
-        setBusy(false);
+      if (sessionValid()) {
+        if (token === generation.current) {
+          active.current = false;
+          setBusy(false);
+        }
       }
     }
   }
   async function prepare() {
-    if (!api || editingLocked || !review || !secret || active.current) return;
+    const sessionValid = ownerAttempt();
+
+    if (!api || editingLocked || !review || !canAuthorize || active.current)
+      return;
     let command;
     try {
       command = captureBuybackCommand({
@@ -387,12 +435,16 @@ export function CustomerBuybackPage() {
         payment,
       });
     } catch {
+      if (!sessionValid()) return;
+
       setError("invalid_buyback");
       return;
     }
     try {
       saveBuybackPending(command.retryId);
     } catch {
+      if (!sessionValid()) return;
+
       setBlocked(true);
       setError("buyback_storage_unavailable");
       return;
@@ -411,6 +463,7 @@ export function CustomerBuybackPage() {
         if (code !== "buyback_storage_unavailable") finishPointer();
       },
     );
+    if (!sessionValid()) return;
   }
   function commit() {
     const id = prepared?.id ?? pointer;
@@ -526,21 +579,28 @@ export function CustomerBuybackPage() {
                 />
               </div>
               <div className="preview-field">
-                <label htmlFor="buyback-passphrase">
-                  {t("buyback.passphrase")}
-                </label>
-                <input
-                  id="buyback-passphrase"
-                  type="password"
-                  autoComplete="off"
-                  value={secret}
-                  maxLength={1024}
-                  disabled={busy}
-                  onChange={(e) => setSecret(e.currentTarget.value)}
-                />
+                {showPassphrase && (
+                  <>
+                    <label htmlFor="buyback-passphrase">
+                      {t("buyback.passphrase")}
+                    </label>
+                    <input
+                      id="buyback-passphrase"
+                      type="password"
+                      autoComplete="off"
+                      value={secret}
+                      maxLength={1024}
+                      disabled={busy}
+                      onChange={(e) => setSecret(e.currentTarget.value)}
+                    />
+                  </>
+                )}
               </div>
               <div className="operations-link-row">
-                <button id="buyback-load" disabled={busy || !secret || blocked}>
+                <button
+                  id="buyback-load"
+                  disabled={busy || !canAuthorize || blocked}
+                >
                   {t("buyback.open")}
                 </button>
                 {(workspace || busy) && (
@@ -566,7 +626,7 @@ export function CustomerBuybackPage() {
               <button
                 id="buyback-recover"
                 onClick={() => void recover()}
-                disabled={busy || !secret || blocked}
+                disabled={busy || !canAuthorize || blocked}
               >
                 {t("buyback.recover")}
               </button>
@@ -597,7 +657,7 @@ export function CustomerBuybackPage() {
                     id="buyback-commit"
                     disabled={
                       busy ||
-                      !secret ||
+                      !canAuthorize ||
                       !reviewed ||
                       !available ||
                       uncertain ||
@@ -610,7 +670,10 @@ export function CustomerBuybackPage() {
                   <button
                     id="buyback-abandon"
                     disabled={
-                      busy || !secret || uncertain || Boolean(workspace?.locked)
+                      busy ||
+                      !canAuthorize ||
+                      uncertain ||
+                      Boolean(workspace?.locked)
                     }
                     onClick={() => void abandon()}
                   >
@@ -928,7 +991,7 @@ export function CustomerBuybackPage() {
                       <button
                         id="buyback-prepare"
                         type="button"
-                        disabled={!review || !secret}
+                        disabled={!review || !canAuthorize}
                         onClick={() => void prepare()}
                       >
                         {t("buyback.prepare")}
@@ -959,7 +1022,7 @@ export function CustomerBuybackPage() {
                 {workspace.nextAfter && (
                   <button
                     id="buyback-more"
-                    disabled={busy || !secret}
+                    disabled={busy || !canAuthorize}
                     onClick={() => void load(workspace.nextAfter)}
                   >
                     {t("buyback.more")}
