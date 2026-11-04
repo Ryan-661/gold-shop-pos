@@ -22,6 +22,14 @@ type Operation =
   | "confirm_recovery_continuity"
   | "restore_profile";
 const channels: Readonly<Record<string, readonly Operation[]>> = {
+  "pos-rates:read": [],
+  "pos-rates:history": [],
+  "pos-inventory:list": [],
+  "pos-inventory:detail": [],
+  "pos-sale:review": [],
+  "pos-sale:protect": [],
+  "pos-buyback:review": [],
+  "pos-exchange:review": [],
   "pos-rates:write": ["publish_shop_rate", "reconfirm_shop_rate"],
   "pos-inventory:register": ["register_inventory"],
   "pos-sale:finalize": ["finalize_jewelry_sale"],
@@ -80,16 +88,8 @@ const freshOperations: readonly Operation[] = [
   "change_posting",
 ];
 const publicChannels = new Set([
-  "pos-rates:read",
-  "pos-rates:history",
-  "pos-inventory:list",
-  "pos-inventory:detail",
   "pos-sale:enabled",
-  "pos-sale:review",
-  "pos-sale:protect",
   "pos-pawn:status",
-  "pos-buyback:review",
-  "pos-exchange:review",
   "pos-posting:status",
   "pos-operations:readiness",
   "pos-recovery:restore",

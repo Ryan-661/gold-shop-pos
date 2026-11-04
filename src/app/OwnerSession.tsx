@@ -32,6 +32,13 @@ export function useOwnerCredential(fresh = false) {
     showPassphrase: !state.enforced || fresh,
   };
 }
+export function useOwnerView() {
+  const state = useContext(Context);
+  return {
+    allowed: !state.enforced || state.active,
+    generation: state.generation,
+  };
+}
 /** Invalidate old callbacks without discarding drafts or protected retry identities. */
 export function useOwnerAttempt(invalidate: () => void) {
   const { generation } = useContext(Context);
@@ -53,6 +60,7 @@ export function OwnerSessionProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation(),
     api = window.ownerSession;
   const [state, setState] = useState<OwnerSessionState>(),
+    [opened, setOpened] = useState(false),
     [secret, setSecret] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(false),
@@ -82,6 +90,9 @@ export function OwnerSessionProvider({ children }: { children: ReactNode }) {
       off();
     };
   }, [api]);
+  useLayoutEffect(() => {
+    if (state?.active) setOpened(true);
+  }, [state?.active]);
   if (!api) return <>{children}</>;
   const unlocked = state?.active === true;
   function lock() {
@@ -147,7 +158,7 @@ export function OwnerSessionProvider({ children }: { children: ReactNode }) {
         inert={!unlocked}
         aria-hidden={!unlocked}
       >
-        {children}
+        {opened && children}
       </div>
       {!unlocked && (
         <main className="owner-sign-in" aria-labelledby="owner-session-title">

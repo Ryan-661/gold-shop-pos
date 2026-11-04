@@ -37,13 +37,25 @@ export function attachRateIpc(
   ipcMain.handle("pos-rates:read", (event) =>
     rateApiResult(() => {
       guard(event);
-      return store.read();
+      return ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-rates:read",
+        undefined,
+        () => store.read(),
+      );
     }),
   );
   ipcMain.handle("pos-rates:history", (event, input: unknown) =>
     rateApiResult(() => {
       guard(event);
-      return store.history(input as RateSlot);
+      return ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-rates:history",
+        input,
+        (captured) => store.history(captured as RateSlot),
+      );
     }),
   );
   ipcMain.handle("pos-rates:write", (event, input: unknown) =>

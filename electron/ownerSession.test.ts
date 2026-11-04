@@ -49,6 +49,30 @@ function fixture() {
   };
 }
 describe("trusted owner sessions", () => {
+  it.each([
+    "pos-rates:read",
+    "pos-rates:history",
+    "pos-inventory:list",
+    "pos-inventory:detail",
+    "pos-sale:review",
+    "pos-sale:protect",
+    "pos-buyback:review",
+    "pos-exchange:review",
+  ])("%s requires trusted authority even without a write", async (channel) => {
+    const { sessions } = fixture(),
+      work = vi.fn(() => "protected");
+    await expect(sessions.request(1, channel, {}, work)).rejects.toThrow(
+      "authorization_denied",
+    );
+    expect(work).not.toHaveBeenCalled();
+    await sessions.signIn(credential);
+    await expect(sessions.request(1, channel, {}, work)).resolves.toBe(
+      "protected",
+    );
+    sessions.lock();
+    await expect(sessions.request(1, channel, {}, work)).rejects.toThrow();
+    expect(work).toHaveBeenCalledTimes(1);
+  });
   it("starts locked, rejects denial and never serializes a credential/proof", async () => {
     const { sessions } = fixture();
     expect(sessions.status().active).toBe(false);

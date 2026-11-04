@@ -72,13 +72,25 @@ export function attachInventoryIpc(
   ipcMain.handle("pos-inventory:list", (event, input: unknown) =>
     inventoryApiResult(() => {
       guard(event);
-      return store.list(input as InventoryListRequest);
+      return ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-inventory:list",
+        input,
+        (captured) => store.list(captured as InventoryListRequest),
+      );
     }),
   );
   ipcMain.handle("pos-inventory:detail", (event, input: unknown) =>
     inventoryApiResult(() => {
       guard(event);
-      return store.detail(input as string);
+      return ownerSessionRequest(
+        store.owner,
+        window,
+        "pos-inventory:detail",
+        input,
+        (captured) => store.detail(captured as string),
+      );
     }),
   );
   ipcMain.handle("pos-inventory:register", (event, input: unknown) =>
