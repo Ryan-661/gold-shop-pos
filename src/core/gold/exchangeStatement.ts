@@ -24,6 +24,7 @@ export function exchangeStatementSections(
   input: ExchangeCommand,
   language: "en" | "my",
   record?: SavedExchange,
+  referenceStatus: "unassigned" | "unknown" = "unassigned",
 ) {
   const c = captureExchangeCommand(input),
     all = language === "my" ? my : en,
@@ -44,10 +45,19 @@ export function exchangeStatementSections(
       id: "metadata",
       title: t.customer,
       rows: [
-        [t.saleReference, record?.saleReference ?? all.buyback.unassigned],
+        [
+          t.saleReference,
+          record?.saleReference ??
+            (referenceStatus === "unknown"
+              ? all.buyback.referenceUnknown
+              : all.buyback.unassigned),
+        ],
         [
           t.buybackReference,
-          record?.buybackReference ?? all.buyback.unassigned,
+          record?.buybackReference ??
+            (referenceStatus === "unknown"
+              ? all.buyback.referenceUnknown
+              : all.buyback.unassigned),
         ],
         [
           t.savedTime,
@@ -63,6 +73,7 @@ export function exchangeStatementSections(
       title: t.newItem,
       rows: [
         [t.item, s.item.draft.title],
+        [all.inventory.lookupCode, s.item.lookupCode],
         [t.purity, s.item.purity!.names[language]],
         [t.originalNet, measure(s.item.draft.measurements.netGold)],
         [t.netGrams, f(s.checkout.physicalGrams)],
@@ -86,6 +97,11 @@ export function exchangeStatementSections(
       title: t.oldGold,
       rows: [
         [t.item, b.entry.description],
+        [t.source, all.buyback.sources[b.entry.source]],
+        [
+          all.buyback.originalReference,
+          b.entry.originalReference ?? all.buyback.unknown,
+        ],
         [t.purity, b.rate.current!.quote.purity.names[language]],
         [t.originalNet, measure(b.entry.measurements.netGold)],
         [all.inventory.fields.gross, measure(b.entry.measurements.gross)],

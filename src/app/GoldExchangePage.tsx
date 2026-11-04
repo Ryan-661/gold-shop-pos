@@ -73,9 +73,11 @@ const initialWeights = () => ({
 export function ExchangeRows({
   command,
   record,
+  referenceStatus,
 }: {
   command: PreparedExchange["command"];
   record?: SavedExchange;
+  referenceStatus?: "unassigned" | "unknown";
 }) {
   const { i18n } = useTranslation();
   return (
@@ -84,6 +86,7 @@ export function ExchangeRows({
         command,
         i18n.resolvedLanguage === "my" ? "my" : "en",
         record,
+        referenceStatus,
       ).map((s) => (
         <section className={"operations-section " + s.id} key={s.id}>
           <h3>{s.title}</h3>
@@ -502,7 +505,10 @@ export function GoldExchangePage() {
                 {prepared ? (
                   <section data-exchange-prepared>
                     <h2>{t("exchange.prepared")}</h2>
-                    <ExchangeRows command={prepared.command} />
+                    <ExchangeRows
+                      command={prepared.command}
+                      referenceStatus={uncertain ? "unknown" : "unassigned"}
+                    />
                     {check(
                       "exchange-review",
                       "exchange.reviewed",

@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { fixtureExchangeCommand } from "./goldExchange.test-support";
 import {
+  fixtureBuybackCommand,
+  fixtureBuybackEntry,
+} from "./customerBuyback.test-support";
+import { captureExchangeCommand, exchangeReview } from "./goldExchange";
+import {
   exchangeStatementSections,
   exchangeStatementHtml,
 } from "./exchangeStatement";
@@ -26,6 +31,86 @@ const command = fixtureExchangeCommand(),
   };
 describe("customer-safe exchange statement", () => {
   for (const lang of ["en", "my"] as const) {
+    it.each(["outside", "own_unverified", "own_voucher"] as const)(
+      "retains saved lookup/source/paper evidence for %s in " + lang,
+      (source) => {
+        const all = lang === "my" ? my : en;
+        const entry = fixtureBuybackEntry({
+          source,
+          originalReference:
+            source === "own_voucher" ? "TEST book 4 / page 2" : null,
+          voucherVerified: source === "own_voucher",
+        });
+        const c = captureExchangeCommand({
+          ...command,
+          review: exchangeReview(
+            command.review.sale,
+            fixtureBuybackCommand(entry).review,
+            command.review.atUtc,
+          ),
+        });
+        const rows = exchangeStatementSections(c, lang).flatMap((s) => s.rows);
+        expect(rows).toContainEqual([
+          all.inventory.lookupCode,
+          c.review.sale.item.lookupCode,
+        ]);
+        expect(rows).toContainEqual([
+          all.exchange.source,
+          all.buyback.sources[source],
+        ]);
+        expect(rows).toContainEqual([
+          all.buyback.originalReference,
+          entry.originalReference ?? all.buyback.unknown,
+        ]);
+        const saved = {
+            ...record,
+            prepared: { ...record.prepared, command: c },
+          },
+          html = exchangeStatementHtml(
+            saved,
+            lang,
+            "data:font/woff2;base64,AA==",
+          );
+        expect(html).toContain(c.review.sale.item.lookupCode);
+        expect(html).toContain(all.buyback.sources[source]);
+        if (entry.originalReference)
+          expect(html).toContain(entry.originalReference);
+      },
+    );
+    it(
+      "distinguishes unknown assignment from verified uncommitted and saved references in " +
+        lang,
+      () => {
+        const all = lang === "my" ? my : en;
+        const rows = exchangeStatementSections(
+          command,
+          lang,
+          undefined,
+          "unknown",
+        ).flatMap((s) => s.rows);
+        for (const label of [
+          all.exchange.saleReference,
+          all.exchange.buybackReference,
+        ]) {
+          expect(rows).toContainEqual([label, all.buyback.referenceUnknown]);
+          expect(rows).not.toContainEqual([label, all.buyback.unassigned]);
+        }
+        const saved = exchangeStatementSections(
+          command,
+          lang,
+          record,
+          "unknown",
+        ).flatMap((s) => s.rows);
+        expect(saved).toContainEqual([
+          all.exchange.saleReference,
+          record.saleReference,
+        ]);
+        expect(saved).toContainEqual([
+          all.exchange.buybackReference,
+          record.buybackReference,
+        ]);
+      },
+    );
     it(
       "keeps both references, physical/chargeable values, offset and actual settlement in " +
         lang,

@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
@@ -13,6 +14,14 @@ import { i18n } from "../locales/i18n";
 import en from "../locales/en.json";
 import my from "../locales/my.json";
 import { fixtureExchangeCommand } from "../core/gold/goldExchange.test-support";
+import {
+  fixtureBuybackCommand,
+  fixtureBuybackEntry,
+} from "../core/gold/customerBuyback.test-support";
+import {
+  captureExchangeCommand,
+  exchangeReview,
+} from "../core/gold/goldExchange";
 import type {
   GoldExchangeApi,
   PreparedExchange,
@@ -79,6 +88,109 @@ describe("bilingual protected exchange desk", () => {
   afterEach(cleanup);
   for (const lang of ["en", "my"] as const) {
     it(
+      "keeps reference assignments unknown through lost commit and denied recovery in " +
+        lang,
+      async () => {
+        await i18n.changeLanguage(lang);
+        mount();
+        auth();
+        await screen.findByText(c.customer.name);
+        const labels = lang === "my" ? my : en;
+        expect(screen.getAllByText(labels.buyback.unassigned)).toHaveLength(2);
+        click("exchange-review");
+        commit.mockRejectedValueOnce(Error("synthetic_lost_response"));
+        auth("exchange-commit");
+        await screen.findByText(labels.exchange.uncertain);
+        expect(screen.queryByText(labels.buyback.unassigned)).toBeNull();
+        expect(
+          screen.getAllByText(labels.buyback.referenceUnknown),
+        ).toHaveLength(2);
+        read.mockResolvedValueOnce({
+          ok: false,
+          error: "authorization_denied",
+        });
+        auth();
+        await screen.findByText(labels.exchange.error);
+        await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+        expect(
+          screen.getAllByText(labels.buyback.referenceUnknown),
+        ).toHaveLength(2);
+        expect(localStorage.getItem("pos-gold-exchange-pending-v1")).toBe(
+          c.retryId,
+        );
+        expect(document.getElementById("exchange-description")).toBeNull();
+        read.mockResolvedValueOnce({ ok: true, value: w });
+        auth();
+        await waitFor(() =>
+          expect(
+            screen.queryByText(labels.buyback.referenceUnknown),
+          ).toBeNull(),
+        );
+        expect(screen.getAllByText(labels.buyback.unassigned)).toHaveLength(2);
+        expect(
+          (document.getElementById("exchange-review") as HTMLInputElement)
+            .checked,
+        ).toBe(false);
+      },
+    );
+    it(
+      "identifies the saved new item and original old-gold source/voucher in recovered review in " +
+        lang,
+      async () => {
+        await i18n.changeLanguage(lang);
+        const entry = fixtureBuybackEntry({
+          source: "own_voucher",
+          originalReference: "TEST paper book 4 / page 2",
+          voucherVerified: true,
+        });
+        const original = captureExchangeCommand({
+          ...c,
+          review: exchangeReview(
+            c.review.sale,
+            fixtureBuybackCommand(entry).review,
+            c.review.atUtc,
+          ),
+        });
+        read.mockResolvedValueOnce({
+          ok: true,
+          value: {
+            ...w,
+            pending: {
+              status: "prepared",
+              available: true,
+              prepared: { ...p, command: original },
+            },
+          },
+        });
+        mount();
+        auth();
+        await screen.findByText(c.customer.name);
+        const labels = lang === "my" ? my : en;
+        const rows = within(
+          document.querySelector("[data-exchange-prepared]") as HTMLElement,
+        );
+        expect(
+          rows.getByText(labels.inventory.lookupCode).nextElementSibling
+            ?.textContent,
+        ).toBe(original.review.sale.item.lookupCode);
+        expect(
+          rows.getByText(labels.exchange.source).nextElementSibling
+            ?.textContent,
+        ).toBe(labels.buyback.sources.own_voucher);
+        expect(
+          rows.getByText(labels.buyback.originalReference).nextElementSibling
+            ?.textContent,
+        ).toBe(entry.originalReference);
+        expect(rows.getAllByText(labels.buyback.unassigned)).toHaveLength(2);
+        expect(
+          (document.getElementById("exchange-commit") as HTMLButtonElement)
+            .disabled,
+        ).toBe(true);
+        expect(prepare).not.toHaveBeenCalled();
+        expect(commit).not.toHaveBeenCalled();
+      },
+    );
+    it(
       "recovers complete original details and requires review/fresh authorization in " +
         lang,
       async () => {
@@ -142,6 +254,11 @@ describe("bilingual protected exchange desk", () => {
         });
         auth("exchange-commit");
         await waitFor(() => expect(commit).toHaveBeenCalledTimes(2));
+        const labels = lang === "my" ? my : en;
+        expect(
+          screen.getAllByText(labels.buyback.referenceUnknown),
+        ).toHaveLength(2);
+        expect(screen.queryByText(labels.buyback.unassigned)).toBeNull();
         expect(document.querySelector("[data-exchange-prepared]")).toBeTruthy();
         expect(document.getElementById("exchange-description")).toBeNull();
         expect(localStorage.getItem("pos-gold-exchange-pending-v1")).toBe(
