@@ -1,5 +1,6 @@
 import type { PostingState } from "./operationalPosting";
 export interface RecoverySummary {
+  readonly stocktaking?: { readonly counts: number; readonly events: string };
   readonly exchanges?: {
     readonly count: number;
     readonly pendingCount: number;
@@ -46,6 +47,8 @@ export interface RecoverySummary {
   };
 }
 export interface ContinuityConfirmation {
+  readonly stocktakingCounts?: string;
+  readonly stocktakingEvents?: string;
   readonly exchangeCount?: string;
   readonly exchangeLastId?: string | null;
   readonly buybackCount?: string;

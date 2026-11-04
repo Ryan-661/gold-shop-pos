@@ -58,6 +58,7 @@ export async function seedRestoredPending(
   const pairs = [
     [pendingKeys[0], data.sale],
     [pendingKeys[1], data.inventory],
+    [pendingKeys[2], data.stocktaking ?? null],
   ];
   const script = `(() => { for (const [key, value] of ${JSON.stringify(pairs)}) { if(value === null) continue; const old=localStorage.getItem(key); if(old!==null && old!==value) return false; localStorage.setItem(key,value); if(localStorage.getItem(key)!==value) return false; } return true; })()`;
   if (!(await window.webContents.executeJavaScript(script)))
@@ -70,7 +71,7 @@ export async function seedRestoredPending(
 }
 function pendingStorage(window: BrowserWindow): Promise<PendingBrowserState> {
   return window.webContents.executeJavaScript(
-    `({sale: localStorage.getItem(${JSON.stringify(pendingKeys[0])}), inventory: localStorage.getItem(${JSON.stringify(pendingKeys[1])})})`,
+    `({sale: localStorage.getItem(${JSON.stringify(pendingKeys[0])}), inventory: localStorage.getItem(${JSON.stringify(pendingKeys[1])}), stocktaking: localStorage.getItem(${JSON.stringify(pendingKeys[2])})})`,
   ) as Promise<PendingBrowserState>;
 }
 export interface RecoveryDialogs {

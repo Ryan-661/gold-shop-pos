@@ -221,8 +221,10 @@ describe("complete V7 exchange recovery", { timeout: 30000 }, () => {
     legacy.version = "GOLD-PROTECTED-BACKUP-V6";
     legacy.migrations = legacy.migrations.slice(0, 9);
     delete legacy.summary.exchanges;
+    delete legacy.summary.stocktaking;
     for (const k of Object.keys(legacy.data))
-      if (k.startsWith("exchange_")) delete legacy.data[k];
+      if (k.startsWith("exchange_") || k.startsWith("stocktaking_"))
+        delete legacy.data[k];
     const file = path.join(dir, "legacy.posbackup");
     writeFileSync(
       file,
