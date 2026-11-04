@@ -18,6 +18,7 @@ Hide protected views immediately on lock. Preserve supported drafts and encrypte
 | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Protected inspection, history, search, saved-document printing                                                                   | Active session; trusted authority revalidated per request                                                     |
 | Inventory registration; ordinary sales, buybacks, exchanges; pawn creation, payments, extension and debt settlement; Daily Books | Active session plus all existing review, posting, date, payment, source and atomicity guards                  |
+| Stocktaking start/scans/finalization, history, report printing and recovery                                                      | Active session; final trusted checks and explicit review on recovered uncommitted finalization                |
 | Unchanged daily rate reconfirmation                                                                                              | Active session plus explicit current Asia/Yangon rate-date and exact-revision confirmation                    |
 | Official rate publication/change                                                                                                 | Fresh passphrase bound to that request                                                                        |
 | Refund/reversal commit, including identical historical replay                                                                    | Fresh passphrase, determined from trusted stored correction evidence; descriptive corrections use the session |
@@ -45,7 +46,7 @@ The optional no-session path remains for existing isolated foundation harnesses 
 
 ## Remaining acceptance and scope
 
-This later policy supersedes active wording requiring a typed passphrase for every routine action, not historical test reports or trusted owner/state validation on retries. All financial CONFIRMED rules, OPEN legal/privacy/deployment decisions, PROVISIONAL defaults, six approved stocktaking rules and frozen candidates remain unchanged.
+This later policy supersedes active wording requiring a typed passphrase for every routine action, not historical test reports or trusted owner/state validation on retries. All financial CONFIRMED rules, OPEN legal/privacy/deployment decisions, PROVISIONAL defaults, [six approved stocktaking rules and handoff provenance](stocktaking-v1.md#confirmed-rules-and-approval-source) and frozen candidates remain unchanged.
 
 Actual Windows screen-lock/suspend/resume, physical keyboard/Burmese IME, native-speaker wording and hardware printing remain human checks. Automated events/clocks are labelled simulated. Existing replacement-machine recovery limits remain. No credential recovery, staff delegation, automatic Windows login or live posting is added.
 

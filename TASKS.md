@@ -1,5 +1,12 @@
 # Tasks and decisions
 
+## Stocktaking v1 — implementation ready for review
+
+- [x] Record the six owner-approved rules and actual handoff provenance within this capability; use the accepted owner session without repeated routine passphrases. [Rules and bounded implementation](docs/stocktaking-v1.md).
+- [x] Implement complete expected snapshots, append-only observations/reports, movement-based stale detection, owner/final transaction checks, payload-bound retries, bilingual UI/printing and V8 protected recovery while retaining old catalogs. No financial or inventory adjustment authority.
+- [x] Validate the complete capability: 2,505 tests / 113 files, app/shared/Electron typechecks, lint and application/Electron build; all five Windows count/restart/protected-restore processes and bilingual PDF/layout inspection pass. Scoped formatting/whitespace and local links are checked; repository CRLF formatting failures remain separate. [Exact commands, initial failures and evidence limits](docs/validation/stocktaking-v1.md).
+- [ ] Technical review and human wording/scanner/keyboard/IME/printer/deployment acceptance. No live activation, opening data, cutover or merge is authorized. Historical review-pending statements below describe prior submissions; PR #51 and shutdown follow-up #52 are merged, and this handoff separately authorizes Stocktaking implementation.
+
 ## Owner Session shutdown correction — follow-up review pending
 
 - [x] Follow merged PR #51 from synchronized master `0a27dd24f1cd6f32749c665c5bd5a7edc85eb719`. Guard destroyed BrowserWindows before reading `webContents`, preserving session invalidation and timer/handler/listener cleanup. Three regressions cover destroyed, live and repeatedly cleaned-up windows; two fail before the fix. The original implementation submission evidence below remains historical.

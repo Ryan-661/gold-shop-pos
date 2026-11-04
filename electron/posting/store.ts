@@ -49,6 +49,8 @@ const financial = new Set([
   "write_corrections",
 ]);
 const nonfinancial = new Set([
+  "read_stocktaking",
+  "write_stocktaking",
   "publish_shop_rate",
   "reconfirm_shop_rate",
   "register_inventory",

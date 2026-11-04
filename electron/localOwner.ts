@@ -32,6 +32,8 @@ function text(value: unknown): string {
   return value;
 }
 export type LocalOwnerOperation =
+  | "read_stocktaking"
+  | "write_stocktaking"
   | "read_corrections"
   | "write_corrections"
   | "publish_shop_rate"
@@ -252,6 +254,8 @@ export class LocalOwnerAuthority {
     if (
       ![
         "read_corrections",
+        "read_stocktaking",
+        "write_stocktaking",
         "write_corrections",
         "publish_shop_rate",
         "reconfirm_shop_rate",
@@ -312,6 +316,7 @@ export class LocalOwnerAuthority {
             [
               "publish_shop_rate",
               "reconfirm_shop_rate",
+              "write_stocktaking",
               "register_inventory",
               "finalize_jewelry_sale",
               "prepare_pawn",
@@ -373,6 +378,7 @@ export class LocalOwnerAuthority {
             [
               "publish_shop_rate",
               "reconfirm_shop_rate",
+              "write_stocktaking",
               "register_inventory",
               "finalize_jewelry_sale",
               "prepare_pawn",

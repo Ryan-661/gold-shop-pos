@@ -1,5 +1,9 @@
 # Business rules — confirmed development rules and open decisions
 
+## Stocktaking v1 — confirmed counting scope
+
+[Owner-approved rules](shop-rules.md#stocktaking-v1--confirmed) authorize owner-session counting/reporting of available registered retail pieces only. Distinct found IDs and immutable expected items determine missing pieces; duplicates do not increase quantity. Known net grams remain exact, with unknown readings explicitly incomplete and no gross/pricing-equivalent fallback. Intervening relevant movements require a fresh count, even if availability later looks unchanged. No financial, inventory, weight, ownership or correction transition follows. [Bounded capability](stocktaking-v1.md); review pending, live activation unauthorized.
+
 ## Owner session — confirmed authorization change only
 
 The owner approved [Owner Sign-in & Session v1](owner-session-v1.md): routine work uses a main-process session; listed sensitive actions require request-bound fresh confirmation. Explicit reviews, daily rate confirmation, payment/ticket attestations, immutable snapshots, exact formulas and final transactional owner/state/posting checks remain mandatory. Lock preserves pending identities and requires authenticated resumption. This supersedes routine passphrase-entry wording, not financial rules or historical evidence. No live activation/cutover is authorized.

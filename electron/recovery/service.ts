@@ -1,3 +1,5 @@
+import { captureCountCommand } from "../../src/core/stocktaking.js";
+import { StocktakingStore } from "../stocktaking/store.js";
 import { GoldExchangeStore } from "../exchange/store.js";
 import { CustomerBuybackStore } from "../buyback/store.js";
 import { verifyPostingJournal } from "../posting/evidence.js";
@@ -107,6 +109,10 @@ const tables = [
   "exchange_records",
   "exchange_audit",
   "exchange_resolutions",
+  "stocktaking_counts",
+  "stocktaking_expected",
+  "stocktaking_events",
+  "stocktaking_retries",
 ] as const;
 const protectedTables = new Set<string>([
   "exchange_pending",
@@ -130,8 +136,10 @@ const protectedTables = new Set<string>([
 export const pendingKeys = [
   "pos-jewelry-sale-pending-v1",
   "gold-shop-pos:inventory-pending-v1",
+  "pos-stocktaking-request-v1",
 ] as const;
 export interface PendingBrowserState {
+  readonly stocktaking?: string | null;
   readonly sale: string | null;
   readonly inventory: string | null;
 }
@@ -146,6 +154,7 @@ export interface RecoverySummary {
   readonly pendingCount: number;
   readonly locked: boolean;
   readonly pawn?: ReturnType<PawnStore["verifyRecovery"]>;
+  readonly stocktaking?: ReturnType<StocktakingStore["verifyRecovery"]>;
   readonly exchanges?: ReturnType<GoldExchangeStore["verifyRecovery"]>;
   readonly buybacks?: ReturnType<CustomerBuybackStore["verifyRecovery"]>;
   readonly corrections?: ReturnType<OwnerCorrectionsStore["verifyRecovery"]>;
@@ -232,6 +241,11 @@ const tableColumns: Record<(typeof tables)[number], string> = {
     "id,date,revision,operation,at_utc,actor_id,device_id,branch_id,evidence",
   book_audit: "event_id,retry_id,payload_hash",
   book_resolutions: "id,operation,event_id,actor_id,at_utc",
+  stocktaking_counts: "id,branch_id,actor_id,device_id,at_utc,baseline",
+  stocktaking_expected: "count_id,item_id,evidence",
+  stocktaking_events:
+    "id,count_id,revision,actor_id,device_id,at_utc,operation,evidence",
+  stocktaking_retries: "id,event_id,actor_id,payload",
   exchange_pending:
     "id,actor_id,branch_id,device_id,at_utc,payload_hash,evidence",
   exchange_records: "id,sale_id,buyback_id,at_utc,evidence",
@@ -342,7 +356,8 @@ export function verifyRecoveryDatabase(
       (catalog.length >= 7 || !t.startsWith("correction_")) &&
       (catalog.length >= 8 || !t.startsWith("posting_")) &&
       (catalog.length >= 9 || !t.startsWith("buyback_")) &&
-      (catalog.length >= 10 || !t.startsWith("exchange_")),
+      (catalog.length >= 10 || !t.startsWith("exchange_")) &&
+      (catalog.length >= 11 || !t.startsWith("stocktaking_")),
   );
   const known = new Set<string>([
     "_pos_migrations",
@@ -387,6 +402,15 @@ export function verifyRecoveryDatabase(
     throw new RecoveryError();
   return {
     ...saleSummary,
+    ...(catalog.length >= 11
+      ? {
+          stocktaking: new StocktakingStore(
+            db,
+            rates.owner,
+            inventory,
+          ).verifyRecovery(),
+        }
+      : {}),
     ...(catalog.length >= 10 && buybacks
       ? {
           exchanges: new GoldExchangeStore(
@@ -448,8 +472,29 @@ export function verifyRecoveryDatabase(
     locked: control.locked === 1n,
   };
 }
+function browserState(input: unknown) {
+  const has =
+    !!input && typeof input === "object" && Object.hasOwn(input, "stocktaking");
+  const d = saleFields(
+    input,
+    has ? ["sale", "inventory", "stocktaking"] : ["sale", "inventory"],
+  );
+  const state = {
+    sale: d.sale,
+    inventory: d.inventory,
+    stocktaking: has ? d.stocktaking : null,
+  };
+  for (const v of Object.values(state))
+    if (v !== null && typeof v !== "string")
+      throw new RecoveryError("recovery_continuity_required");
+  return state as {
+    sale: string | null;
+    inventory: string | null;
+    stocktaking: string | null;
+  };
+}
 function capturePending(input: PendingBrowserState, sales: JewelrySaleStore) {
-  const data = saleFields(input, ["sale", "inventory"]);
+  const data = browserState(input);
   let sale = null,
     inventory = null;
   if (data.sale !== null) sale = sales.recoveryCommand(data.sale);
@@ -461,7 +506,11 @@ function capturePending(input: PendingBrowserState, sales: JewelrySaleStore) {
       throw new RecoveryError();
     inventory = captureInventoryRequest(JSON.parse(data.inventory));
   }
-  return { sale, inventory };
+  const stocktaking =
+    data.stocktaking === null
+      ? null
+      : captureCountCommand(boundedJson(data.stocktaking));
+  return { sale, inventory, ...(stocktaking ? { stocktaking } : {}) };
 }
 function beforePawnInput(input: unknown) {
   return (
@@ -531,7 +580,9 @@ export class ProtectedRecoveryService {
         summary = {
           ...checked,
           pendingCount:
-            Number(drafts.sale !== null) + Number(drafts.inventory !== null),
+            Number(drafts.sale !== null) +
+            Number(drafts.inventory !== null) +
+            Number(!!drafts.stocktaking),
         };
         const data: PortableTables = {};
         this.stage("serialize");
@@ -550,7 +601,7 @@ export class ProtectedRecoveryService {
           );
         }
         payload = JSON.stringify({
-          version: "GOLD-PROTECTED-BACKUP-V7",
+          version: "GOLD-PROTECTED-BACKUP-V8",
           archiveId: randomUUID(),
           createdAtUtc: new Date().toISOString(),
           migrations: copy
@@ -649,16 +700,17 @@ export class ProtectedRecoveryService {
         info.size > archiveLimit
       )
         throw new RecoveryError("recovery_continuity_required");
-      const data = saleFields(
+      const data = browserState(
         boundedJson(this.protection.open(await readFile(file))),
-        ["sale", "inventory"],
       );
       for (const key of ["sale", "inventory"] as const)
         if (data[key] !== null && typeof data[key] !== "string")
           throw new RecoveryError("recovery_continuity_required");
       const state = data as unknown as PendingBrowserState;
       if (
-        Number(state.sale !== null) + Number(state.inventory !== null) !==
+        Number(state.sale !== null) +
+          Number(state.inventory !== null) +
+          Number(!!state.stocktaking) !==
         this.pendingCount()
       )
         throw new RecoveryError("recovery_continuity_required");
@@ -678,7 +730,7 @@ export class ProtectedRecoveryService {
     observed: unknown,
     tx: SqliteExecutor = this.db,
   ) {
-    const current = saleFields(observed, ["sale", "inventory"]);
+    const current = browserState(observed);
     for (const kind of ["sale", "inventory"] as const)
       if (current[kind] !== null && typeof current[kind] !== "string")
         throw new RecoveryError("recovery_continuity_required");
@@ -693,6 +745,23 @@ export class ProtectedRecoveryService {
       ),
     );
     const owner = this.rates.owner.identity(tx)?.owner_id;
+    if (drafts.stocktaking) {
+      const command = drafts.stocktaking,
+        row = tx.get(
+          "SELECT r.*,e.count_id,e.operation FROM stocktaking_retries r JOIN stocktaking_events e ON e.id=r.event_id WHERE r.id=?",
+          [command.retryId],
+        );
+      if (row) {
+        if (
+          row.actor_id !== owner ||
+          row.payload !== JSON.stringify(command) ||
+          row.operation !== command.operation ||
+          (command.operation !== "start" && row.count_id !== command.countId)
+        )
+          throw new RecoveryError("recovery_continuity_required");
+      } else if (current.stocktaking !== expected.stocktaking)
+        throw new RecoveryError("recovery_continuity_required");
+    }
     for (const kind of ["sale", "inventory"] as const) {
       const command = drafts[kind];
       if (command === null) continue;
@@ -721,14 +790,23 @@ export class ProtectedRecoveryService {
     credential: string,
     observed?: PendingBrowserState,
   ): Promise<RecoverySummary> {
-    const capturedBrowser = saleFields(
+    const stocktakingStore = new StocktakingStore(
+      this.db,
+      this.rates.owner,
+      new InventoryStore(this.db, this.rates.owner),
+    );
+    const capturedBrowser = browserState(
       observed ?? { sale: null, inventory: null },
-      ["sale", "inventory"],
     );
     const observedState = {
       sale: capturedBrowser.sale,
       inventory: capturedBrowser.inventory,
+      stocktaking: capturedBrowser.stocktaking,
     };
+    const stocktakingEvidenceSupplied =
+      !!input &&
+      typeof input === "object" &&
+      Object.hasOwn(input, "stocktakingCounts");
     const exchangeEvidenceSupplied =
       !!input &&
       typeof input === "object" &&
@@ -753,6 +831,9 @@ export class ProtectedRecoveryService {
       "complete",
       "pendingReviewed",
       ...(exchangeEvidenceSupplied ? ["exchangeCount", "exchangeLastId"] : []),
+      ...(stocktakingEvidenceSupplied
+        ? ["stocktakingCounts", "stocktakingEvents"]
+        : []),
       ...(buybackEvidenceSupplied
         ? [
             "buybackCount",
@@ -802,6 +883,12 @@ export class ProtectedRecoveryService {
       !exchangeEvidenceSupplied
     )
       throw new RecoveryError("recovery_continuity_required");
+    if (
+      before.stocktaking &&
+      before.stocktaking.counts > 0 &&
+      !stocktakingEvidenceSupplied
+    )
+      throw new RecoveryError("recovery_continuity_required");
     const pawnFieldsRequired =
       !!before.pawn &&
       (before.pawn.contracts > 0 ||
@@ -843,6 +930,16 @@ export class ProtectedRecoveryService {
             (correctionEvidenceSupplied &&
               (data.correctionEvents !== String(current.events) ||
                 data.correctionLastAtUtc !== current.lastAtUtc))
+          )
+            throw new RecoveryError("recovery_continuity_required");
+        }
+        if (before.stocktaking) {
+          const current = stocktakingStore.verifyRecovery(tx);
+          if (
+            !sameContent(current, before.stocktaking) ||
+            (stocktakingEvidenceSupplied &&
+              (data.stocktakingCounts !== String(current.counts) ||
+                data.stocktakingEvents !== current.events))
           )
             throw new RecoveryError("recovery_continuity_required");
         }
@@ -1026,7 +1123,8 @@ export async function restoreProtectedArchive(
       content.version !== "GOLD-PROTECTED-BACKUP-V4" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V5" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V6" &&
-      content.version !== "GOLD-PROTECTED-BACKUP-V7") ||
+      content.version !== "GOLD-PROTECTED-BACKUP-V7" &&
+      content.version !== "GOLD-PROTECTED-BACKUP-V8") ||
     typeof content.archiveId !== "string" ||
     !/^[0-9a-f-]{36}$/.test(content.archiveId)
   )
@@ -1045,7 +1143,9 @@ export async function restoreProtectedArchive(
             ? 8
             : content.version === "GOLD-PROTECTED-BACKUP-V6"
               ? 9
-              : 10;
+              : content.version === "GOLD-PROTECTED-BACKUP-V7"
+                ? 10
+                : 11;
   const archiveCatalog = APP_MIGRATIONS.slice(0, head);
   const archiveTables = tables.filter(
     (t) =>
@@ -1054,7 +1154,8 @@ export async function restoreProtectedArchive(
       (head >= 7 || !t.startsWith("correction_")) &&
       (head >= 8 || !t.startsWith("posting_")) &&
       (head >= 9 || !t.startsWith("buyback_")) &&
-      (head >= 10 || !t.startsWith("exchange_")),
+      (head >= 10 || !t.startsWith("exchange_")) &&
+      (head >= 11 || !t.startsWith("stocktaking_")),
   );
   const data = archiveFields(content.data, archiveTables);
   const identity = data.rate_identity;
@@ -1104,7 +1205,20 @@ export async function restoreProtectedArchive(
       )
     )
       throw new RecoveryError();
-    const pending = saleFields(content.pending, ["sale", "inventory"]);
+    const hasStocktaking =
+      !!content.pending &&
+      typeof content.pending === "object" &&
+      Object.hasOwn(content.pending, "stocktaking");
+    const pending = saleFields(
+      content.pending,
+      hasStocktaking
+        ? ["sale", "inventory", "stocktaking"]
+        : ["sale", "inventory"],
+    );
+    if (head < 11 && hasStocktaking) throw new RecoveryError();
+    const pendingStocktaking = hasStocktaking
+      ? captureCountCommand(pending.stocktaking)
+      : null;
     const pendingSale =
       pending.sale === null ? null : captureSaleCommand(pending.sale);
     const pendingInventory =
@@ -1168,7 +1282,9 @@ export async function restoreProtectedArchive(
     let summary = {
       ...verifyRecoveryDatabase(db, protection, archiveCatalog),
       pendingCount:
-        Number(pendingSale !== null) + Number(pendingInventory !== null),
+        Number(pendingSale !== null) +
+        Number(pendingInventory !== null) +
+        Number(pendingStocktaking !== null),
     };
     if (!sameContent(summary, content.summary)) throw new RecoveryError();
     // Validate the old archive/history first. Only this fresh operation-owned target is upgraded.
@@ -1211,6 +1327,9 @@ export async function restoreProtectedArchive(
     db.close();
     db = undefined;
     const pendingText = JSON.stringify({
+      ...(pendingStocktaking
+        ? { stocktaking: JSON.stringify(pendingStocktaking) }
+        : {}),
       sale: pendingSale
         ? Buffer.from(
             protection.seal(

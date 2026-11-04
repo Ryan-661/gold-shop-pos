@@ -1,5 +1,9 @@
 # Shop decisions and open questions before live transactions
 
+## Stocktaking v1 — approved subset
+
+The [six owner-confirmed rules and handoff provenance](shop-rules.md#stocktaking-v1--confirmed) resolve routine owner authority, available-retail scope, frozen expected population/stale-count rejection, scan observations and immutable reports with printing/recovery. Inventory corrections, write-offs, ownership/custody/weight/cash adjustments remain outside this authority. Human/hardware/deployment checks and all other OPEN/PROVISIONAL rules remain unresolved. [Implementation scope](stocktaking-v1.md).
+
 **RESOLVED — Owner Sign-in & Session v1 policy, implementation only:** the owner explicitly approved [the routine/fresh mapping and configurable 10-minute/8-hour defaults](owner-session-v1.md). Implementation review, actual Windows lock/suspend acceptance, Burmese/IME and hardware checks remain pending. Staff login/grants, credential recovery/transfer, legal/privacy and live deployment decisions remain OPEN. Session sign-in neither grants posting authority nor implements Stocktaking.
 
 **RESOLVED — two operational posting policies, implementation only:** the owner explicitly approved restart persistence without remembered privileged login, and guarded deactivation with verified-uncommitted cancellation and existing guarded rate/stock preparation. [Approval provenance and safeguards](shop-rules.md#operational-posting-boundary-v1--confirmed-for-implementation-only). This does not resolve actual opening amounts/responsibilities, human/hardware acceptance or real activation/cutover. No further repeated request for unavailable shop stock information is needed.

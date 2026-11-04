@@ -1,4 +1,5 @@
 import { GoldExchangeStore } from "../exchange/store.js";
+import { StocktakingStore } from "../stocktaking/store.js";
 import { CustomerBuybackStore } from "../buyback/store.js";
 import { OwnerCorrectionsStore } from "../corrections/store.js";
 import { OperationsDeskStore } from "../operations/store.js";
@@ -150,6 +151,7 @@ export function openRateRuntime(
       buybacks,
     );
     return {
+      stocktaking: new StocktakingStore(connection, store.owner, inventory),
       posting,
       store,
       inventory,

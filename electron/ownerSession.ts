@@ -22,6 +22,11 @@ type Operation =
   | "confirm_recovery_continuity"
   | "restore_profile";
 const channels: Readonly<Record<string, readonly Operation[]>> = {
+  "pos-stocktaking:list": ["read_stocktaking"],
+  "pos-stocktaking:detail": ["read_stocktaking"],
+  "pos-stocktaking:recover": ["read_stocktaking"],
+  "pos-stocktaking:write": ["write_stocktaking"],
+  "pos-stocktaking:print": ["read_stocktaking"],
   "pos-rates:read": [],
   "pos-rates:history": [],
   "pos-inventory:list": [],

@@ -26,6 +26,10 @@ export function BackupControls({
   const active = useRef(false);
   const [exchangeCount, setExchangeCount] = useState(""),
     [exchangeId, setExchangeId] = useState("");
+  const [stocktakingCounts, setStocktakingCounts] = useState(""),
+    [stocktakingEvents, setStocktakingEvents] = useState("");
+  const hasStocktaking =
+    !!summary?.stocktaking && summary.stocktaking.counts > 0;
   const hasExchanges =
     !!summary?.exchanges &&
     (summary.exchanges.count > 0 || summary.exchanges.pendingCount > 0);
@@ -85,6 +89,7 @@ export function BackupControls({
         (!hasBuybacks ||
           (!!buybackEvidence.count && !!buybackEvidence.counter)) &&
         (!hasExchanges || !!exchangeCount) &&
+        (!hasStocktaking || (!!stocktakingCounts && !!stocktakingEvents)) &&
         (!hasBooks || !!bookEvents) &&
         (!hasCorrections || !!correctionEvents) &&
         (!hasPawns || (!!pawnEvidence.counter && !!pawnEvidence.events))));
@@ -115,6 +120,9 @@ export function BackupControls({
                     nextCounter: counter,
                     complete,
                     pendingReviewed,
+                    ...(hasStocktaking
+                      ? { stocktakingCounts, stocktakingEvents }
+                      : {}),
                     ...(hasExchanges
                       ? { exchangeCount, exchangeLastId: exchangeId || null }
                       : {}),
@@ -263,6 +271,15 @@ export function BackupControls({
                 <dd>{summary.corrections.pendingCount}</dd>
               </div>
             </>
+          )}
+          {summary.stocktaking && (
+            <section>
+              <h3>{t("stocktaking.recovery")}</h3>
+              <p>
+                {t("stocktaking.history")}: {summary.stocktaking.counts};{" "}
+                {t("stocktaking.events")}: {summary.stocktaking.events}
+              </p>
+            </section>
           )}
           {summary.exchanges && (
             <section>
@@ -526,6 +543,31 @@ export function BackupControls({
                       value={correctionAt}
                       maxLength={80}
                       onChange={(e) => setCorrectionAt(e.target.value)}
+                    />
+                  </fieldset>
+                )}
+                {hasStocktaking && (
+                  <fieldset>
+                    <legend>{t("stocktaking.reconcile")}</legend>
+                    <label htmlFor="recovery-stocktaking-counts">
+                      {t("stocktaking.history")}
+                    </label>
+                    <input
+                      id="recovery-stocktaking-counts"
+                      value={stocktakingCounts}
+                      onChange={(e) =>
+                        setStocktakingCounts(e.currentTarget.value)
+                      }
+                    />
+                    <label htmlFor="recovery-stocktaking-events">
+                      {t("stocktaking.events")}
+                    </label>
+                    <input
+                      id="recovery-stocktaking-events"
+                      value={stocktakingEvents}
+                      onChange={(e) =>
+                        setStocktakingEvents(e.currentTarget.value)
+                      }
                     />
                   </fieldset>
                 )}

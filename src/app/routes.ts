@@ -15,6 +15,7 @@ export const appRoutes = [
   { path: "/exchange", labelKey: "exchange" },
   { path: "/pawn", labelKey: "pawn", primary: true },
   { path: "/inventory", labelKey: "inventory", primary: true },
+  { path: "/stocktaking", labelKey: "stocktaking" },
   { path: "/rates", labelKey: "rates" },
   { path: "/customers", labelKey: "customers" },
   { path: "/suppliers", labelKey: "suppliers" },
