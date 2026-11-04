@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Owner Session shutdown correction — follow-up review pending
+
+- [x] Follow merged PR #51 from synchronized master `0a27dd24f1cd6f32749c665c5bd5a7edc85eb719`. Guard destroyed BrowserWindows before reading `webContents`, preserving session invalidation and timer/handler/listener cleanup. Three regressions cover destroyed, live and repeatedly cleaned-up windows; two fail before the fix. The original implementation submission evidence below remains historical.
+- [x] Fresh validation: 57 session-focused tests, app/shared/Electron typechecks, lint and desktop build pass. Actual automated Windows production-entry close/reopen passes using a fresh synthetic profile: both normal closes exit 0, without shutdown exceptions or force termination; reopening requires sign-in and denies protected reads beforehand. Scoped formatting and whitespace pass; repository CRLF formatting failures remain separate. [Before/after commands and evidence](docs/validation/owner-session-v1.md#shutdown-follow-up).
+- [ ] Review and merge of this focused follow-up. Actual Windows lock/suspend, human wording/keyboard/IME/printer and deployment checks remain pending. Stocktaking, live activation and cutover remain unauthorized. Real profiles, stashes, unrelated worktrees, frozen candidates and PR #30 are preserved.
+
 ## Owner Sign-in & Session v1 — implementation review pending
 
 - [x] Record the owner-approved session policy and implement trusted main-process authority, configurable 10-minute/8-hour defaults, manual/Windows/suspend locking, routine session access, request-bound fresh sensitive-action confirmation, bilingual sign-in and protected draft/pending resumption. Existing owner enrollment, financial reviews, final guards, immutable history and posting-disabled defaults remain. [Capability and exact mapping](docs/owner-session-v1.md).
