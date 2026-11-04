@@ -13,6 +13,7 @@ await build({
       input: {
         main: "electron/main.ts",
         "owner-session-smoke": "electron/owner-session-smoke.ts",
+        "stocktaking-smoke": "electron/stocktaking-smoke.ts",
         smoke: "electron/smoke.ts",
         security: "electron/security.ts",
         "sqlite-smoke": "electron/sqlite-smoke.ts",

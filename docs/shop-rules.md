@@ -1,5 +1,18 @@
 # Gold Shop Operational Rules
 
+## Stocktaking v1 — CONFIRMED
+
+Approval source: the owner's current Codex conversation handoff supplies the six previously approved rules and reports that the earlier “approve but…” qualification concerned repetitive passphrase entry, resolved by Owner Session v1. This is supplied provenance, not wording independently recovered from a repository file.
+
+1. Existing owner only; routine counting/finalization uses the trusted active owner session, without repeated passphrase fields.
+2. Count currently available registered retail pieces; exclude customer pawn collateral and shop-owned used-gold holding.
+3. Capture the complete expected list at start. Relevant changes require a fresh count before finalization; preserve old observations/baseline without silent refresh.
+4. Record found, missing, unexpected and duplicate code scans. Unknown pieces remain unidentified until verified. Scanning registers no inventory; duplicates add no found pieces.
+5. Finalize an immutable discrepancy report only. No automatic write-offs, stock additions, weight/ownership changes or cash adjustments; no correction authority.
+6. Include bilingual history/report printing and protected backup/recovery in this capability.
+
+[Implementation and engineering choices](stocktaking-v1.md). No live activation, opening data or cutover; other CONFIRMED/PROVISIONAL/OPEN rules remain unchanged.
+
 ## Owner Sign-in & Session v1 — CONFIRMED for implementation
 
 The owner explicitly approved one existing-owner session per app opening: routine owner work uses it; refunds/reversals, physical collateral release, official rate publication/change, protected backup/restore, security changes and posting activation/reactivation require action-specific fresh passphrase confirmation. Lock after 10 idle minutes or 8 absolute hours, on manual Lock, Windows lock/suspend, restart or profile change; OS resume never unlocks the POS. Durations are configurable security policy. Preserve drafts, encrypted retry identities, explicit reviews and all existing final guards. Sign-in never confirms rates, payments or attestations and never enables posting. [Exact mapping and implementation limits](owner-session-v1.md).

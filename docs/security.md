@@ -1,5 +1,9 @@
 # Security, approvals and recovery
 
+## Stocktaking v1 boundary
+
+The owner approved routine counting/finalization under the existing trusted active session, not per-action typed passphrases. Fixed main-frame/origin IPC and request scopes protect all reads, scans, finalization, recovery and printing. Final SQLite authorization/restore/clock checks remain; uncertain retries retain their original payload, and uncommitted recovered finalization requires explicit review again. Counting grants no posting or correction authority. [Rules and provenance](stocktaking-v1.md).
+
 ## Owner Sign-in & Session v1 — confirmed policy; implementation review pending
 
 [Approved policy and exact operation mapping](owner-session-v1.md). Trusted main-process sessions permit routine owner work; sensitive actions retain request-bound fresh passphrase confirmation. No restart/profile-change login is remembered. Configured defaults are 10 idle minutes and 8 absolute hours, with manual/Windows-lock/suspend invalidation. Preload generations and view callbacks reject stale responses; hidden/inert drafts and encrypted pending identities survive lock without posting or cancellation. Final transaction-scoped owner, device, membership, posting, date and recovery checks remain. Sessions and transient approvals are memory-only and excluded from archives. This later policy supersedes routine per-attempt credential-entry wording, not historical evidence or wider permission rules.

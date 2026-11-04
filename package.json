@@ -5,6 +5,7 @@
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
+    "stocktaking:smoke": "npm run desktop:build && node scripts/stocktaking-smoke.mjs",
     "dev": "vite --host 127.0.0.1",
     "owner-session:smoke": "npm run desktop:build && node scripts/owner-session-smoke.mjs",
     "desktop:dev": "npm run build:electron && node scripts/desktop-dev.mjs",
