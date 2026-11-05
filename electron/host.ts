@@ -20,6 +20,8 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 export interface DesktopIntegration {
+  readonly rendererDirectory?: string;
+  readonly partition?: string;
   readonly ownerSessions?: boolean;
   readonly preload: string;
   readonly attach: (window: BrowserWindow) => void;
@@ -34,7 +36,8 @@ export async function launchDesktop(
     throw new Error("Packaged apps cannot use the dev server");
   await app.whenReady();
   const rendererSession = session.fromPartition(
-    development ? "persist:pos-dev" : "persist:pos-preview",
+    integration?.partition ??
+      (development ? "persist:pos-dev" : "persist:pos-preview"),
   );
   rendererSession.setPermissionRequestHandler(
     (_contents, _permission, callback) => callback(false),
@@ -61,7 +64,8 @@ export async function launchDesktop(
     rendererSession.protocol.handle(
       "pos",
       createAssetHandler(
-        path.resolve(fileURLToPath(new URL("../dist/", import.meta.url))),
+        integration?.rendererDirectory ??
+          path.resolve(fileURLToPath(new URL("../dist/", import.meta.url))),
       ),
     );
   }

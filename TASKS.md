@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Packaged First-Run & Workstation Commissioning — implementation review pending
+
+- [x] From clean synchronized `17300b9` after merged PR #55, add a bundled offline one-time owner setup window/shortcut to the normal portable kit. Reuse the existing enrollment/credential boundary, display the main-selected profile, preserve existing/inconsistent profiles and disabled posting, and keep setup authority out of the normal renderer. [Procedure and limits](docs/packaged-first-run.md).
+- [ ] Freeze clean source/runtime/artifact identity and complete targeted installed-kit validation after fixes. [Fresh versus historical evidence](docs/validation/packaged-first-run.md). Preserve all real profiles, stashes, unrelated worktrees, frozen candidates and PR #30.
+- [ ] Technical review and pending human/hardware/deployment commissioning. No merge, real opening data, live activation or cutover is authorized. The 11 moderate / zero high dependency findings remain tracked in the maintenance report; PR #55 is merged, not a request for another approval cycle.
+
 ## Targeted dependency maintenance — draft ready for review
 
 - [x] Merge authorized PR #54 at reviewed `250a8dfe` as `30a5e8f`, verify identical tree, and synchronize clean master. Earlier rehearsal evidence remains historical; its synthetic-only candidate is preserved without modification.

@@ -1,0 +1,58 @@
+{
+  "en": {
+    "title": "Gold Shop POS — Owner setup",
+    "intro": "Supervised one-time enrollment on the shop owner's Windows account. Check the intended profile before continuing.",
+    "account": "Windows account",
+    "profile": "Intended application profile",
+    "base": "Default profile location",
+    "warning": "Enrollment does not enable financial posting. Existing owners cannot be replaced; no reset or transfer is available.",
+    "review": "I checked this profile path and am performing supervised first-time owner setup.",
+    "password": "New owner passphrase",
+    "repeat": "Repeat passphrase",
+    "hint": "At least 15 Unicode characters, at most 1,024 UTF-8 bytes. Do not use a password from chat or a test example. Keep it private.",
+    "submit": "Enroll owner once",
+    "busy": "Enrolling — please wait; keep this window open.",
+    "loading": "Checking profile…",
+    "next": "Close this window, then open GoldShopPOS.exe. Sign in there; setup does not sign you in.",
+    "codes": {
+      "ready": "This profile is ready for first-time owner enrollment.",
+      "setup_success": "Owner enrolled. Financial posting remains disabled.",
+      "setup_busy": "Close the POS or other setup window before continuing.",
+      "setup_already_enrolled": "This profile already has an owner. Nothing was replaced. Open the normal POS to sign in.",
+      "setup_storage_unavailable": "Profile evidence is unavailable or inconsistent. Stop and investigate; do not delete, reset or overwrite it.",
+      "setup_input_invalid": "Review the intended profile and enter both passphrases.",
+      "setup_mismatch": "Passphrases do not match. Enrollment did not run.",
+      "setup_passphrase_short": "Use at least 15 Unicode characters. Enrollment did not run.",
+      "setup_passphrase_large": "Use at most 1,024 UTF-8 bytes. Enrollment did not run.",
+      "setup_enrollment_failed": "Enrollment could not be confirmed. Reopen setup to inspect its state; do not reset or replace the profile."
+    }
+  },
+  "my": {
+    "title": "Gold Shop POS — ဆိုင်ရှင် အကောင့် စတင်သတ်မှတ်ခြင်း",
+    "intro": "ဆိုင်ရှင်၏ Windows အကောင့်တွင် ကြီးကြပ်၍ တစ်ကြိမ်သာ စတင်သတ်မှတ်ရန် ဖြစ်သည်။ ဆက်မလုပ်မီ အသုံးပြုမည့် ပရိုဖိုင်ကို စစ်ဆေးပါ။",
+    "account": "Windows အကောင့်",
+    "profile": "အသုံးပြုမည့် အက်ပ်ပရိုဖိုင်",
+    "base": "မူလပရိုဖိုင် တည်နေရာ",
+    "warning": "ဤသတ်မှတ်မှုက ငွေကြေးစာရင်းတင်ခွင့်ကို မဖွင့်ပါ။ ရှိပြီးသော ဆိုင်ရှင်ကို အစားထိုးခြင်း၊ စကားဝှက်ပြန်သတ်မှတ်ခြင်းနှင့် အကောင့်လွှဲခြင်း မရပါ။",
+    "review": "ဤပရိုဖိုင်လမ်းကြောင်းကို စစ်ဆေးပြီး ကြီးကြပ်မှုဖြင့် ဆိုင်ရှင်အကောင့်ကို ပထမဆုံး သတ်မှတ်နေပါသည်။",
+    "password": "ဆိုင်ရှင် စကားဝှက်အသစ်",
+    "repeat": "စကားဝှက်ကို ထပ်ထည့်ပါ",
+    "hint": "ယူနီကုဒ်စာလုံး အနည်းဆုံး ၁၅ လုံး၊ UTF-8 အများဆုံး ၁,၀၂၄ ဘိုက်။ ချတ် သို့မဟုတ် စမ်းသပ်ဥပမာမှ စကားဝှက်ကို မသုံးပါနှင့်။ လျှို့ဝှက်ထားပါ။",
+    "submit": "ဆိုင်ရှင်အကောင့် တစ်ကြိမ်သာ သတ်မှတ်မည်",
+    "busy": "သတ်မှတ်နေပါသည် — စောင့်ပါ၊ ဤဝင်းဒိုးကို ဖွင့်ထားပါ။",
+    "loading": "ပရိုဖိုင် စစ်ဆေးနေပါသည်…",
+    "next": "ဤဝင်းဒိုးကို ပိတ်ပြီး GoldShopPOS.exe ကို ဖွင့်ပါ။ ထိုနေရာတွင် ဝင်ရောက်ပါ။ ယခုသတ်မှတ်ခြင်းက အလိုအလျောက် ဝင်ရောက်ပေးခြင်း မဟုတ်ပါ။",
+    "codes": {
+      "ready": "ဤပရိုဖိုင်တွင် ဆိုင်ရှင်အကောင့်ကို ပထမဆုံး သတ်မှတ်နိုင်ပါသည်။",
+      "setup_success": "ဆိုင်ရှင်အကောင့် သတ်မှတ်ပြီးပါပြီ။ ငွေကြေးစာရင်းတင်ခွင့် ပိတ်ထားဆဲ ဖြစ်သည်။",
+      "setup_busy": "ဆက်မလုပ်မီ POS သို့မဟုတ် အခြား သတ်မှတ်မှုဝင်းဒိုးကို ပိတ်ပါ။",
+      "setup_already_enrolled": "ဤပရိုဖိုင်တွင် ဆိုင်ရှင် ရှိပြီးဖြစ်သည်။ အစားထိုးမထားပါ။ ပုံမှန် POS ကို ဖွင့်၍ ဝင်ရောက်ပါ။",
+      "setup_storage_unavailable": "ပရိုဖိုင်အထောက်အထား မရရှိပါ သို့မဟုတ် မကိုက်ညီပါ။ ရပ်၍ စစ်ဆေးပါ။ မဖျက်ပါနှင့်၊ ပြန်မသတ်မှတ်ပါနှင့်၊ အပေါ်မှ မရေးပါနှင့်။",
+      "setup_input_invalid": "အသုံးပြုမည့် ပရိုဖိုင်ကို စစ်ဆေးပြီး စကားဝှက်နှစ်ခုလုံး ထည့်ပါ။",
+      "setup_mismatch": "စကားဝှက်နှစ်ခု မတူပါ။ အကောင့် သတ်မှတ်မှု မလုပ်ရသေးပါ။",
+      "setup_passphrase_short": "ယူနီကုဒ်စာလုံး အနည်းဆုံး ၁၅ လုံး သုံးပါ။ အကောင့် သတ်မှတ်မှု မလုပ်ရသေးပါ။",
+      "setup_passphrase_large": "UTF-8 အများဆုံး ၁,၀၂၄ ဘိုက်သာ သုံးပါ။ အကောင့် သတ်မှတ်မှု မလုပ်ရသေးပါ။",
+      "setup_enrollment_failed": "အကောင့် သတ်မှတ်မှုကို အတည်မပြုနိုင်ပါ။ အခြေအနေ စစ်ဆေးရန် ပြန်ဖွင့်ပါ။ ပရိုဖိုင်ကို ပြန်မသတ်မှတ်ပါနှင့်၊ အစားမထိုးပါနှင့်။"
+    }
+  }
+}

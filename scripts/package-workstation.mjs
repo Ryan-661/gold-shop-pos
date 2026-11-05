@@ -47,6 +47,7 @@ for (const directory of [
   path.join(root, "node_modules/@fontsource/noto-sans-myanmar"),
 ])
   await inventory(directory);
+if (!synthetic) await inventory(path.join(root, "dist-owner-setup"));
 await mkdir(output); // exclusive destination; no overwrite or cleanup of existing files
 for (const name of await readdir(runtime))
   await cp(path.join(runtime, name), path.join(output, name), {
@@ -70,6 +71,31 @@ await cp(path.join(root, "dist"), path.join(application, "dist"), {
 await cp(path.join(root, graph), path.join(application, "dist-electron"), {
   recursive: true,
 });
+if (!synthetic) {
+  await cp(
+    path.join(root, "dist-owner-setup"),
+    path.join(application, "dist-owner-setup"),
+    { recursive: true },
+  );
+  await writeFile(
+    path.join(output, "OwnerSetup.cmd"),
+    '@echo off\r\n"%~dp0GoldShopPOS.exe" --owner-setup %*\r\n',
+    { flag: "wx" },
+  );
+  await writeFile(
+    path.join(output, "FIRST-RUN.txt"),
+    "OFFLINE SUPERVISED OWNER SETUP — POSTING REMAINS DISABLED\r\n" +
+      "Keep this whole portable kit together in a fresh versioned directory. No Node/npm installation is needed.\r\n" +
+      "1. Close the POS. On the intended owner's Windows account, open OwnerSetup.cmd.\r\n" +
+      "2. Review the displayed account and exact application profile. Stop if either is wrong.\r\n" +
+      "3. Enter and repeat a private passphrase in that window only. Never put it in command arguments.\r\n" +
+      "4. After success, close setup and open GoldShopPOS.exe. Sign in there.\r\n" +
+      "An existing owner or inconsistent profile must not be reset, replaced or deleted.\r\n" +
+      "Restore an existing protected backup through the supported supervised recovery path instead of enrolling a replacement owner.\r\n" +
+      "Enrollment is not permission to enter real opening data, activate posting or perform cutover.\r\n",
+    { flag: "wx" },
+  );
+}
 await cp(
   path.join(root, "node_modules/@fontsource/noto-sans-myanmar"),
   path.join(application, "node_modules/@fontsource/noto-sans-myanmar"),

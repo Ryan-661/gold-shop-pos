@@ -7,6 +7,7 @@ export default tseslint.config(
       "dist/**",
       "dist-electron/**",
       "dist-workstation/**",
+      "dist-owner-setup/**",
       "dist-rehearsal/**",
       "coverage/**",
       "node_modules/**",

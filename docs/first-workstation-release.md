@@ -1,5 +1,9 @@
 # First Workstation Release & Supervised Cutover
 
+## Packaged first-run status
+
+[Packaged First-Run & Workstation Commissioning](packaged-first-run.md) supplies the previously missing offline enrollment utility alongside the normal portable executable. Setup and sign-in are separate, and enrollment leaves posting disabled. [Targeted installed-kit evidence and pending checks](validation/packaged-first-run.md) do not replace opening-data, replacement-machine recovery, human/hardware or deployment acceptance. Earlier candidate evidence below remains historical; preserved candidates were not rebuilt or modified.
+
 ## Operational posting implementation — review pending
 
 PR #45's captured-activation-review correction is a source change after the preserved `8f085a4` candidate. It displays the pending request's exact artifact and readiness evidence separately before final confirmation. [Fresh focused checks and historical artifact limits](validation/operational-posting-boundary-v1.md#pr-45-p2-correction--captured-activation-review). That candidate does not contain the correction; a replacement needs new clean-source provenance, hashes and affected installed checks before acceptance. No replacement was built for this follow-up.
