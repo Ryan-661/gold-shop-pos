@@ -33,7 +33,10 @@ if (
   path.dirname(profile) !== path.resolve(tmpdir()) ||
   !path.basename(profile).startsWith("pos-sale-smoke-") ||
   path.dirname(shots) !== path.resolve(tmpdir()) ||
-  !path.basename(shots).startsWith("pos-sale-layouts-")
+  !(
+    path.basename(shots).startsWith("pos-sale-layouts-") ||
+    (app.isPackaged && path.basename(shots).startsWith("pos-sale-smoke-"))
+  )
 )
   throw new Error("invalid_isolated_test_paths");
 app.setPath("userData", profile);

@@ -612,7 +612,7 @@ async function run() {
       ),
     );
     console.log("Owner session smoke passed:" + phase);
-    win.destroy();
+    win.close();
     await delay(100);
     detach?.();
     detach = undefined;
