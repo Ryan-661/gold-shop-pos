@@ -8,6 +8,8 @@ Initial focused checks passed 19 tests. A TypeScript failure identified an incor
 
 The dedicated setup IPC is tested independently for foreign sender, subframe and foreign-origin rejection, pending-close protection and listener/handler cleanup. Read-only profile inspection, first/repeated enrollment, unchanged credentials/files, incomplete enrollment, Unicode bounds, malformed runtime inputs, concurrency and bilingual rendering/secret clearing have focused coverage. Existing session/IPC, credential transport, host security and asset tests are reused as affected regression coverage.
 
+The first clean-source candidate (`8eaa0b9`) was a diagnostic attempt, not an accepted artifact: the driver opened an unenrolled synthetic namespace before setup, creating a posting-isolation event. Setup correctly rejected that nonempty history. The driver now starts enrollment with an untouched profile, matching the first-run procedure; the empty normal-profile unit control still passes. No profile was reset to recover that test. Failure cleanup now terminates the invocation-owned Windows child tree rather than only its command-shell parent. Those forced diagnostic exits are not close/reopen acceptance.
+
 ## Final checks and artifact
 
 Pending final clean-source freeze and installed-kit run. No full financial suite or 32-phase consolidated rehearsal is claimed for this delivery-only change. The 2,508-test suite and installed financial/recovery/PDF results in the [maintenance report](targeted-dependency-maintenance.md) remain historical evidence for unchanged financial code.

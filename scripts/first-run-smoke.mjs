@@ -320,23 +320,8 @@ try {
     sqlite: runtime.sqlite,
   });
 
-  stage = "normal_before_enrollment";
-  let window = await launch();
-  await until(
-    () => window.evaluate("!!window.ownerSession"),
-    "first_launch_timeout",
-  );
-  const first = await window.evaluate("window.ownerSession.status()");
-  check(!first.enrolled && !first.active, "fresh_profile_not_unenrolled");
-  check(
-    await window.evaluate("window.ownerSetup===undefined"),
-    "normal_has_enrollment_bridge",
-  );
-  await window.close();
-  passed(stage, { initializedEmptyProfile: true, automaticLogin: false });
-
   stage = "offline_setup";
-  window = await launch(true);
+  let window = await launch(true);
   await setupReady(window, "ready");
   await window.send("Network.enable");
   await window.send("Network.setCacheDisabled", { cacheDisabled: true });
@@ -575,7 +560,19 @@ try {
     { flag: "wx" },
   );
   // Only invocation-owned children. Failure cleanup is force termination, never normal-exit evidence.
-  for (const item of running) item.child.kill();
+  for (const item of running) {
+    if (item.exit === undefined && Number.isInteger(item.child.pid)) {
+      try {
+        execFileSync(
+          path.join(process.env.SystemRoot, "System32/taskkill.exe"),
+          ["/PID", String(item.child.pid), "/T", "/F"],
+          { stdio: "ignore", windowsHide: true },
+        );
+      } catch {
+        /* No raw process error or request data in evidence. */
+      }
+    }
+  }
   console.error("first_run_check_failed:" + stage + ":" + code);
   process.exitCode = 1;
 }
