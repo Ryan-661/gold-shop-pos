@@ -1,9 +1,11 @@
-# Consolidated Release Rehearsal — in progress
+# Tasks and decisions
+
+## Consolidated Release Rehearsal — draft ready for review
 
 - [x] Preserve the requested clean `0637654` baseline in a separate worktree; retain all stashes, unrelated work, frozen candidates, real profiles and PR #30. Add a separate synthetic-only package graph and verifier boundary without changing operational posting policy.
-- [ ] Validate the frozen installed synthetic candidate and consolidate actual results, substitutions and remaining deployment checks in the [rehearsal report](docs/validation/consolidated-release-rehearsal.md). Review remains pending; no merge, stock adjustment, live activation or cutover.
-
-# Tasks and decisions
+- [x] Freeze clean synthetic source `d8d3770`, package/copy/verify 275 files and run 32 installed Windows phases across eight isolated workflows. All pass; retain exact hashes/runtime/provenance, 18 A5 PDFs / 41 nonblank pages and 154 native captures. Session-enabled and older per-attempt credential paths, seeded fixtures, picker/print substitutions, simulated dates/OS events and same-account recovery are distinguished in the [consolidated report](docs/validation/consolidated-release-rehearsal.md).
+- [x] Fresh validation: 12 focused harness/package checks; 2,508 tests / 114 files pass serially after a parallel run's one timing-sensitive posting-focus failure (2,507 passed; isolated 14-test rerun passed). Typechecks, lint, renderer/synthetic/normal workstation builds, scoped formatting and whitespace pass. Full formatting remains failed on 434 unchanged CRLF-only files; audit reports 13 moderate / 3 high findings without dependency changes. Preserve the earlier failures and audit limits.
+- [ ] Technical review, human/hardware and deployment acceptance. No application blocker reproduced in the installed walkthroughs. This synthetic driver is not the operational application entry or a single shared-profile trading day. Replacement-machine recovery, real Windows lock/suspend, native wording/IME/scanner/physical printer and operational deployment checks remain pending. No stock adjustment, merge, live activation or cutover.
 
 ## Stocktaking v1 — implementation ready for review
 

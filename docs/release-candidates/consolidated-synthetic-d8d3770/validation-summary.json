@@ -1,0 +1,819 @@
+{
+  "sourceCommit": "d8d37702d7b92d128a4e2b34b793a57aeb65f32d",
+  "manifestSha256": "7172439d39de9b71b66a768392af0cf6e7ef2d1de8800bd1857da5b503d6afbe",
+  "startedUtc": "2026-11-05T12:14:51.656Z",
+  "completedUtc": "2026-11-05T12:21:02.759Z",
+  "installedPackagedProcesses": 32,
+  "phases": [
+    {
+      "suite": "sales",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:16:39.754Z"
+    },
+    {
+      "suite": "sales",
+      "phase": "pending",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:16:47.431Z"
+    },
+    {
+      "suite": "sales",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:16:59.754Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:18.798Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:21.770Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "restore",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:23.463Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:28.008Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "target-reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:30.920Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:42.560Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:45.106Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "restore",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:46.772Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:50.989Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "target-reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:17:53.596Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:18:14.566Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "pending",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:18:33.375Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "restore",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:18:36.815Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:18:51.855Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:18:57.975Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:19:11.020Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "pending",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:19:25.673Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "restore",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:19:28.623Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:19:40.301Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:19:45.400Z"
+    },
+    {
+      "suite": "pawn",
+      "phase": "prepare",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:19:51.257Z"
+    },
+    {
+      "suite": "pawn",
+      "phase": "source",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:20:09.035Z"
+    },
+    {
+      "suite": "pawn",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:20:14.390Z"
+    },
+    {
+      "suite": "pawn",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:20:17.439Z"
+    },
+    {
+      "suite": "books",
+      "phase": "source",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:20:33.203Z"
+    },
+    {
+      "suite": "books",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:20:37.954Z"
+    },
+    {
+      "suite": "books",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:20:40.258Z"
+    },
+    {
+      "suite": "operations",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:21:00.073Z"
+    },
+    {
+      "suite": "operations",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:21:02.759Z"
+    }
+  ],
+  "profiles": [
+    {
+      "suite": "sales",
+      "profile": "",
+      "counts": {
+        "inventory_items": 55,
+        "jewelry_sales": 1,
+        "jewelry_sale_payments": 1,
+        "jewelry_sale_movements": 1,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "2",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "owner-session",
+      "profile": "controller",
+      "counts": {
+        "inventory_items": 0,
+        "jewelry_sales": 0,
+        "jewelry_sale_payments": 0,
+        "jewelry_sale_movements": 0,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "1",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "owner-session",
+      "profile": "source",
+      "counts": {
+        "inventory_items": 1,
+        "jewelry_sales": 1,
+        "jewelry_sale_payments": 1,
+        "jewelry_sale_movements": 1,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "2",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "owner-session",
+      "profile": "targets/gold-shop-restored-292cecf6-dfdd-4bd7-82af-a3e6ffed6147",
+      "counts": {
+        "inventory_items": 1,
+        "jewelry_sales": 1,
+        "jewelry_sale_payments": 1,
+        "jewelry_sale_movements": 1,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "2",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "stocktaking",
+      "profile": "controller",
+      "counts": {
+        "inventory_items": 0,
+        "jewelry_sales": 0,
+        "jewelry_sale_payments": 0,
+        "jewelry_sale_movements": 0,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "1",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "stocktaking",
+      "profile": "source",
+      "counts": {
+        "inventory_items": 3,
+        "jewelry_sales": 0,
+        "jewelry_sale_payments": 0,
+        "jewelry_sale_movements": 0,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 2,
+        "stocktaking_events": 42
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "1",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "stocktaking",
+      "profile": "targets/gold-shop-restored-3c194231-904c-4116-8399-8af4cb5bb7d3",
+      "counts": {
+        "inventory_items": 3,
+        "jewelry_sales": 0,
+        "jewelry_sale_payments": 0,
+        "jewelry_sale_movements": 0,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 2,
+        "stocktaking_events": 44
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "1",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "exchange",
+      "profile": "controller",
+      "counts": {
+        "inventory_items": 0,
+        "jewelry_sales": 0,
+        "jewelry_sale_payments": 0,
+        "jewelry_sale_movements": 0,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "1",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "exchange",
+      "profile": "source",
+      "counts": {
+        "inventory_items": 4,
+        "jewelry_sales": 3,
+        "jewelry_sale_payments": 3,
+        "jewelry_sale_movements": 3,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 3,
+        "buyback_holding": 3,
+        "exchange_records": 3,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "4",
+        "pawn_sequence": "1",
+        "buyback_sequence": "4"
+      }
+    },
+    {
+      "suite": "exchange",
+      "profile": "targets/gold-shop-restored-80e138f8-3417-46b5-86ef-d641fb04d9e6",
+      "counts": {
+        "inventory_items": 4,
+        "jewelry_sales": 4,
+        "jewelry_sale_payments": 4,
+        "jewelry_sale_movements": 4,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 4,
+        "buyback_holding": 4,
+        "exchange_records": 4,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "5",
+        "pawn_sequence": "1",
+        "buyback_sequence": "5"
+      }
+    },
+    {
+      "suite": "buyback",
+      "profile": "controller",
+      "counts": {
+        "inventory_items": 0,
+        "jewelry_sales": 0,
+        "jewelry_sale_payments": 0,
+        "jewelry_sale_movements": 0,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "1",
+        "pawn_sequence": "1",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "buyback",
+      "profile": "source",
+      "counts": {
+        "inventory_items": 1,
+        "jewelry_sales": 1,
+        "jewelry_sale_payments": 1,
+        "jewelry_sale_movements": 1,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 1,
+        "buyback_holding": 1,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "2",
+        "pawn_sequence": "1",
+        "buyback_sequence": "2"
+      }
+    },
+    {
+      "suite": "buyback",
+      "profile": "targets/gold-shop-restored-e08e376d-4659-4d62-afa9-3143c8a1fef8",
+      "counts": {
+        "inventory_items": 1,
+        "jewelry_sales": 1,
+        "jewelry_sale_payments": 1,
+        "jewelry_sale_movements": 1,
+        "pawn_contracts": 0,
+        "pawn_events": 0,
+        "pawn_custody": 0,
+        "buyback_records": 2,
+        "buyback_holding": 2,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "2",
+        "pawn_sequence": "1",
+        "buyback_sequence": "3"
+      }
+    },
+    {
+      "suite": "pawn",
+      "profile": "source",
+      "counts": {
+        "inventory_items": 0,
+        "jewelry_sales": 0,
+        "jewelry_sale_payments": 0,
+        "jewelry_sale_movements": 0,
+        "pawn_contracts": 2,
+        "pawn_events": 7,
+        "pawn_custody": 3,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "1",
+        "pawn_sequence": "3",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "pawn",
+      "profile": "target",
+      "counts": {
+        "inventory_items": 0,
+        "jewelry_sales": 0,
+        "jewelry_sale_payments": 0,
+        "jewelry_sale_movements": 0,
+        "pawn_contracts": 2,
+        "pawn_events": 8,
+        "pawn_custody": 3,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 0,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "1",
+        "pawn_sequence": "3",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "books",
+      "profile": "source",
+      "counts": {
+        "inventory_items": 1,
+        "jewelry_sales": 1,
+        "jewelry_sale_payments": 1,
+        "jewelry_sale_movements": 1,
+        "pawn_contracts": 1,
+        "pawn_events": 2,
+        "pawn_custody": 1,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 4,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "2",
+        "pawn_sequence": "2",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "books",
+      "profile": "target",
+      "counts": {
+        "inventory_items": 1,
+        "jewelry_sales": 1,
+        "jewelry_sale_payments": 1,
+        "jewelry_sale_movements": 1,
+        "pawn_contracts": 1,
+        "pawn_events": 2,
+        "pawn_custody": 1,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 5,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "2",
+        "pawn_sequence": "2",
+        "buyback_sequence": "1"
+      }
+    },
+    {
+      "suite": "operations",
+      "profile": "profile",
+      "counts": {
+        "inventory_items": 3,
+        "jewelry_sales": 1,
+        "jewelry_sale_payments": 1,
+        "jewelry_sale_movements": 1,
+        "pawn_contracts": 2,
+        "pawn_events": 3,
+        "pawn_custody": 2,
+        "buyback_records": 0,
+        "buyback_holding": 0,
+        "exchange_records": 0,
+        "book_events": 2,
+        "stocktaking_counts": 0,
+        "stocktaking_events": 0
+      },
+      "sequences": {
+        "jewelry_sale_sequence": "2",
+        "pawn_sequence": "3",
+        "buyback_sequence": "1"
+      }
+    }
+  ],
+  "pdfs": [
+    {
+      "file": "buyback-en.pdf",
+      "suite": "buyback",
+      "sha256": "28e0a450224acc68fd12847e16b041fc774e860f8be62fbf7c3213d3c3265803",
+      "pages": 1,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "buyback-my.pdf",
+      "suite": "buyback",
+      "sha256": "a1e13d04342ba63289199f9b75c26d9a36eaef47b6c8eff4883a9233f4004382",
+      "pages": 2,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "exchange-en.pdf",
+      "suite": "exchange",
+      "sha256": "ea53912b50618db6bd7284f844ee4824ad04a3357d844a0bde042dc35e8699a2",
+      "pages": 2,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "exchange-long-en.pdf",
+      "suite": "exchange",
+      "sha256": "d7cff3dec6dc403f4b25fcdca707f6bea2092f12856d7abfdcb92f19c88fd9a3",
+      "pages": 3,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "exchange-long-my.pdf",
+      "suite": "exchange",
+      "sha256": "364f2e65c604148a63009bb4140134263990bce2fe846b09e49f9e06e36cf19d",
+      "pages": 3,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "exchange-my.pdf",
+      "suite": "exchange",
+      "sha256": "0b0ec153c94957b1c83fa3da48f9f2d9446a9e4636a6f794ca1372bbdd92ecca",
+      "pages": 3,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "session-voucher-en.pdf",
+      "suite": "owner-session",
+      "sha256": "ef398a816f1797a165aa474994164f7e15807418765c981d938772e6e611ab97",
+      "pages": 1,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "session-voucher-my.pdf",
+      "suite": "owner-session",
+      "sha256": "e4170c521e1e9f94e4316c1f1920c83bb5fe084ad9df0b63fd643ee7fda7c75a",
+      "pages": 1,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "ticket-overflow-en.pdf",
+      "suite": "pawn",
+      "sha256": "9f1b64552529003b15aee5847249e5801f7fdfa7ac04763ec8d87f407e369336",
+      "pages": 2,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "ticket-overflow-my.pdf",
+      "suite": "pawn",
+      "sha256": "f3e44893b869a25e3177ed8fe8d7425a1bc9ed961e6a1097a7f72dd3d2cd5123",
+      "pages": 2,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "ticket-source-en.pdf",
+      "suite": "pawn",
+      "sha256": "b3b1c3363b6c927f116431cd5b6637d169481d0f5c8c11d5ab19ff33eaa136f8",
+      "pages": 2,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "ticket-source-my.pdf",
+      "suite": "pawn",
+      "sha256": "a0302c6cbe3370ade6e5690df637471aba087f6e02e04c5610809f2ffbca8c32",
+      "pages": 2,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "voucher-en.pdf",
+      "suite": "sales",
+      "sha256": "ed420f6452250b3c37ea5ffc8c9d6d47575e7619c8eeed4e51027aa09b09c882",
+      "pages": 1,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "voucher-my.pdf",
+      "suite": "sales",
+      "sha256": "0858f2da1d7306760906b174c2d67cc8eea0cdeb6dc72a6f318890ad217a75c3",
+      "pages": 1,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "ordinary-en.pdf",
+      "suite": "stocktaking",
+      "sha256": "e18bfd398a36947ab5a59b66c890ee5d24ab3e4d640e5f692cbfe213a0f7f51c",
+      "pages": 2,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "ordinary-my.pdf",
+      "suite": "stocktaking",
+      "sha256": "7c56fa6e900f2232ff806bf102e1af0f40ed9c7ef9c287c3baf34ad95bee45ef",
+      "pages": 2,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "overflow-en.pdf",
+      "suite": "stocktaking",
+      "sha256": "4299de407268ff0739033a4b33025421900ced91b6d141f0a584a2cd3d72f6f0",
+      "pages": 5,
+      "a5": true,
+      "nonblank": true
+    },
+    {
+      "file": "overflow-my.pdf",
+      "suite": "stocktaking",
+      "sha256": "865047410cf0ec4f5132a1885af9e50fa1f64c72a2b40e6079798f75f7c9c51d",
+      "pages": 6,
+      "a5": true,
+      "nonblank": true
+    }
+  ],
+  "layoutCaptureCount": 154,
+  "interaction": "automated synthetic UI and main-frame IPC; seeded records and substituted native dialogs/print completion; separate profiles",
+  "osSessionEvents": "simulated",
+  "crossAccountRecovery": "historical only; not repeated",
+  "replacementMachine": "not tested",
+  "humanHardwareAcceptance": "pending"
+}
