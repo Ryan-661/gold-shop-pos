@@ -5,6 +5,9 @@
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
+    "rehearsal:build": "npm run build && tsc -p tsconfig.electron.json && node scripts/build-rehearsal.mjs",
+    "rehearsal:package": "node scripts/package-workstation.mjs",
+    "rehearsal:run": "node scripts/rehearse-consolidated.mjs",
     "stocktaking:smoke": "npm run desktop:build && node scripts/stocktaking-smoke.mjs",
     "dev": "vite --host 127.0.0.1",
     "owner-session:smoke": "npm run desktop:build && node scripts/owner-session-smoke.mjs",

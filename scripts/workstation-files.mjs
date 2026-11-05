@@ -30,6 +30,15 @@ export async function inventory(root, relative = "") {
 
 /** Independent expected manifest digest; no rebuild, repair or implicit acceptance. */
 export async function verifyCandidate(root, expectedDigest) {
+  return verifyFiles(root, expectedDigest, false);
+}
+
+// A separate verifier prevents test fixtures being accepted as an operational artifact.
+export async function verifySyntheticCandidate(root, expectedDigest) {
+  return verifyFiles(root, expectedDigest, true);
+}
+
+async function verifyFiles(root, expectedDigest, synthetic) {
   if (!/^[a-f0-9]{64}$/.test(expectedDigest ?? ""))
     throw new Error("independent_manifest_digest_required");
   const info = await lstat(root);
@@ -43,13 +52,15 @@ export async function verifyCandidate(root, expectedDigest) {
     throw new Error("manifest_digest_mismatch");
   const manifest = JSON.parse(bytes.toString("utf8"));
   if (
-    !(
-      (manifest.format === "gold-shop-workstation-candidate-v1" &&
-        manifest.livePosting === "disabled") ||
-      (manifest.format === "gold-shop-workstation-candidate-v2" &&
-        manifest.postingCapability === "owner-authorized-operational-v1" &&
-        manifest.defaultPosting === "disabled")
-    ) ||
+    !(synthetic
+      ? manifest.format === "gold-shop-synthetic-rehearsal-candidate-v1" &&
+        manifest.postingCapability === "synthetic-fixtures-only" &&
+        manifest.defaultPosting === "disabled"
+      : (manifest.format === "gold-shop-workstation-candidate-v1" &&
+          manifest.livePosting === "disabled") ||
+        (manifest.format === "gold-shop-workstation-candidate-v2" &&
+          manifest.postingCapability === "owner-authorized-operational-v1" &&
+          manifest.defaultPosting === "disabled")) ||
     JSON.stringify(await inventory(root)) !== JSON.stringify(manifest.files)
   )
     throw new Error("candidate_files_changed");

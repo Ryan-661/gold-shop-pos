@@ -18,3 +18,14 @@ export function verifyCandidate(
   root: string,
   expectedDigest: string,
 ): Promise<CandidateManifest>;
+export function verifySyntheticCandidate(
+  root: string,
+  expectedDigest: string,
+): Promise<{
+  format: "gold-shop-synthetic-rehearsal-candidate-v1";
+  postingCapability: "synthetic-fixtures-only";
+  defaultPosting: "disabled";
+  sourceCommit: string;
+  sourceStatus: string;
+  files: CandidateFile[];
+}>;

@@ -7,7 +7,33 @@ import {
   manifestName,
   sha256,
   verifyCandidate,
+  verifySyntheticCandidate,
 } from "../scripts/workstation-files.mjs";
+
+it("keeps synthetic artifacts separate from operational candidate verification", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "pos-package-verification-"));
+  try {
+    const manifest = JSON.stringify({
+      format: "gold-shop-synthetic-rehearsal-candidate-v1",
+      postingCapability: "synthetic-fixtures-only",
+      defaultPosting: "disabled",
+      files: [],
+    });
+    await writeFile(path.join(root, manifestName), manifest);
+    await expect(verifyCandidate(root, sha256(manifest))).rejects.toThrow(
+      "candidate_files_changed",
+    );
+    await expect(
+      verifySyntheticCandidate(root, sha256(manifest)),
+    ).resolves.toMatchObject({ postingCapability: "synthetic-fixtures-only" });
+    await writeFile(path.join(root, "modified.txt"), "changed");
+    await expect(
+      verifySyntheticCandidate(root, sha256(manifest)),
+    ).rejects.toThrow("candidate_files_changed");
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
 
 it("binds the installed files to an independent digest, rejects changes/extras and never repairs them", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "pos-package-verification-"));

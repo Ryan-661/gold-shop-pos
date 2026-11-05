@@ -1,3 +1,8 @@
+# Consolidated Release Rehearsal — in progress
+
+- [x] Preserve the requested clean `0637654` baseline in a separate worktree; retain all stashes, unrelated work, frozen candidates, real profiles and PR #30. Add a separate synthetic-only package graph and verifier boundary without changing operational posting policy.
+- [ ] Validate the frozen installed synthetic candidate and consolidate actual results, substitutions and remaining deployment checks in the [rehearsal report](docs/validation/consolidated-release-rehearsal.md). Review remains pending; no merge, stock adjustment, live activation or cutover.
+
 # Tasks and decisions
 
 ## Stocktaking v1 — implementation ready for review
