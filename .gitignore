@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-electron/
 dist-workstation/
+dist-owner-setup/
 dist-rehearsal/
 coverage/
 *.tsbuildinfo

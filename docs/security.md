@@ -1,5 +1,11 @@
 # Security, approvals and recovery
 
+## Packaged first-run enrollment — review pending
+
+The owner authorized a supported offline setup utility in the normal Windows kit. This is a narrow setup-only surface: **OwnerSetup.cmd** launches the same pinned executable with a fixed setup entry, separate sandboxed local assets, an in-memory renderer partition and only profile-inspection/enrollment IPC. The normal POS renderer receives no enrollment API. The main process selects the same default/saved-restored profile as normal startup; it does not accept a renderer-selected path. Profile acknowledgement is intent, not existing-owner authority.
+
+Setup takes the normal profile's native single-instance lock; a conflicting app/setup window gets a read-only unavailable screen. Read-only readiness checks reject existing owners, incomplete enrollment, unknown history or nonempty business evidence before provisioning. The existing credential, migration and enrollment implementation remains authoritative; no reset/transfer/repair, credential change or posting activation is added. Secrets use bounded own-data IPC, never command arguments, files, manifests or logs; both fields clear before awaiting the result. A failed/uncertain outcome requires reopening inspection, never deleting data. The owner-controlled Windows account and uncompromised kit remain assumptions. [Procedure and limitations](packaged-first-run.md).
+
 ## Stocktaking v1 boundary
 
 The owner approved routine counting/finalization under the existing trusted active session, not per-action typed passphrases. Fixed main-frame/origin IPC and request scopes protect all reads, scans, finalization, recovery and printing. Final SQLite authorization/restore/clock checks remain; uncertain retries retain their original payload, and uncommitted recovered finalization requires explicit review again. Counting grants no posting or correction authority. [Rules and provenance](stocktaking-v1.md).

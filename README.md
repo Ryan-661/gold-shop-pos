@@ -1,5 +1,9 @@
 # Gold Shop POS
 
+## Packaged offline first run — review pending
+
+The normal portable Windows kit now includes **OwnerSetup.cmd** alongside **GoldShopPOS.exe**. No developer checkout or separate Node/npm installation is needed on the target. Close the POS, open setup on the intended owner's Windows account, check the displayed account/profile path, then enter and repeat a private passphrase in that window. Close setup and open the normal executable to sign in. Existing owners cannot be replaced or reset. Enrollment does **not** enable financial posting or authorize real opening data/cutover. [Procedure, security boundary and commissioning limits](docs/packaged-first-run.md); [targeted validation](docs/validation/packaged-first-run.md).
+
 [Stocktaking v1](docs/stocktaking-v1.md) adds owner-session item-presence counting at `/stocktaking`: frozen complete available-retail lists, retained duplicate/unknown/out-of-scope observations, immutable discrepancy reports and protected recovery. It makes no stock/financial adjustments and consumes no official numbers. `npm run stocktaking:smoke` runs the isolated Windows workflow. Review pending; human/hardware checks and live activation remain pending.
 
 [Owner Sign-in & Session v1](docs/owner-session-v1.md) adds one existing-owner sign-in per app opening, a visible Lock button, 10-minute inactivity/8-hour absolute expiry, OS-lock/suspend handling and action-specific fresh confirmation. Routine work no longer repeatedly prompts. Reviews, daily confirmation, pending recovery and every posting guard remain mandatory. Run `npm run owner-session:smoke` for the isolated Windows session check. [Fresh validation and pending human checks](docs/validation/owner-session-v1.md). Implementation review is pending; live activation/cutover is unauthorized. This policy supersedes routine per-attempt passphrase instructions in older capability summaries below.
@@ -116,6 +120,8 @@ Preview-host verification combines accepted technical reviews, the accepted auto
 The extended desktop smokes also exercise shared Settings/Preview switches, exact physical grams and halfway-up display, unchanged prices with grams ON/OFF, preference retention through actual Ctrl+R and a second Electron process after the first exits, and focused bilingual Settings layouts. Screenshots additionally include Settings and open exact-value details. Test profiles are created and removed by the smoke launcher after both processes exit; ordinary launch profiles are untouched.
 
 ## Local owner and official rates
+
+For a packaged workstation, use **OwnerSetup.cmd** as described above. The commands below remain developer-checkout tools; their private parent/child transport is unchanged. The dedicated packaged setup window has its own restricted bridge, absent from the normal app.
 
 Close the app, then run supervised enrollment in an interactive owner-controlled terminal:
 
