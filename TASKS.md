@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Targeted dependency maintenance — validation in progress
+
+- [x] Merge authorized PR #54 at reviewed `250a8dfe` as `30a5e8f`, verify identical tree, and synchronize clean master. Earlier rehearsal evidence remains historical; its synthetic-only candidate is preserved without modification.
+- [x] Reproduce 13 moderate / 3 high findings, assess registry versions/upstream advisories and deployed versus build/test exposure. Target Electron 44.10.2, Vite 8.3.6, Vitest 4.1.12 and transitive Undici 7.30.2; retain unsupported minimatch-major changes rather than forcing updates/downgrades. [Assessment, remaining findings and validation](docs/validation/targeted-dependency-maintenance.md).
+- [ ] Finish affected Windows/runtime/bundler/financial/recovery checks and submit one draft maintenance PR. No live activation, cutover or maintenance merge is authorized. Stashes, unrelated worktrees, real profiles, frozen candidates and PR #30 stay preserved.
+
 ## Consolidated Release Rehearsal — draft ready for review
 
 - [x] Preserve the requested clean `0637654` baseline in a separate worktree; retain all stashes, unrelated work, frozen candidates, real profiles and PR #30. Add a separate synthetic-only package graph and verifier boundary without changing operational posting policy.

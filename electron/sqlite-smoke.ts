@@ -30,7 +30,7 @@ void app
     );
     assert.equal(
       process.versions.electron,
-      "44.7.0",
+      "44.10.2",
       "Reverify when the pinned runtime changes",
     );
     const path = join(directory, "synthetic.sqlite");
