@@ -1,0 +1,737 @@
+{
+  "baseline": "30a5e8ffadac3958c54062c8514988947493df90",
+  "implementationCommit": "da912186fce092fd7b51ca230448fbe9a11c96b6",
+  "audit": {
+    "before": {
+      "info": 0,
+      "low": 0,
+      "moderate": 13,
+      "high": 3,
+      "critical": 0,
+      "total": 16
+    },
+    "after": {
+      "info": 0,
+      "low": 0,
+      "moderate": 11,
+      "high": 0,
+      "critical": 0,
+      "total": 11
+    },
+    "productionOnly": {
+      "info": 0,
+      "low": 0,
+      "moderate": 5,
+      "high": 0,
+      "critical": 0,
+      "total": 5
+    },
+    "remainingPackages": [
+      "@ionic/react",
+      "@stencil/react-output-target",
+      "@ts-morph/common",
+      "@typescript-eslint/eslint-plugin",
+      "@typescript-eslint/parser",
+      "@typescript-eslint/type-utils",
+      "@typescript-eslint/typescript-estree",
+      "@typescript-eslint/utils",
+      "minimatch",
+      "ts-morph",
+      "typescript-eslint"
+    ],
+    "rootAdvisories": [
+      {
+        "package": "@vitest/mocker",
+        "url": "https://github.com/advisories/GHSA-qxg6-89mg-rqv8",
+        "affected": ">=2.1.0-beta.7 <4.1.12",
+        "severity": "moderate"
+      },
+      {
+        "package": "@vitest/mocker",
+        "url": "https://github.com/advisories/GHSA-xp26-3454-mjgp",
+        "affected": ">=4.1.11 <4.1.12",
+        "severity": "moderate"
+      },
+      {
+        "package": "electron",
+        "url": "https://github.com/advisories/GHSA-jr5w-w6x2-84p9",
+        "affected": ">=44.0.0-alpha.1 <44.9.1",
+        "severity": "high"
+      },
+      {
+        "package": "minimatch",
+        "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+        "affected": ">=7.0.0 <11.0.1",
+        "severity": "moderate"
+      },
+      {
+        "package": "undici",
+        "url": "https://github.com/advisories/GHSA-4qv8-2p9j-2685",
+        "affected": ">=7.0.0 <7.30.1",
+        "severity": "moderate"
+      },
+      {
+        "package": "undici",
+        "url": "https://github.com/advisories/GHSA-f72v-6w45-q472",
+        "affected": ">=7.15.0 <7.30.1",
+        "severity": "moderate"
+      },
+      {
+        "package": "undici",
+        "url": "https://github.com/advisories/GHSA-xjj6-f33q-929c",
+        "affected": ">=7.18.0 <7.30.1",
+        "severity": "high"
+      },
+      {
+        "package": "undici",
+        "url": "https://github.com/advisories/GHSA-4w7w-5xrc-9h26",
+        "affected": ">=7.0.0 <7.30.1",
+        "severity": "high"
+      },
+      {
+        "package": "undici",
+        "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
+        "affected": ">=7.0.0 <7.30.1",
+        "severity": "high"
+      },
+      {
+        "package": "undici",
+        "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+        "affected": ">=7.0.0 <7.30.1",
+        "severity": "high"
+      },
+      {
+        "package": "undici",
+        "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
+        "affected": ">=7.0.0 <7.30.1",
+        "severity": "moderate"
+      },
+      {
+        "package": "undici",
+        "url": "https://github.com/advisories/GHSA-55wc-3pg8-jfw6",
+        "affected": ">=7.15.0 <7.30.1",
+        "severity": "moderate"
+      },
+      {
+        "package": "vite",
+        "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+        "affected": ">=8.3.0 <=8.3.2",
+        "severity": "moderate"
+      },
+      {
+        "package": "vite",
+        "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+        "affected": ">=8.3.0 <=8.3.2",
+        "severity": "moderate"
+      },
+      {
+        "package": "vite",
+        "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+        "affected": ">=8.3.0 <=8.3.2",
+        "severity": "high"
+      },
+      {
+        "package": "vite",
+        "url": "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+        "affected": ">=8.3.0 <=8.3.2",
+        "severity": "low"
+      },
+      {
+        "package": "vite",
+        "url": "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+        "affected": ">=8.3.0 <=8.3.2",
+        "severity": "moderate"
+      },
+      {
+        "package": "vite",
+        "url": "https://github.com/advisories/GHSA-vfpm-58rq-9qcg",
+        "affected": ">=8.3.0 <=8.3.2",
+        "severity": "moderate"
+      }
+    ]
+  },
+  "resolvedChanges": [
+    {
+      "path": "node_modules/@oxc-project/types",
+      "before": "0.151.0",
+      "after": "0.156.0"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-android-arm-eabi",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-android-arm64",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-darwin-arm64",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-darwin-x64",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-freebsd-x64",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm-gnueabihf",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm64-gnu",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm64-musl",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-ppc64-gnu",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-s390x-gnu",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-x64-gnu",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-x64-musl",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-openharmony-arm64",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-win32-arm64-msvc",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-win32-x64-msvc",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/@vitest/expect",
+      "before": "4.1.11",
+      "after": "4.1.12"
+    },
+    {
+      "path": "node_modules/@vitest/mocker",
+      "before": "4.1.11",
+      "after": "4.1.12"
+    },
+    {
+      "path": "node_modules/@vitest/pretty-format",
+      "before": "4.1.11",
+      "after": "4.1.12"
+    },
+    {
+      "path": "node_modules/@vitest/runner",
+      "before": "4.1.11",
+      "after": "4.1.12"
+    },
+    {
+      "path": "node_modules/@vitest/snapshot",
+      "before": "4.1.11",
+      "after": "4.1.12"
+    },
+    {
+      "path": "node_modules/@vitest/spy",
+      "before": "4.1.11",
+      "after": "4.1.12"
+    },
+    {
+      "path": "node_modules/@vitest/utils",
+      "before": "4.1.11",
+      "after": "4.1.12"
+    },
+    {
+      "path": "node_modules/chai",
+      "before": "6.2.2",
+      "after": "6.3.0"
+    },
+    {
+      "path": "node_modules/electron",
+      "before": "44.7.0",
+      "after": "44.10.2"
+    },
+    {
+      "path": "node_modules/nanoid",
+      "before": "3.3.19",
+      "after": "3.3.20"
+    },
+    {
+      "path": "node_modules/postcss",
+      "before": "8.5.28",
+      "after": "8.5.32"
+    },
+    {
+      "path": "node_modules/rolldown",
+      "before": "1.2.11",
+      "after": "1.2.16"
+    },
+    {
+      "path": "node_modules/tinyrainbow",
+      "before": "3.1.1",
+      "after": "3.2.0"
+    },
+    {
+      "path": "node_modules/undici",
+      "before": "7.30.0",
+      "after": "7.30.2"
+    },
+    {
+      "path": "node_modules/vite",
+      "before": "8.3.1",
+      "after": "8.3.6"
+    },
+    {
+      "path": "node_modules/vitest",
+      "before": "4.1.11",
+      "after": "4.1.12"
+    }
+  ],
+  "installedCandidate": {
+    "format": "gold-shop-synthetic-rehearsal-candidate-v1",
+    "files": 276,
+    "manifestSha256": "572f99743ba5f2e1e20f35d87309a239c40c3f3710f1152c1c10bd6b90e8dfc7",
+    "sourceStatus": "",
+    "executable": {
+      "path": "GoldShopPOS-SYNTHETIC.exe",
+      "bytes": 246294016,
+      "sha256": "05e472fd3b2159c8965e7113cbea05ef3c1ca3419f779ea3af4e2da8e40f13be"
+    },
+    "lockfileSha256": "d6feeae4592a615ab8df515dba202fa124ea789ad2a595c20a24238fc800a5ec",
+    "versions": {
+      "electron": "44.10.2",
+      "node": "24.22.2",
+      "chromium": "152.0.7977.169",
+      "sqlite": "3.53.4"
+    },
+    "evidence": "Author-run synthetic automation; separate profiles, substituted pickers/OS print completion, simulated OS/date events; no operational release certification"
+  },
+  "nativePhases": [
+    {
+      "suite": "sales",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:59:13.058Z"
+    },
+    {
+      "suite": "sales",
+      "phase": "pending",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:59:20.726Z"
+    },
+    {
+      "suite": "sales",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:59:33.035Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:59:51.926Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:59:54.843Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "restore",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T12:59:56.479Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:00:00.907Z"
+    },
+    {
+      "suite": "owner-session",
+      "phase": "target-reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:00:03.838Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:00:15.736Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:00:18.286Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "restore",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:00:19.913Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:00:24.180Z"
+    },
+    {
+      "suite": "stocktaking",
+      "phase": "target-reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:00:26.710Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:00:47.753Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "pending",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:01:06.534Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "restore",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:01:09.934Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:01:24.826Z"
+    },
+    {
+      "suite": "exchange",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:01:30.882Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:01:43.793Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "pending",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:01:58.406Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "restore",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:02:01.426Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:02:13.096Z"
+    },
+    {
+      "suite": "buyback",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:02:18.196Z"
+    },
+    {
+      "suite": "pawn",
+      "phase": "prepare",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:02:24.133Z"
+    },
+    {
+      "suite": "pawn",
+      "phase": "source",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:02:42.099Z"
+    },
+    {
+      "suite": "pawn",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:02:47.500Z"
+    },
+    {
+      "suite": "pawn",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:02:50.630Z"
+    },
+    {
+      "suite": "books",
+      "phase": "source",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:03:06.277Z"
+    },
+    {
+      "suite": "books",
+      "phase": "target",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:03:11.131Z"
+    },
+    {
+      "suite": "books",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:03:13.479Z"
+    },
+    {
+      "suite": "operations",
+      "phase": "initial",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:03:33.291Z"
+    },
+    {
+      "suite": "operations",
+      "phase": "reopened",
+      "code": 0,
+      "passed": true,
+      "completedUtc": "2026-11-05T13:03:36.008Z"
+    }
+  ],
+  "pdfs": [
+    {
+      "file": "buyback-en.pdf",
+      "pages": 1,
+      "sha256": "850736d35adeffecdd2623c4fc02b49a8dabb328cb52b38c33c6da39c40d4b78",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "buyback-my.pdf",
+      "pages": 2,
+      "sha256": "b923260162f3c95efeb71e45ec66c5e465b68c914b3a5b0e12e977e70b8db0b0",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "exchange-en.pdf",
+      "pages": 2,
+      "sha256": "994d56fc982ec86f3d5891e31e2fb46b54263751607dc429becd704260e72b48",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "exchange-long-en.pdf",
+      "pages": 3,
+      "sha256": "7ca4284bb4d708965c976710b1fc54aca801c327b2795065eb8352c631677ae7",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "exchange-long-my.pdf",
+      "pages": 3,
+      "sha256": "110102081ae48d2aa40ed4c95417c2559b7f90b78e4dc114eda17a67a0c0dcbc",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "exchange-my.pdf",
+      "pages": 3,
+      "sha256": "493f3d62f6509759eb374d8c6371970b43cf71d0066ba52ea08b747ce3b311f5",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "session-voucher-en.pdf",
+      "pages": 1,
+      "sha256": "b3184307509baa8bf39ae304d5253c12a65c3b09c2419c2106ccc209759b04f3",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "session-voucher-my.pdf",
+      "pages": 1,
+      "sha256": "d5ab9785c29d303608db9ea2260dcb7a2b453b1e3d4bd354882c38f82ba94baa",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "ticket-overflow-en.pdf",
+      "pages": 2,
+      "sha256": "0bb3ae0196b6764efefd55f6192af5465f164cf92384558359190ed6840729ac",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "ticket-overflow-my.pdf",
+      "pages": 2,
+      "sha256": "f62088e7435531946a1f2d035e02e97a711b7cf455bec83eed5151402588f213",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "ticket-source-en.pdf",
+      "pages": 2,
+      "sha256": "d695cee207a446b16f89810dd86b29221eee6f5c2656ea6fb7f2aca4a853ccaf",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "ticket-source-my.pdf",
+      "pages": 2,
+      "sha256": "e06654d3832bc1308a09422faa61d8543d44abaf7b9f663a62ef9f0fd042ebb5",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "voucher-en.pdf",
+      "pages": 1,
+      "sha256": "dd84cefe5733f1256d57c7174e41f5da642c4007640844c2ce1daa45669a24aa",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "voucher-my.pdf",
+      "pages": 1,
+      "sha256": "d27b23402df26ddf5ad3691ad59f77487f53d408af675e4fb67c34b62ee3953a",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "ordinary-en.pdf",
+      "pages": 2,
+      "sha256": "84d977c369e10b813ace33e0ffb7d9a3722c8b6fd43d875d6bf81b6ef494dcd4",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "ordinary-my.pdf",
+      "pages": 2,
+      "sha256": "7f2fdff245327a5d768e1d47676c5a66456210166e6e8d66163f08129c59b61a",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "overflow-en.pdf",
+      "pages": 5,
+      "sha256": "24ae6211226b6954a993f1effebd2f39a4645e6465d132e278b0194dcabbae29",
+      "allA5": true,
+      "allNonblank": true
+    },
+    {
+      "file": "overflow-my.pdf",
+      "pages": 6,
+      "sha256": "308996f7c54695f69da36ef281c0aa54c75fa4d8e27a888ad8dfa71b3392cbc9",
+      "allA5": true,
+      "allNonblank": true
+    }
+  ],
+  "renderer": {
+    "emittedModules": 285,
+    "flaggedModuleIds": []
+  },
+  "viteLoopback": {
+    "host": "127.0.0.1",
+    "port": 57514,
+    "results": [
+      {
+        "url": "/",
+        "status": 200,
+        "bytes": 356
+      },
+      {
+        "url": "/src/main.tsx",
+        "status": 200,
+        "bytes": 2992
+      },
+      {
+        "url": "/@vite/client",
+        "status": 200,
+        "bytes": 222862
+      }
+    ]
+  },
+  "jsdomUndici": {
+    "passed": true,
+    "loopback": true,
+    "gzip": true,
+    "burmeseUtf8Exact": true,
+    "jsdom": "29.1.1",
+    "undici": "7.30.2"
+  },
+  "format": {
+    "fullCheck": "failed",
+    "unchangedCrlfOnlyFiles": 441
+  },
+  "preservation": {
+    "preExistingWorktrees": 19,
+    "stashesUnchanged": true
+  },
+  "limitations": [
+    "No forced audit fixes or major overrides",
+    "Remaining minimatch 10 advisories are not fixed or suppressed",
+    "Old frozen artifacts and host Node remain unchanged",
+    "Full Electron dev-server smoke not run: existing port 5174 preserved",
+    "Human/hardware, actual OS locks and replacement-machine checks pending",
+    "No real-profile activation, cutover or maintenance merge"
+  ]
+}

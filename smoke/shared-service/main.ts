@@ -21,7 +21,7 @@ void app
     assert.equal(process.type, "browser");
     assert.equal(process.platform, "win32");
     assert.equal(process.arch, "x64");
-    assert.equal(process.versions.electron, "44.7.0");
+    assert.equal(process.versions.electron, "44.10.2");
     const { checks, serializedEvidence } = await runSharedServiceChecks();
     const sqlite = checkSqliteTextCompatibility(serializedEvidence);
     assert.deepEqual(BrowserWindow.getAllWindows(), []);

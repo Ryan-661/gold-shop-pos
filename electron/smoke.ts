@@ -66,6 +66,18 @@ async function runSmoke(): Promise<void> {
       }
       throw new Error(`Renderer condition failed: ${script}`);
     }
+    async function settleViewport(width: number): Promise<void> {
+      // Chromium's emulated viewport changes before Ionic applies its media-query state.
+      // Wait for that state and paint; keep every overflow/hit-target/focus assertion below.
+      await waitFor(`(() => {
+        const pane = document.querySelector('ion-split-pane');
+        return innerWidth === ${width} && pane?.classList.contains('hydrated') &&
+          typeof pane.when === 'string' && pane.classList.contains('split-pane-visible') === matchMedia(pane.when).matches;
+      })()`);
+      await evaluate(
+        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+      );
+    }
     async function enterInput(id: string, value: string): Promise<void> {
       await evaluate(`(() => {
         const input = document.getElementById(${JSON.stringify(id)});
@@ -171,7 +183,7 @@ async function runSmoke(): Promise<void> {
           viewSize: { width, height: 900 },
           scale: 1,
         });
-        await waitFor(`innerWidth === ${width}`);
+        await settleViewport(width);
         await delay(100);
         assert.deepEqual(
           await evaluate(
@@ -430,7 +442,7 @@ async function runSmoke(): Promise<void> {
           viewSize: { width, height: 900 },
           scale: 1,
         });
-        await waitFor(`innerWidth === ${width}`);
+        await settleViewport(width);
         await delay(100);
         assert.equal(
           await evaluate(`(() => {
@@ -764,7 +776,7 @@ async function runSmoke(): Promise<void> {
           viewSize: { width, height: 900 },
           scale: 1,
         });
-        await waitFor(`innerWidth === ${width}`);
+        await settleViewport(width);
         await delay(100);
         assert.deepEqual(
           await evaluate(`(() => {

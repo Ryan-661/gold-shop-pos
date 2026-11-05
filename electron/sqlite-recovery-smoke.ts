@@ -39,7 +39,7 @@ app.setPath("userData", profile);
 async function check(): Promise<void> {
   assert.equal(process.type, "browser");
   assert.equal(process.platform, "win32");
-  assert.equal(process.versions.electron, "44.7.0");
+  assert.equal(process.versions.electron, "44.10.2");
   const path = (name: string): string => join(directory!, name);
   const hash = (file: string): string =>
     createHash("sha256").update(readFileSync(file)).digest("hex");

@@ -1,5 +1,12 @@
 # Tasks and decisions
 
+## Targeted dependency maintenance — draft ready for review
+
+- [x] Merge authorized PR #54 at reviewed `250a8dfe` as `30a5e8f`, verify identical tree, and synchronize clean master. Earlier rehearsal evidence remains historical; its synthetic-only candidate is preserved without modification.
+- [x] Reproduce 13 moderate / 3 high findings, assess registry versions/upstream advisories and deployed versus build/test exposure. Target Electron 44.10.2, Vite 8.3.6, Vitest 4.1.12 and transitive Undici 7.30.2; retain unsupported minimatch-major changes rather than forcing updates/downgrades. [Assessment, remaining findings and validation](docs/validation/targeted-dependency-maintenance.md).
+- [x] Validate 2,508 tests / 114 files once under Vitest 4.1.12; app/shared/Electron typechecks, lint, builds, native SQLite/WAL/recovery, 24 shared-service checks / 13 TEXT round trips, two-process desktop security/restart and 32 installed synthetic phases pass. Diagnose the smoke's responsive-pane timing assumption without reducing assertions; update all three explicit runtime pins. Inspect 18 fresh A5 PDFs / 41 pages and preserve source/hash evidence. Patched Vite and jsdom/Undici loopback checks pass; full development Electron smoke is unavailable while the existing port-5174 process is preserved. Scoped formatting/whitespace pass; full formatting remains failed on 441 independently verified unchanged CRLF-only files.
+- [ ] Technical review of the maintenance PR and the **11 remaining moderate / zero high** audit findings (production-only audit: five moderate). Parent ranges prevent a compatible minimatch 11 resolution; no suppression, forced override or downgrade. Existing frozen/installed artifacts are not patched or recertified. Human/hardware, replacement-machine and deployment checks remain pending. No live activation, cutover or maintenance merge is authorized. Stashes, unrelated worktrees, real profiles, frozen candidates and PR #30 stay preserved.
+
 ## Consolidated Release Rehearsal — draft ready for review
 
 - [x] Preserve the requested clean `0637654` baseline in a separate worktree; retain all stashes, unrelated work, frozen candidates, real profiles and PR #30. Add a separate synthetic-only package graph and verifier boundary without changing operational posting policy.
