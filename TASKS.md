@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Operational Posting Controls Synchronous Review Focus — draft implementation ready for review
+
+- [x] From clean synchronized `cf47365` after merged PR #56, diagnose and fix the passive-effect focus race in `CapturedActivationReview` (`src/app/PostingControls.tsx`) where `run()`'s synchronous `finally` block focused `resultRef.current` (`<div role="status" tabindex="-1">`) before React committed `setRecovery(r)`, allowing `MutationObserver` callbacks to wake up after DOM insertion of `#posting-commit` before passive `useEffect` focused `#posting-pending-review-title`. Replace `useEffect` with `useLayoutEffect` so `#posting-pending-review-title` focuses synchronously during DOM commit. Add two deterministic bilingual (`en`, `my`) `MutationObserver` regression tests in `src/app/PostingControls.test.tsx` (both fail before the fix and pass afterward). [Validation evidence](docs/validation/posting-controls-layout-focus.md).
+- [x] Validate 68 focused tests in 5 files (`src/app/PostingControls.test.tsx`, `electron/posting/*.test.ts`), full Vitest suite (**2,534 passed in 117 files**), app/shared/Electron typechecks, lint, `desktop:build`, `workstation:build`, and 5-phase native Windows Electron `owner-session:smoke`. Scoped Prettier and `git diff --check` pass without normalizing unrelated CRLF baseline files.
+- [ ] Technical review and merge acceptance. Live financial posting, production cutover and merge remain unauthorized; all existing worktrees, profiles, stashes, frozen candidates and PR #30 are preserved.
+
 ## Packaged First-Run & Workstation Commissioning — implementation review pending
 
 - [x] From clean synchronized `17300b9` after merged PR #55, add a bundled offline one-time owner setup window/shortcut to the normal portable kit. Reuse the existing enrollment/credential boundary, display the main-selected profile, preserve existing/inconsistent profiles and disabled posting, and keep setup authority out of the normal renderer. [Procedure and limits](docs/packaged-first-run.md).
