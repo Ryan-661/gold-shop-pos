@@ -591,3 +591,39 @@ it.each(["en", "my"] as const)(
     expect(commit).not.toHaveBeenCalled();
   },
 );
+
+it.each(["en", "my"] as const)(
+  "pre-populates search from ?reference=, auto-selects the matching pawn contract on load, and links to Owner Corrections (%s)",
+  async (language) => {
+    await act(() => i18n.changeLanguage(language));
+    const detail = summaryFixture();
+    list.mockResolvedValue({
+      ok: true,
+      value: { items: [detail], pending: [], recent: null, date: "2026-01-01" },
+    });
+    render(
+      <MemoryRouter initialEntries={["/pawn?reference=PAWN-000001"]}>
+        <PawnDeskPage />
+      </MemoryRouter>,
+    );
+    expect(
+      (document.getElementById("pawn-search") as HTMLInputElement).value,
+    ).toBe("PAWN-000001");
+    input("pawn-passphrase", pass);
+    click("pawn-load");
+    await waitFor(() =>
+      expect(document.querySelector("[data-pawn-detail]")).not.toBeNull(),
+    );
+    expect(list).toHaveBeenCalledWith("PAWN-000001", pass);
+    const detailSection = document.querySelector(
+      "[data-pawn-detail]",
+    ) as HTMLElement;
+    expect(detailSection.querySelector("h2")?.textContent).toBe("PAWN-000001");
+    const correctionsLink = within(detailSection).getByRole("link", {
+      name: i18n.t("corrections.title"),
+    });
+    expect(correctionsLink.getAttribute("href")).toBe(
+      "/corrections?kind=pawn&reference=PAWN-000001",
+    );
+  },
+);

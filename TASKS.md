@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Pawn Desk Deep-Linking & SPA Navigation — draft implementation ready for review
+
+- [x] From clean synchronized `cf47365` after merged PR #56, add `/pawn?reference=PAWN-######` deep-linking (`useSearchParams` search pre-population and automatic contract selection after owner load) and replace the raw `<a href="/corrections?kind=pawn&reference=...">` anchor in `src/app/PawnDeskPage.tsx` with React Router `<Link to=...>`. Update `/reports` Pawn Attention (`src/app/ReportsPage.tsx`) and `/corrections` pawn original-record links (`src/app/OwnerCorrectionsPage.tsx`) to target `/pawn?reference=${encodeURIComponent(reference)}`. Zero new SQLite migrations or backup archive changes. [Validation evidence](docs/validation/pawn-deep-linking-v1.md).
+- [x] Validate 78 focused tests in 3 files (`src/app/PawnDesk.test.tsx`, `src/app/OwnerCorrectionsPage.test.tsx`, `src/app/OperationsDesk.test.tsx`), full Vitest suite (**2,536 passed in 117 files**), app/shared/Electron typechecks, lint, `desktop:build`, `workstation:build`, and native Windows Electron `pawn:smoke`, `corrections:smoke`, and `operations:smoke`. Scoped Prettier and `git diff --check` pass without normalizing unrelated CRLF baseline files.
+- [ ] Technical review and human wording/deployment acceptance. Live financial posting, production cutover and merge remain unauthorized; all existing worktrees, profiles, stashes, frozen candidates and PR #30 are preserved.
+
 ## Packaged First-Run & Workstation Commissioning — implementation review pending
 
 - [x] From clean synchronized `17300b9` after merged PR #55, add a bundled offline one-time owner setup window/shortcut to the normal portable kit. Reuse the existing enrollment/credential boundary, display the main-selected profile, preserve existing/inconsistent profiles and disabled posting, and keep setup authority out of the normal renderer. [Procedure and limits](docs/packaged-first-run.md).

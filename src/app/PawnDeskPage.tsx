@@ -1,6 +1,7 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router-dom";
 import { PageFrame } from "./PageFrame";
 import { PhysicalMeasurementInput } from "./PhysicalMeasurementInput";
 import { InventoryMeasurementView } from "./InventoryShared";
@@ -25,6 +26,8 @@ import purityDefinitions from "../config/purity-grades.json";
 
 export function PawnDeskPage() {
   const { t, i18n } = useTranslation(),
+    [params] = useSearchParams(),
+    initialReference = params.get("reference")?.trim() ?? "",
     language = i18n.resolvedLanguage === "my" ? "my" : "en";
   const [status, setStatus] = useState({
       enabled: false,
@@ -37,7 +40,7 @@ export function PawnDeskPage() {
     [form, setForm] = useState<PawnForm>(() => pawnForm()),
     [pending, setPending] = useState<PawnPrepared | null>(null),
     [uncertain, setUncertain] = useState(false),
-    [search, setSearch] = useState(""),
+    [search, setSearch] = useState(initialReference),
     [reviewed, setReviewed] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
@@ -180,6 +183,16 @@ export function PawnDeskPage() {
           setSelected(refreshed);
           setForm(pawnForm(refreshed));
           setReviewed(false);
+        } else if (initialReference && search.trim() === initialReference) {
+          const matched =
+            value.items.find(
+              (d) => d.state.contract.reference === initialReference,
+            ) ?? null;
+          if (matched) {
+            setSelected(matched);
+            setForm(pawnForm(matched));
+            setReviewed(false);
+          }
         }
         const pointer = readPawnPointer(),
           p =
@@ -486,11 +499,11 @@ export function PawnDeskPage() {
                 <article className="sale-voucher" data-pawn-detail>
                   <h2>{selected.state.contract.reference}</h2>
                   <PawnSummary detail={selected} />
-                  <a
-                    href={`/corrections?kind=pawn&reference=${encodeURIComponent(selected.state.contract.reference)}`}
+                  <Link
+                    to={`/corrections?kind=pawn&reference=${encodeURIComponent(selected.state.contract.reference)}`}
                   >
                     {t("corrections.title")}
-                  </a>
+                  </Link>
                   <p>{t("pawnDesk.customerOwned")}</p>
                   {pawnTicketSections(selected, language).map((s) => (
                     <section key={s.id}>
