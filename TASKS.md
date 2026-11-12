@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Inventory Traditional Weight Display, Stocktaking Navigation & Exchange Item Preselection — draft implementation ready for review
+
+- [x] From clean synchronized `cf47365` after merged PR #56, update `/inventory` (`src/app/InventoryListPage.tsx`) and `/inventory/:id` (`src/app/InventoryShared.tsx`, `src/app/InventoryDetailPage.tsx`) to display traditional Myanmar `Kyattha / Pae / Yway` weights (`0 K 1 P 3 Y` / `0 ကျပ်သား 1 ပဲ 3 ရွေး`) alongside exact grams via `formatExactGoldGrams`, add direct header links on `/inventory` to `/stocktaking` and `/checkout`, link sold items on `/inventory/:id` directly to `/sale-history/<saleId>`, and link available items on `/inventory/:id` to both `/checkout?item=<id>` and `/exchange?item=<id>` while passing `initialItemId={new URLSearchParams(location.search).get("item")}` in `src/app/GoldExchangePage.tsx`. [Capability specification](docs/inventory-v1.md#traditional-weight-display-and-cross-desk-navigation-reviewinventory-traditional-weights-and-exchange-link), [validation evidence](docs/validation/inventory-v1.md#traditional-weight-display-and-cross-desk-navigation-reviewinventory-traditional-weights-and-exchange-link).
+- [x] Validate 41 focused tests in 2 files (`src/app/Inventory.test.tsx`, `src/app/GoldExchange.test.tsx`), full Vitest suite (**2,536 passed in 117 files**), app/shared/Electron typechecks, lint, `desktop:build`, `workstation:build`, and two-process Windows Electron `inventory:smoke`. Scoped Prettier and `git diff --check` pass without normalizing unrelated CRLF baseline files.
+- [ ] Technical review and human wording/deployment acceptance. Live financial posting, production cutover and merge remain unauthorized; all existing worktrees, profiles, stashes, frozen candidates and PR #30 are preserved.
+
 ## Packaged First-Run & Workstation Commissioning — implementation review pending
 
 - [x] From clean synchronized `17300b9` after merged PR #55, add a bundled offline one-time owner setup window/shortcut to the normal portable kit. Reuse the existing enrollment/credential boundary, display the main-selected profile, preserve existing/inconsistent profiles and disabled posting, and keep setup authority out of the normal renderer. [Procedure and limits](docs/packaged-first-run.md).

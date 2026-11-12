@@ -4,6 +4,7 @@ import type {
   InventoryMeasurement,
 } from "../core/gold/inventoryRegistration";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
+import { formatExactGoldGrams } from "./operationsPresentation";
 
 export function InventoryMeasurementView({
   measurement,
@@ -18,7 +19,7 @@ export function InventoryMeasurementView({
   return (
     <>
       <span className="inventory-exact">
-        {formatExactPreviewValue(measurement.conversion.exactValue)} g
+        {formatExactGoldGrams(t, measurement.conversion.exactValue, true)}
       </span>
       <details>
         <summary>{t("inventory.originalEvidence")}</summary>

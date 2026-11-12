@@ -484,4 +484,140 @@ describe("inventory source drafts and recovery", () => {
       ).toBeGreaterThan(3);
     },
   );
+  it.each(["en", "my"])(
+    "displays %s traditional Kyattha/Pae/Yway weights alongside exact grams and links stocktaking, checkout, exchange, and sold sale history",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      const netItem = createInventoryRegistration(
+        fixtureInventoryDraft({
+          title: "15P Bangle",
+          purityId: "15-pae",
+          measurements: {
+            gross: null,
+            stone: null,
+            netGold: {
+              unit: "traditional",
+              components: { kyattha: "0", pae: "1", yway: "3" },
+            },
+          },
+        }),
+        {
+          id,
+          actorId: "owner",
+          deviceId: "device",
+          branchId: "branch",
+          atUtc: "2026-10-18T01:00:00Z",
+        },
+      );
+      const netGrams = netItem.measurements.netGold!.conversion.exactValue;
+      const detailMock = vi
+        .fn<InventoryApi["detail"]>()
+        .mockResolvedValueOnce({
+          ok: true,
+          value: {
+            item: netItem,
+            history: [
+              {
+                operation: "register_inventory",
+                itemId: id,
+                retryId: id,
+                actorId: "owner",
+                deviceId: "device",
+                branchId: "branch",
+                atUtc: netItem.registeredAtUtc,
+                source: netItem.draft.source,
+              },
+            ],
+            sale: null,
+          },
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          value: {
+            item: netItem,
+            history: [
+              {
+                operation: "register_inventory",
+                itemId: id,
+                retryId: id,
+                actorId: "owner",
+                deviceId: "device",
+                branchId: "branch",
+                atUtc: netItem.registeredAtUtc,
+                source: netItem.draft.source,
+              },
+            ],
+            sale: {
+              saleId: "22222222-2222-4222-8222-222222222222",
+              reference: "SALE-000001",
+              atUtc: "2026-10-18T02:00:00Z",
+            },
+          },
+        });
+      Object.defineProperty(window, "inventory", {
+        configurable: true,
+        value: {
+          register,
+          list: async () => ({
+            ok: true,
+            value: {
+              items: [netItem],
+              nextAfter: null,
+              totals: {
+                knownNetGoldGrams: netGrams,
+                missingNetGold: 0,
+                itemCount: 1,
+              },
+            },
+          }),
+          detail: detailMock,
+        } satisfies InventoryApi,
+      });
+
+      const listView = mount("/inventory");
+      await screen.findByText("15P Bangle");
+      const expectedTraditional =
+        language === "my" ? "0 ကျပ်သား 1 ပဲ 3 ရွေး" : "0 K 1 P 3 Y";
+      const expectedWithGrams =
+        language === "my"
+          ? `${expectedTraditional} (1.4033013671875 ဂရမ်)`
+          : `${expectedTraditional} (1.4033013671875 g)`;
+      expect(
+        document.querySelector("[data-inventory-totals]")?.textContent,
+      ).toContain(expectedTraditional);
+      expect(document.querySelector(".inventory-list")?.textContent).toContain(
+        expectedWithGrams,
+      );
+      expect(
+        document
+          .querySelector('a[href="/stocktaking"]')
+          ?.textContent?.includes(i18n.t("nav.stocktaking")),
+      ).toBe(true);
+      expect(
+        document
+          .querySelector('a[href="/checkout"]')
+          ?.textContent?.includes(i18n.t("checkout.open")),
+      ).toBe(true);
+      listView.unmount();
+
+      const availableDetail = mount(`/inventory/${id}`);
+      await screen.findByText("15P Bangle");
+      expect(
+        document.querySelector(`a[href="/checkout?item=${id}"]`),
+      ).toBeTruthy();
+      expect(
+        document.querySelector(`a[href="/exchange?item=${id}"]`),
+      ).toBeTruthy();
+      availableDetail.unmount();
+
+      const soldDetail = mount(`/inventory/${id}`);
+      await screen.findByText("SALE-000001");
+      expect(
+        document.querySelector(
+          'a[href="/sale-history/22222222-2222-4222-8222-222222222222"]',
+        )?.textContent,
+      ).toBe("SALE-000001");
+      soldDetail.unmount();
+    },
+  );
 });
