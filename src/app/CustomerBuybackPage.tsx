@@ -1,7 +1,7 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
 import { PhysicalMeasurementInput } from "./PhysicalMeasurementInput";
@@ -163,6 +163,16 @@ export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
         reference={record.reference}
         atUtc={record.atUtc}
       />
+      {record.prepared.command.review.entry.originalReference && (
+        <p>
+          <Link
+            to={`/sale-history?reference=${encodeURIComponent(record.prepared.command.review.entry.originalReference)}`}
+          >
+            {t("corrections.originalRecord")} (
+            {record.prepared.command.review.entry.originalReference})
+          </Link>
+        </p>
+      )}
       <p>{t("buyback.holding")}</p>
       <p>{t("buyback.custodyNote")}</p>
       <form

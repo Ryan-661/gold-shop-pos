@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Sale History Reference Deep-Linking & Buyback Original Voucher Link — draft implementation ready for review
+
+- [x] From clean synchronized `cf47365` after merged PR #56, add `/sale-history?reference=SALE-######` deep-linking (`useSearchParams` search pre-population and automatic `SavedSaleVoucher` opening after owner load, plus search submission from `/sale-history/:id`) in `src/app/JewelrySaleHistoryPage.tsx`, and link saved buyback vouchers (`SavedBuybackVoucher` in `src/app/CustomerBuybackPage.tsx`) with a recorded `originalReference` directly to `/sale-history?reference=${encodeURIComponent(originalReference)}`. Zero new SQLite migrations or backup archive changes. [Validation evidence](docs/validation/sale-history-deep-linking-v1.md).
+- [x] Validate 37 focused tests in 2 files (`src/app/JewelryCheckout.test.tsx`, `src/app/CustomerBuyback.test.tsx`), full Vitest suite (**2,535 passed / 2,536 total in 117 files** under 2 workers plus **14 passed in 1 file** isolated rerun of timing-sensitive `src/app/PostingControls.test.tsx`), app/shared/Electron typechecks, lint, `desktop:build`, `workstation:build`, and native Windows Electron `sales:smoke` and `buyback:smoke`. Scoped Prettier and `git diff --check` pass without normalizing unrelated CRLF baseline files.
+- [ ] Technical review and human wording/deployment acceptance. Live financial posting, production cutover and merge remain unauthorized; all existing worktrees, profiles, stashes, frozen candidates and PR #30 are preserved.
+
 ## Packaged First-Run & Workstation Commissioning — implementation review pending
 
 - [x] From clean synchronized `17300b9` after merged PR #55, add a bundled offline one-time owner setup window/shortcut to the normal portable kit. Reuse the existing enrollment/credential boundary, display the main-selected profile, preserve existing/inconsistent profiles and disabled posting, and keep setup authority out of the normal renderer. [Procedure and limits](docs/packaged-first-run.md).

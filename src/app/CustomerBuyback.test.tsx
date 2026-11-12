@@ -12,7 +12,10 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { i18n } from "../locales/i18n";
 import en from "../locales/en.json";
 import my from "../locales/my.json";
-import { fixtureBuybackCommand } from "../core/gold/customerBuyback.test-support";
+import {
+  fixtureBuybackCommand,
+  fixtureBuybackEntry,
+} from "../core/gold/customerBuyback.test-support";
 import type {
   CustomerBuybackApi,
   PreparedBuyback,
@@ -376,6 +379,34 @@ describe("Customer buyback bilingual unsaved / protected flow", () => {
       await act(async () => resolve({ ok: true, value: "cancelled" }));
       expect(screen.getByText(i18n.t("buyback.printCancelled"))).toBeTruthy();
       expect(commit).not.toHaveBeenCalled();
+    });
+    it(`${language}: links own-shop buyback vouchers to their original sale history reference`, async () => {
+      await i18n.changeLanguage(language);
+      const ownShopCommand = fixtureBuybackCommand(
+        fixtureBuybackEntry({
+          source: "own_voucher",
+          originalReference: "SALE-000001",
+          voucherVerified: true,
+        }),
+      );
+      const ownShopRecord: SavedBuyback = {
+        ...record,
+        prepared: {
+          ...record.prepared,
+          command: ownShopCommand,
+        },
+      };
+      render(
+        <MemoryRouter>
+          <SavedBuybackVoucher record={ownShopRecord} />
+        </MemoryRouter>,
+      );
+      const link = screen.getByRole("link", {
+        name: `${i18n.t("corrections.originalRecord")} (SALE-000001)`,
+      });
+      expect(link.getAttribute("href")).toBe(
+        "/sale-history?reference=SALE-000001",
+      );
     });
   }
   it("has Unicode Burmese key parity and fails closed on corrupt or unavailable pointer storage", () => {

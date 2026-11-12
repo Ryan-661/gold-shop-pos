@@ -506,6 +506,32 @@ describe("development checkout and protected recovery", () => {
         .value,
     ).toBe("");
   });
+  it.each(["en", "my"] as const)(
+    "pre-populates search from ?reference= and auto-opens the matching sale voucher on load (%s)",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      render(
+        <MemoryRouter initialEntries={["/sale-history?reference=SALE-000001"]}>
+          <JewelrySaleHistoryPage />
+        </MemoryRouter>,
+      );
+      expect(
+        (document.getElementById("sale-search") as HTMLInputElement).value,
+      ).toBe("SALE-000001");
+      change("sale-history-passphrase", "synthetic-private-passphrase");
+      click("sale-history-load");
+      await waitFor(() =>
+        expect(document.querySelector("[data-sale-voucher]")).not.toBeNull(),
+      );
+      expect(history).toHaveBeenCalledWith(
+        { search: "SALE-000001", after: null },
+        "synthetic-private-passphrase",
+      );
+      expect(
+        document.querySelector("[data-sale-voucher]")?.textContent,
+      ).toContain("SALE-000001");
+    },
+  );
   it("fails closed on corrupt/unavailable pending storage without discarding evidence", () => {
     saveSalePending(envelope);
     expect(readSalePending().envelope).toBe(envelope);
