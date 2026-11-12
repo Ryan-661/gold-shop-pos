@@ -29,3 +29,8 @@ Technical review and human/hardware acceptance pending. Baseline: clean synchron
 - Native Windows Electron Settings & Owner Session smoke harness:
   - `npm run owner-session:smoke` -> **passed (`exit 0`, 5 phases: `initial`, `reopened`, `restore`, `target`, `target-reopened`)**.
 - Scoped Prettier (`npx --no-install prettier --check <changed-files>`) and `git diff --check origin/master` -> **passed**.
+
+## Pending Checks & Boundaries
+
+- **Kept Pending Until People & Equipment Are Available:** Personal usability checks (native-speaker Burmese/English counter wording, keyboard/IME input), physical hardware checks (physical A5 printer, scanner, real Windows OS lock/suspend events), fresh-user/offline workstation commissioning checks, and replacement-machine / different-Windows-account recovery checks remain pending.
+- **Unauthorized Operations:** Live financial posting, real opening data entry, production cutover, and PR merging remain unauthorized.
