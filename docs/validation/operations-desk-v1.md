@@ -73,3 +73,25 @@ Windows x64, Node 24.20.0, npm 11.19.0; dependencies unchanged. Synthetic mocked
 Repository formatting remains **failed**: `npm run format:check` initially reported 365 files in this fresh Windows checkout, including the three scoped documentation files before formatting them. After scoped documentation formatting, the same Prettier check reports **362 unchanged baseline files**. A read-only `prettier --list-different .` / Prettier API comparison confirms every remaining failure disappears when only CRLF is normalized in memory; zero scoped files fail. No baseline file was rewritten, and PR #30 remains separate.
 
 The seven pre-existing uncommitted files in `gold-shop-pos-operations-desk-v1` were inspected, left intact and checked by SHA-256. Six contain only an additional trailing blank line, and `electron/posting/policy.ts` differs only in line endings; none contains a privacy fix to transplant. The main checkout's notes and frozen candidates remain outside this correction. No native smoke, full financial suite, audit, physical keyboard/IME, human Burmese wording, printer, replacement-machine or live deployment test is claimed as fresh evidence here.
+
+## Customer buyback and exchange history extension from cf47365
+
+Separate feature branch `review/customers-buyback-exchange-history`, based on `origin/master` at `cf473652f190773abaa01c137644f00b8923cb4e` in isolated worktree `C:\Dev\Projects\gold-shop-pos-customers-buyback-exchange`. Extends `buildCustomerDirectory` (`src/core/operations/operationsDesk.ts`) and `/customers` + `/customers/:id` (`src/app/CustomersPage.tsx`, `src/locales/en.json`, `src/locales/my.json`) so completed standalone customer gold buybacks (`BUY-######`) and exchange-linked buybacks/sales (`EXG-######` via `exchangeId` and `exchangeOffsetMmk`) are indexed by normalized phone / `(name, address)` identity, verified against `cashMmk + mmqrMmk + bankMmk + exchangeOffsetMmk === finalMmk` via `captureBuybackCommand`, and surfaced with exact `ExactRational` net-gold weights, source classifications (`own_voucher`, `own_unverified`, `outside_shop`), original voucher references, and direct navigation links to `/buy-gold` and `/exchange`. Zero new SQLite migrations or backup archive changes are required because `electron/operations/store.ts` already passes `buybacks` into `buildOperationsInspection`.
+
+### Fresh validation evidence (`review/customers-buyback-exchange-history`)
+
+- Focused Operations Desk + localization suite:
+  `npx vitest run src/core/operations/operationsDesk.test.ts src/app/OperationsDesk.test.tsx src/locales/i18n.test.ts electron/operations/store.test.ts electron/operations/ipc.test.ts --maxWorkers=2 --testTimeout=30000`
+  -> **66 passed in 5 files** (including new pure-domain standalone + exchange buyback directory/detail and tamper-rejection tests in `operationsDesk.test.ts` and bilingual `en`/`my` customer buyback & exchange detail rendering tests in `OperationsDesk.test.tsx`).
+- Full Vitest regression suite:
+  `npx vitest run --maxWorkers=2 --testTimeout=30000`
+  -> **2,535 passed in 117 files** (exit 0).
+- Static checks:
+  - `npm run typecheck` -> **passed (exit 0)**.
+  - `npx --no-install tsc -p tsconfig.electron.json --pretty false` -> **passed (exit 0)**.
+  - `npm run lint` -> **passed (exit 0, zero warnings)**.
+- Desktop and packaged workstation builds:
+  - `npm run desktop:build` -> **passed (exit 0)**.
+  - `npm run workstation:build` -> **passed (exit 0)**.
+- Native Windows Electron Operations Desk smoke harness:
+  - `npm run operations:smoke` -> **passed (exit 0)** (`Operations smoke passed:initial`, `Operations smoke passed:reopened`; synthetic captures retained locally at `C:\Users\R\AppData\Local\Temp\pos-operations-smoke-vwzrc5`).

@@ -146,9 +146,31 @@ export interface CustomerSaleHistoryItem {
   readonly reversed: boolean;
   readonly reversedAtUtc: string | null;
   readonly refundMmk: string;
+  readonly exchangeId: string | null;
+  readonly exchangeOffsetMmk: string;
   readonly originalCustomer: CustomerContactSnapshot;
   readonly effectiveCustomer: CustomerContactSnapshot;
   readonly hasDescriptiveCorrection: boolean;
+}
+
+export interface CustomerBuybackHistoryItem {
+  readonly buybackId: string;
+  readonly holdingId: string;
+  readonly reference: string;
+  readonly atUtc: string;
+  readonly buybackDate: string;
+  readonly description: string;
+  readonly source: "own_voucher" | "own_unverified" | "outside";
+  readonly originalReference: string | null;
+  readonly purityId: "15-pae" | "16-pae";
+  readonly physicalNetGoldGrams: ExactRational;
+  readonly finalMmk: string;
+  readonly cashMmk: string;
+  readonly mmqrMmk: string;
+  readonly bankMmk: string;
+  readonly exchangeId: string | null;
+  readonly exchangeOffsetMmk: string;
+  readonly seller: CustomerContactSnapshot;
 }
 
 export interface CustomerPawnHistoryItem {
@@ -181,6 +203,8 @@ export interface CustomerSummary {
   readonly activeSaleCount: number;
   readonly reversedSaleCount: number;
   readonly netSalesAppliedMmk: string;
+  readonly buybackCount: number;
+  readonly buybackTotalMmk: string;
   readonly openPawnCount: number;
   readonly overduePawnCount: number;
   readonly awaitingReturnPawnCount: number;
@@ -192,6 +216,7 @@ export interface CustomerSummary {
 
 export interface CustomerDetail extends CustomerSummary {
   readonly sales: readonly CustomerSaleHistoryItem[];
+  readonly buybacks: readonly CustomerBuybackHistoryItem[];
   readonly pawns: readonly CustomerPawnHistoryItem[];
   readonly annotations: readonly CustomerFieldAnnotation[];
 }
@@ -529,6 +554,7 @@ export function buildCustomerDirectory(
   pawnsInput: readonly OperationsPawnInput[],
   customerSearch: string,
   selectedCustomerId: string | null,
+  buybacksInput: readonly SavedBuyback[] = [],
 ): {
   readonly totalCustomerCount: number;
   readonly matchingCustomerCount: number;
@@ -541,6 +567,7 @@ export function buildCustomerDirectory(
     latestCustomerAtUtc: string;
     latestActivityAtUtc: string;
     readonly sales: CustomerSaleHistoryItem[];
+    readonly buybacks: CustomerBuybackHistoryItem[];
     readonly pawns: CustomerPawnHistoryItem[];
     readonly annotations: CustomerFieldAnnotation[];
     readonly searchTokens: string[];
@@ -569,6 +596,7 @@ export function buildCustomerDirectory(
       latestCustomerAtUtc: atUtc,
       latestActivityAtUtc: atUtc,
       sales: [],
+      buybacks: [],
       pawns: [],
       annotations: [],
       searchTokens: [customer.name, customer.address, customer.phone ?? ""],
@@ -639,6 +667,10 @@ export function buildCustomerDirectory(
       reversed: entry.reversed,
       reversedAtUtc: reversal ? reversal.atUtc : null,
       refundMmk: reversal ? bookMoney(reversal.plan.refund) : "0",
+      exchangeId: sale.command.exchange?.id ?? null,
+      exchangeOffsetMmk: sale.command.exchange
+        ? bookMoney(sale.command.exchange.offset)
+        : "0",
       originalCustomer,
       effectiveCustomer: resolved.effectiveCustomer,
       hasDescriptiveCorrection: resolved.annotations.length > 0,
@@ -651,12 +683,72 @@ export function buildCustomerDirectory(
       saleItem.lookupCode,
       saleItem.itemTitle,
       saleItem.originalItemTitle,
+      saleItem.exchangeId ?? "",
       originalCustomer.name,
       originalCustomer.address,
       originalCustomer.phone ?? "",
       resolved.effectiveCustomer.name,
       resolved.effectiveCustomer.address,
       resolved.effectiveCustomer.phone ?? "",
+    );
+  }
+
+  for (const buyback of buybacksInput) {
+    instant(buyback.atUtc);
+    const command = captureBuybackCommand(
+      buyback.prepared.command,
+      buyback.prepared.command.exchange,
+    );
+    const seller: CustomerContactSnapshot = freezeInventory({
+      name: command.customer.name,
+      address: command.customer.address,
+      phone: command.customer.phone,
+    });
+    const finalMmk = exactWholeMoney(command.review.calculation.payableMmk);
+    const cashMmk = bookMoney(command.payment.cash);
+    const mmqrMmk = bookMoney(command.payment.mmqr);
+    const bankMmk = bookMoney(command.payment.bank);
+    const exchangeOffsetMmk = command.exchange
+      ? bookMoney(command.exchange.offset)
+      : "0";
+    if (
+      BigInt(cashMmk) +
+        BigInt(mmqrMmk) +
+        BigInt(bankMmk) +
+        BigInt(exchangeOffsetMmk) !==
+      BigInt(finalMmk)
+    )
+      return operationsFail("operations_storage_unavailable");
+    const buybackItem: CustomerBuybackHistoryItem = freezeInventory({
+      buybackId: buyback.id,
+      holdingId: buyback.holdingId,
+      reference: buyback.reference,
+      atUtc: buyback.atUtc,
+      buybackDate: myanmarRateDate(buyback.atUtc),
+      description: command.review.entry.description,
+      source: command.review.entry.source,
+      originalReference: command.review.entry.originalReference,
+      purityId: command.review.entry.purityId,
+      physicalNetGoldGrams: command.review.calculation.physicalGrams,
+      finalMmk,
+      cashMmk,
+      mmqrMmk,
+      bankMmk,
+      exchangeId: command.exchange?.id ?? null,
+      exchangeOffsetMmk,
+      seller,
+    });
+    const bucket = ensureBucket(seller, buyback.atUtc);
+    bucket.buybacks.push(buybackItem);
+    bucket.searchTokens.push(
+      buyback.reference,
+      buyback.holdingId,
+      buybackItem.description,
+      buybackItem.originalReference ?? "",
+      buybackItem.exchangeId ?? "",
+      seller.name,
+      seller.address,
+      seller.phone ?? "",
     );
   }
 
@@ -751,6 +843,11 @@ export function buildCustomerDirectory(
         right.atUtc.localeCompare(left.atUtc) ||
         right.reference.localeCompare(left.reference),
     );
+    const buybacks = [...bucket.buybacks].sort(
+      (left, right) =>
+        right.atUtc.localeCompare(left.atUtc) ||
+        right.reference.localeCompare(left.reference),
+    );
     const pawns = [...bucket.pawns].sort(
       (left, right) =>
         right.atUtc.localeCompare(left.atUtc) ||
@@ -793,12 +890,19 @@ export function buildCustomerDirectory(
       }
     }
 
+    let buybackTotal = 0n;
+    for (const buyback of buybacks) {
+      buybackTotal += BigInt(buyback.finalMmk);
+    }
+
     const detail: CustomerDetail = freezeInventory({
       id: assignedId,
       customer: bucket.latestCustomer,
       activeSaleCount,
       reversedSaleCount,
       netSalesAppliedMmk: netSalesApplied.toString(),
+      buybackCount: buybacks.length,
+      buybackTotalMmk: buybackTotal.toString(),
       openPawnCount,
       overduePawnCount,
       awaitingReturnPawnCount,
@@ -807,6 +911,7 @@ export function buildCustomerDirectory(
       annotationCount: annotations.length,
       latestActivityAtUtc: bucket.latestActivityAtUtc,
       sales,
+      buybacks,
       pawns,
       annotations,
     });
@@ -847,6 +952,8 @@ export function buildCustomerDirectory(
       activeSaleCount: detail.activeSaleCount,
       reversedSaleCount: detail.reversedSaleCount,
       netSalesAppliedMmk: detail.netSalesAppliedMmk,
+      buybackCount: detail.buybackCount,
+      buybackTotalMmk: detail.buybackTotalMmk,
       openPawnCount: detail.openPawnCount,
       overduePawnCount: detail.overduePawnCount,
       awaitingReturnPawnCount: detail.awaitingReturnPawnCount,
@@ -1205,6 +1312,7 @@ export function buildOperationsInspection(input: {
     input.pawns,
     request.customerSearch,
     request.customerId,
+    input.buybacks ?? [],
   );
 
   return freezeInventory({

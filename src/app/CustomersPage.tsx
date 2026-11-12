@@ -194,6 +194,16 @@ export function CustomersPage() {
                             })}
                             )
                           </dd>
+                          <dt>{t("operations.customers.buybacksColumn")}</dt>
+                          <dd>
+                            {t("operations.customers.buybacksSummary", {
+                              count: entry.buybackCount,
+                              amount: formatOperationsMmk(
+                                t,
+                                entry.buybackTotalMmk,
+                              ),
+                            })}
+                          </dd>
                           <dt>{t("operations.customers.pawnsColumn")}</dt>
                           <dd>
                             {t("operations.customers.pawnCountsSummary", {
@@ -265,6 +275,16 @@ export function CustomersPage() {
                           t,
                           inspection.selectedCustomer.netSalesAppliedMmk,
                         )}
+                      </dd>
+                      <dt>{t("operations.customers.buybacksColumn")}</dt>
+                      <dd>
+                        {t("operations.customers.buybacksSummary", {
+                          count: inspection.selectedCustomer.buybackCount,
+                          amount: formatOperationsMmk(
+                            t,
+                            inspection.selectedCustomer.buybackTotalMmk,
+                          ),
+                        })}
                       </dd>
                       <dt>{t("operations.customers.principalColumn")}</dt>
                       <dd>
@@ -342,10 +362,28 @@ export function CustomersPage() {
                                       })
                                     : t("operations.customers.saleActive")}
                                 </span>
+                                {sale.exchangeId !== null && (
+                                  <span className="operations-badge operations-badge-warn">
+                                    {t("operations.customers.exchangeKind")}
+                                  </span>
+                                )}
                               </div>
                               <p className="operations-value">
                                 {formatOperationsMmk(t, sale.payableMmk)}
                               </p>
+                              {sale.exchangeOffsetMmk !== "0" && (
+                                <p className="operations-subtle">
+                                  {t(
+                                    "operations.customers.exchangeOffsetLabel",
+                                    {
+                                      amount: formatOperationsMmk(
+                                        t,
+                                        sale.exchangeOffsetMmk,
+                                      ),
+                                    },
+                                  )}
+                                </p>
+                              )}
                               <p className="operations-subtle">
                                 {formatSaleVoucherTime(sale.atUtc, language)}
                                 {sale.physicalNetGoldGrams
@@ -380,9 +418,115 @@ export function CustomersPage() {
                                 >
                                   {t("operations.customers.openCorrections")}
                                 </Link>
+                                {sale.exchangeId !== null && (
+                                  <Link
+                                    className="operations-action-link operations-action-link-secondary"
+                                    to="/exchange"
+                                  >
+                                    {t("operations.customers.openExchange")}
+                                  </Link>
+                                )}
                               </div>
                             </li>
                           ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="operations-section" data-customer-buybacks>
+                      <h3>
+                        {t("operations.customers.buybacksHeading", {
+                          count: inspection.selectedCustomer.buybacks.length,
+                        })}
+                      </h3>
+                      {inspection.selectedCustomer.buybacks.length === 0 ? (
+                        <p className="operations-subtle">
+                          {t("operations.customers.noBuybacks")}
+                        </p>
+                      ) : (
+                        <ul className="operations-list">
+                          {inspection.selectedCustomer.buybacks.map(
+                            (buyback) => (
+                              <li
+                                key={buyback.buybackId}
+                                className="operations-card"
+                                data-customer-buyback={buyback.reference}
+                              >
+                                <div className="operations-badge-row">
+                                  <strong>
+                                    {buyback.reference} — {buyback.description}
+                                  </strong>
+                                  <span
+                                    className={`operations-badge ${
+                                      buyback.exchangeId !== null
+                                        ? "operations-badge-warn"
+                                        : "operations-badge-ok"
+                                    }`}
+                                  >
+                                    {buyback.exchangeId !== null
+                                      ? t("operations.customers.exchangeKind")
+                                      : t("operations.customers.buybackKind")}
+                                  </span>
+                                </div>
+                                <p className="operations-value">
+                                  {formatOperationsMmk(t, buyback.finalMmk)}
+                                </p>
+                                {buyback.exchangeOffsetMmk !== "0" && (
+                                  <p className="operations-subtle">
+                                    {t(
+                                      "operations.customers.exchangeOffsetLabel",
+                                      {
+                                        amount: formatOperationsMmk(
+                                          t,
+                                          buyback.exchangeOffsetMmk,
+                                        ),
+                                      },
+                                    )}
+                                  </p>
+                                )}
+                                <p className="operations-subtle">
+                                  {formatSaleVoucherTime(
+                                    buyback.atUtc,
+                                    language,
+                                  )}
+                                  {" · "}
+                                  {formatExactGoldGrams(
+                                    t,
+                                    buyback.physicalNetGoldGrams,
+                                    showPhysicalGrams,
+                                  )}
+                                  {" · "}
+                                  {t(`buyback.sources.${buyback.source}`)}
+                                </p>
+                                {buyback.originalReference && (
+                                  <p className="operations-subtle">
+                                    {t(
+                                      "operations.customers.originalVoucherRef",
+                                      {
+                                        ref: buyback.originalReference,
+                                      },
+                                    )}
+                                  </p>
+                                )}
+                                <div className="operations-link-row">
+                                  <Link
+                                    className="operations-action-link operations-action-link-secondary"
+                                    to="/buy-gold"
+                                  >
+                                    {t("operations.customers.openBuyGold")}
+                                  </Link>
+                                  {buyback.exchangeId !== null && (
+                                    <Link
+                                      className="operations-action-link operations-action-link-secondary"
+                                      to="/exchange"
+                                    >
+                                      {t("operations.customers.openExchange")}
+                                    </Link>
+                                  )}
+                                </div>
+                              </li>
+                            ),
+                          )}
                         </ul>
                       )}
                     </div>
