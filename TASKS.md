@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Dashboard Counter Workflows & Buyback/Exchange Summary — draft implementation ready for review
+
+- [x] From clean synchronized `cf47365` after merged PR #56, update `/dashboard` (`src/app/DashboardPage.tsx`) to surface complete counter workflow quick-action links (`/buy-gold`, `/exchange`, `/stocktaking`, `/sale-history`, `/corrections` alongside `/checkout`, `/pawn`, `/inventory/new`, `/daily-books`, `/customers`, `/reports`) and protected `usedGold` (`buyback.holding`) + `todayBuybacks` (`exchange.buybackGross` / `exchange.offsetTotal`) summary cards in `.metric-grid`. Zero new SQLite migrations or backup archive changes. [Validation evidence](docs/validation/dashboard-buyback-exchange-summary.md).
+- [x] Validate 55 focused tests in 2 files (`src/app/DashboardPage.test.tsx`, `src/app/OperationsDesk.test.tsx`), full Vitest suite (**2,534 passed in 118 files**), app/shared/Electron typechecks, lint, `desktop:build`, `workstation:build`, and two-process Windows Electron `operations:smoke`. Scoped Prettier and `git diff --check` pass without normalizing unrelated CRLF baseline files.
+- [ ] Technical review and human wording/deployment acceptance. Live financial posting, production cutover and merge remain unauthorized; all existing worktrees, profiles, stashes, frozen candidates and PR #30 are preserved.
+
 ## Packaged First-Run & Workstation Commissioning — implementation review pending
 
 - [x] From clean synchronized `17300b9` after merged PR #55, add a bundled offline one-time owner setup window/shortcut to the normal portable kit. Reuse the existing enrollment/credential boundary, display the main-selected profile, preserve existing/inconsistent profiles and disabled posting, and keep setup authority out of the normal renderer. [Procedure and limits](docs/packaged-first-run.md).
