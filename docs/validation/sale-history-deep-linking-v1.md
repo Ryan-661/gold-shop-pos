@@ -19,7 +19,9 @@ Extends Jewelry Sale History (`/sale-history`, `/sale-history/:id` in `src/app/J
   -> **37 passed in 2 files** (including 4 new bilingual `en`/`my` tests in `src/app/JewelryCheckout.test.tsx` and `src/app/CustomerBuyback.test.tsx`).
 - Full Vitest regression suite:
   `npx vitest run --maxWorkers=2 --testTimeout=30000`
-  -> **2,535 passed / 2,536 total in 117 files** (one pre-existing timing-sensitive focus assertion in `src/app/PostingControls.test.tsx` under 2-worker concurrency; isolated rerun `npx vitest run src/app/PostingControls.test.tsx --maxWorkers=1 --testTimeout=30000` -> **14 passed in 1 file, exit 0**).
+  -> **2,535 passed / 2,536 total in 117 files** on initial 2-worker run (the single failure was `src/app/PostingControls.test.tsx:228`: `expected <div role="status" tabindex="-1"> to be <h3 id="posting-pending-review-title">`, caused by `PostingControls.tsx:168` calling `resultRef.current?.focus()` synchronously in `run()`'s `finally` block while `CapturedActivationReview` focuses `<h3 id="posting-pending-review-title">` in a passive `useEffect` that can flush after `screen.findByRole("button", { name: label("commit") })`'s `MutationObserver` wakes up under multi-worker CPU load).
+  - Isolated rerun: `npx vitest run src/app/PostingControls.test.tsx --maxWorkers=1 --testTimeout=30000` -> **14 passed in 1 file (`exit 0`)**.
+  - Combined V1 integration run (merging PRs #57, #58, #59, #60, and #61 on `temp/v1-integration-verification`): `npx vitest run --maxWorkers=2 --testTimeout=30000` -> **2,549 passed in 118 files (`exit 0`)**.
 - Static checks:
   - `npm run typecheck` -> **passed (exit 0)**.
   - `npx --no-install tsc -p tsconfig.electron.json --pretty false` -> **passed (exit 0)**.
