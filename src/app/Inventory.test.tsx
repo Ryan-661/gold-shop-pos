@@ -12,6 +12,13 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { InventoryRegisterPage } from "./InventoryRegisterPage";
 import { InventoryListPage } from "./InventoryListPage";
 import { InventoryDetailPage } from "./InventoryDetailPage";
+import { InventoryMeasurementView } from "./InventoryShared";
+import { DisplayPreferencesProvider } from "./DisplayPreferences";
+import { writeGramsPreference } from "./displayPreference";
+import { exactRational } from "../core/common";
+import { parseMeasuredWeight } from "../core/gold/weight";
+import { convertMeasuredWeight } from "../core/gold/weightConversion";
+import { captureWeightStandard } from "../core/gold/weightStandard";
 import { createInventoryRegistration } from "../core/gold/inventoryRegistration";
 import { fixtureInventoryDraft } from "../core/gold/inventoryRegistration.test-support";
 import { inventoryForm, inventoryDraftFromForm } from "./inventoryForm";
@@ -36,11 +43,13 @@ const register = vi.fn<InventoryApi["register"]>();
 function mount(path = "/inventory/new") {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/inventory/new" element={<InventoryRegisterPage />} />
-        <Route path="/inventory" element={<InventoryListPage />} />
-        <Route path="/inventory/:id" element={<InventoryDetailPage />} />
-      </Routes>
+      <DisplayPreferencesProvider>
+        <Routes>
+          <Route path="/inventory/new" element={<InventoryRegisterPage />} />
+          <Route path="/inventory" element={<InventoryListPage />} />
+          <Route path="/inventory/:id" element={<InventoryDetailPage />} />
+        </Routes>
+      </DisplayPreferencesProvider>
     </MemoryRouter>,
   );
 }
@@ -465,6 +474,50 @@ describe("inventory source drafts and recovery", () => {
         .disabled,
     ).toBe(true);
   });
+  it("formats net weight with its captured standard and respects the gram display preference", async () => {
+    await i18n.changeLanguage("en");
+    const standard = captureWeightStandard({
+      id: "SYNTHETIC-WEIGHT-20G-V1",
+      version: "1",
+      paePerKyattha: "16",
+      ywayPerPae: "8",
+      gramsPerKyattha: exactRational("20", "1"),
+      paePerHalfPae: exactRational("1", "2"),
+    });
+    const measurement = {
+      source: { unit: "gram" as const, enteredText: "20" },
+      conversion: convertMeasuredWeight(
+        parseMeasuredWeight("20", "gram"),
+        "gram",
+        standard,
+      ),
+    };
+
+    writeGramsPreference(false);
+    const traditionalOnly = render(
+      <DisplayPreferencesProvider>
+        <InventoryMeasurementView measurement={measurement} />
+      </DisplayPreferencesProvider>,
+    );
+    expect(
+      traditionalOnly.container.querySelector(".inventory-exact")?.textContent,
+    ).toBe("1 K 0 P 0 Y");
+    expect(
+      traditionalOnly.container.querySelector(".inventory-exact")?.textContent,
+    ).not.toContain("20 g");
+    traditionalOnly.unmount();
+
+    writeGramsPreference(true);
+    const withGrams = render(
+      <DisplayPreferencesProvider>
+        <InventoryMeasurementView measurement={measurement} />
+      </DisplayPreferencesProvider>,
+    );
+    expect(
+      withGrams.container.querySelector(".inventory-exact")?.textContent,
+    ).toBe("1 K 0 P 0 Y (20 g)");
+  });
+
   it.each(["en", "my"])(
     "shows %s list/detail with missing net and immutable registration history",
     async (language) => {
@@ -482,6 +535,152 @@ describe("inventory source drafts and recovery", () => {
       expect(
         screen.getAllByText(i18n.t("inventory.unknown")).length,
       ).toBeGreaterThan(3);
+    },
+  );
+  it.each(["en", "my"])(
+    "displays %s traditional Kyattha/Pae/Yway weights alongside exact grams and links stocktaking, checkout, exchange, and sold sale history",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      const netItem = createInventoryRegistration(
+        fixtureInventoryDraft({
+          title: "15P Bangle",
+          purityId: "15-pae",
+          measurements: {
+            gross: null,
+            stone: null,
+            netGold: {
+              unit: "traditional",
+              components: { kyattha: "0", pae: "1", yway: "3" },
+            },
+          },
+        }),
+        {
+          id,
+          actorId: "owner",
+          deviceId: "device",
+          branchId: "branch",
+          atUtc: "2026-10-18T01:00:00Z",
+        },
+      );
+      const netGrams = netItem.measurements.netGold!.conversion.exactValue;
+      const detailMock = vi
+        .fn<InventoryApi["detail"]>()
+        .mockResolvedValueOnce({
+          ok: true,
+          value: {
+            item: netItem,
+            history: [
+              {
+                operation: "register_inventory",
+                itemId: id,
+                retryId: id,
+                actorId: "owner",
+                deviceId: "device",
+                branchId: "branch",
+                atUtc: netItem.registeredAtUtc,
+                source: netItem.draft.source,
+              },
+            ],
+            sale: null,
+          },
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          value: {
+            item: netItem,
+            history: [
+              {
+                operation: "register_inventory",
+                itemId: id,
+                retryId: id,
+                actorId: "owner",
+                deviceId: "device",
+                branchId: "branch",
+                atUtc: netItem.registeredAtUtc,
+                source: netItem.draft.source,
+              },
+            ],
+            sale: {
+              saleId: "22222222-2222-4222-8222-222222222222",
+              reference: "SALE-000001",
+              atUtc: "2026-10-18T02:00:00Z",
+            },
+          },
+        });
+      Object.defineProperty(window, "inventory", {
+        configurable: true,
+        value: {
+          register,
+          list: async () => ({
+            ok: true,
+            value: {
+              items: [netItem],
+              nextAfter: null,
+              totals: {
+                knownNetGoldGrams: netGrams,
+                missingNetGold: 0,
+                itemCount: 1,
+              },
+            },
+          }),
+          detail: detailMock,
+        } satisfies InventoryApi,
+      });
+
+      const listView = mount("/inventory");
+      await screen.findByText("15P Bangle");
+      const expectedTraditional =
+        language === "my" ? "0 ကျပ်သား 1 ပဲ 3 ရွေး" : "0 K 1 P 3 Y";
+      const expectedWithGrams =
+        language === "my"
+          ? `${expectedTraditional} (1.4033013671875 ဂရမ်)`
+          : `${expectedTraditional} (1.4033013671875 g)`;
+      expect(
+        document.querySelector("[data-inventory-totals]")?.textContent,
+      ).toContain(expectedTraditional);
+      expect(document.querySelector(".inventory-list")?.textContent).toContain(
+        expectedWithGrams,
+      );
+      expect(
+        document
+          .querySelector('a[href="/stocktaking"]')
+          ?.textContent?.includes(i18n.t("nav.stocktaking")),
+      ).toBe(true);
+      expect(
+        document
+          .querySelector('a[href="/checkout"]')
+          ?.textContent?.includes(i18n.t("checkout.open")),
+      ).toBe(true);
+      listView.unmount();
+
+      writeGramsPreference(false);
+      const listWithoutGrams = mount("/inventory");
+      await screen.findByText("15P Bangle");
+      const listText =
+        document.querySelector(".inventory-list")?.textContent ?? "";
+      expect(listText).toContain(expectedTraditional);
+      expect(listText).not.toContain(expectedWithGrams);
+      listWithoutGrams.unmount();
+      writeGramsPreference(true);
+
+      const availableDetail = mount(`/inventory/${id}`);
+      await screen.findByText("15P Bangle");
+      expect(
+        document.querySelector(`a[href="/checkout?item=${id}"]`),
+      ).toBeTruthy();
+      expect(
+        document.querySelector(`a[href="/exchange?item=${id}"]`),
+      ).toBeTruthy();
+      availableDetail.unmount();
+
+      const soldDetail = mount(`/inventory/${id}`);
+      await screen.findByText("SALE-000001");
+      expect(
+        document.querySelector(
+          'a[href="/sale-history/22222222-2222-4222-8222-222222222222"]',
+        )?.textContent,
+      ).toBe("SALE-000001");
+      soldDetail.unmount();
     },
   );
 });

@@ -54,13 +54,22 @@ export function InventoryDetailPage() {
             <InventoryKnownFields item={detail.item} />
             {detail.sale ? (
               <p>
-                {t("checkout.sold")} {detail.sale.reference} —{" "}
-                {detail.sale.atUtc}
+                {t("checkout.sold")}{" "}
+                <Link to={`/sale-history/${detail.sale.saleId}`}>
+                  {detail.sale.reference}
+                </Link>{" "}
+                — {detail.sale.atUtc}
               </p>
             ) : (
-              <Link to={`/checkout?item=${detail.item.id}`}>
-                {t("checkout.open")}
-              </Link>
+              <div className="operations-link-row">
+                <Link to={`/checkout?item=${detail.item.id}`}>
+                  {t("checkout.open")}
+                </Link>
+                {" · "}
+                <Link to={`/exchange?item=${detail.item.id}`}>
+                  {t("nav.exchange")}
+                </Link>
+              </div>
             )}
             <h2>{t("inventory.history")}</h2>
             <ol className="inventory-history">

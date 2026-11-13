@@ -5,6 +5,10 @@ import {
   gramsToTraditional,
   type TraditionalWeightBreakdown,
 } from "../core/gold/weightConversion";
+import {
+  MY_GOLD_WEIGHT_STANDARD,
+  type WeightStandardSnapshot,
+} from "../core/gold/weightStandard";
 import type { PhysicalGoldPoolSummary } from "../core/operations/operationsDesk";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
 
@@ -51,10 +55,11 @@ export function formatExactGoldGrams(
   t: TFunction,
   grams: ExactRational,
   showPhysicalGrams: boolean,
+  weightStandard: WeightStandardSnapshot = MY_GOLD_WEIGHT_STANDARD,
 ): string {
   return formatTraditionalBreakdown(
     t,
-    gramsToTraditional(grams),
+    gramsToTraditional(grams, weightStandard),
     grams,
     showPhysicalGrams,
   );

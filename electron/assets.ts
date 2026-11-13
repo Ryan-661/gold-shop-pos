@@ -44,7 +44,7 @@ export function createAssetHandler(directory: string) {
       return error(400);
     }
     let filename: string;
-    if (pathname.startsWith("/assets/")) {
+    if (pathname.startsWith("/assets/") || pathname === "/favicon.ico") {
       filename = pathname.slice(1);
     } else if (pathname === "/index.html" || !path.posix.extname(pathname)) {
       // BrowserRouter deep-route reloads get the same entry, with absolute asset URLs.

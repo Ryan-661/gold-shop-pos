@@ -14,6 +14,8 @@ import { i18n } from "../locales/i18n";
 import en from "../locales/en.json";
 import my from "../locales/my.json";
 import { fixtureExchangeCommand } from "../core/gold/goldExchange.test-support";
+import { createInventoryRegistration } from "../core/gold/inventoryRegistration";
+import { fixtureInventoryDraft } from "../core/gold/inventoryRegistration.test-support";
 import {
   fixtureBuybackCommand,
   fixtureBuybackEntry,
@@ -340,6 +342,72 @@ describe("bilingual protected exchange desk", () => {
         ).toBe("");
         await act(async () => finish({ ok: true, value: "cancelled" }));
         expect(button.disabled).toBe(true);
+      },
+    );
+    it(
+      "preselects an eligible shop item when navigated to /exchange?item=<id> in " +
+        lang,
+      async () => {
+        await i18n.changeLanguage(lang);
+        const itemId = "11111111-1111-4111-8111-111111111111";
+        const preselected = createInventoryRegistration(
+          fixtureInventoryDraft({
+            title: "Preselected 15P Ring",
+            purityId: "15-pae",
+            measurements: {
+              gross: null,
+              stone: null,
+              netGold: {
+                unit: "traditional",
+                components: { kyattha: "0", pae: "1", yway: "3" },
+              },
+            },
+          }),
+          {
+            id: itemId,
+            actorId: "owner",
+            deviceId: "device",
+            branchId: "branch-1",
+            atUtc: "2026-10-18T01:00:00Z",
+          },
+        );
+        const detail = vi.fn().mockResolvedValue({
+          ok: true,
+          value: { item: preselected, history: [], sale: null },
+        });
+        Object.defineProperty(window, "inventory", {
+          configurable: true,
+          value: {
+            list: vi.fn().mockResolvedValue({
+              ok: true,
+              value: {
+                items: [preselected],
+                nextAfter: null,
+                totals: {
+                  knownNetGoldGrams:
+                    preselected.measurements.netGold!.conversion.exactValue,
+                  missingNetGold: 0,
+                  itemCount: 1,
+                },
+              },
+            }),
+            detail,
+            register: vi.fn(),
+          },
+        });
+        read.mockResolvedValue({
+          ok: true,
+          value: { ...w, pending: null },
+        });
+        render(
+          <MemoryRouter initialEntries={[`/exchange?item=${itemId}`]}>
+            <GoldExchangePage />
+          </MemoryRouter>,
+        );
+        auth();
+        await waitFor(() => expect(detail).toHaveBeenCalledWith(itemId));
+        expect(await screen.findByText("Preselected 15P Ring")).toBeTruthy();
+        Reflect.deleteProperty(window, "inventory");
       },
     );
   }
