@@ -1,6 +1,6 @@
 # Operational Posting Controls Synchronous Review Focus validation
 
-Technical review and human/hardware acceptance pending. Baseline: clean synchronized `origin/master` at `cf473652f190773abaa01c137644f00b8923cb4e`; branch `review/posting-controls-layout-focus` in isolated worktree `C:\Dev\Projects\gold-shop-pos-posting-focus-fix`. Built independently of draft PRs #30 and #57–#61 so each PR can be reviewed or merged without source or test file conflicts. Live financial posting remains disabled by default.
+Technical review and human/hardware acceptance pending. Baseline: clean synchronized `origin/master` at `cf473650e6e3ee77c7e98aa47d04025ceb47327a`; branch `review/posting-controls-layout-focus` in isolated worktree `C:\Dev\Projects\gold-shop-pos-posting-focus-fix`. Built independently of draft PRs #30 and #57–#61 so each PR can be reviewed or merged without source or test file conflicts. Live financial posting remains disabled by default.
 
 ## Root Cause and Fix
 
