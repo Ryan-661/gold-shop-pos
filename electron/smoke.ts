@@ -833,6 +833,40 @@ async function runSmoke(): Promise<void> {
     );
     await evaluate("document.querySelector('a[href=\"/sales\"]').click()");
     await waitFor("!!document.querySelector('#shopSellRateMmkPerKyattha')");
+    const favicon = (await evaluate(`(async () => {
+      const link = document.querySelector('link[rel="icon"]');
+      const href = link?.getAttribute('href') ?? '';
+      const [svg, ico] = await Promise.all([
+        fetch(href),
+        fetch('/favicon.ico'),
+      ]);
+      return {
+        hasTitle: document.title.length > 0,
+        svgStatus: svg.status,
+        svgType: svg.headers.get('content-type') ?? '',
+        icoStatus: ico.status,
+        icoType: ico.headers.get('content-type') ?? '',
+        icoBytes: (await ico.arrayBuffer()).byteLength,
+      };
+    })()`)) as {
+      hasTitle: boolean;
+      svgStatus: number;
+      svgType: string;
+      icoStatus: number;
+      icoType: string;
+      icoBytes: number;
+    };
+    assert.equal(favicon.hasTitle, true);
+    assert.equal(favicon.svgStatus, 200);
+    assert.equal(favicon.svgType.includes("image/svg+xml"), true);
+    assert.equal(favicon.icoStatus, 200);
+    assert.equal(
+      development
+        ? favicon.icoType.includes("icon")
+        : favicon.icoType === "image/x-icon",
+      true,
+    );
+    assert.equal(favicon.icoBytes > 0, true);
     assert.deepEqual(errors, []);
     console.log(
       `${development ? "Development" : "Offline production"} renderer: /sales reload, route navigation, English/Burmese, Myanmar/mixed digits, independent rates and exact 937,500 / 996,093.75 / 1,054,687.5 MMK with 11 physical / 15 equivalent passed; no application console errors.`,
