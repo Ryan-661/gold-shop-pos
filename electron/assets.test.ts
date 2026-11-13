@@ -1,8 +1,17 @@
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAssetHandler } from "./assets.js";
+
+const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 
 let temporary: string;
 let root: string;
@@ -100,5 +109,75 @@ describe("production assets", () => {
         )
       ).status,
     ).toBe(403);
+  });
+
+  it("returns 404 when /favicon.ico is absent and serves valid bytes when present", async () => {
+    const handler = createAssetHandler(root);
+    const missing = await handler(request("pos://app/favicon.ico"));
+    expect(missing.status).toBe(404);
+    expect(await missing.text()).toBe("");
+
+    const icoBytes = new Uint8Array([0, 0, 1, 0, 1, 0, 16, 16]);
+    await writeFile(path.join(root, "favicon.ico"), icoBytes);
+
+    const present = await handler(request("pos://app/favicon.ico"));
+    expect(present.status).toBe(200);
+    expect(present.headers.get("Content-Type")).toBe("image/x-icon");
+    expect(present.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(new Uint8Array(await present.arrayBuffer())).toEqual(icoBytes);
+
+    const head = await handler(request("pos://app/favicon.ico", "HEAD"));
+    expect(head.status).toBe(200);
+    expect(head.headers.get("Content-Type")).toBe("image/x-icon");
+    expect(await head.text()).toBe("");
+  });
+
+  it("rejects a /favicon.ico junction/symlink escaping the asset root", async () => {
+    const outside = path.join(temporary, "outside-ico");
+    await mkdir(outside);
+    await symlink(
+      outside,
+      path.join(root, "favicon.ico"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    const response = await createAssetHandler(root)(
+      request("pos://app/favicon.ico"),
+    );
+    expect(response.status).toBe(403);
+    expect(await response.text()).toBe("");
+  });
+
+  it("configures offline fallback title and self-contained favicons on both HTML entries", async () => {
+    for (const entry of ["index.html", "owner-setup.html"]) {
+      const html = await readFile(path.join(REPO_ROOT, entry), "utf8");
+      expect(html).toContain("<title>Gold Shop POS</title>");
+      expect(html).toContain(
+        '<link rel="icon" type="image/svg+xml" href="/src/app/favicon.svg" />',
+      );
+      expect(html).toContain(
+        '<link rel="alternate icon" type="image/x-icon" href="/favicon.ico" />',
+      );
+    }
+
+    const svg = await readFile(
+      path.join(REPO_ROOT, "src/app/favicon.svg"),
+      "utf8",
+    );
+    expect(svg).toContain("<svg");
+    expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
+    const withoutXmlns = svg.replaceAll(
+      'xmlns="http://www.w3.org/2000/svg"',
+      "",
+    );
+    expect(withoutXmlns).not.toMatch(/https?:|url\(|<script|<foreignObject/i);
+
+    const ico = await readFile(path.join(REPO_ROOT, "public/favicon.ico"));
+    expect(ico.length).toBeGreaterThanOrEqual(6 + 16);
+    expect(ico.readUInt16LE(0)).toBe(0);
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBe(1);
+    const entrySize = ico.readUInt32LE(14);
+    const entryOffset = ico.readUInt32LE(18);
+    expect(entryOffset + entrySize).toBe(ico.length);
   });
 });
