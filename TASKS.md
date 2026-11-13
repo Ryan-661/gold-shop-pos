@@ -1,5 +1,9 @@
 # Tasks and decisions
 
+## Offline App Favicon & Fallback HTML Title — draft implementation ready for review
+
+- [x] Fix missing `/favicon.ico` 404, empty `<title></title>` in `index.html`, and owner-setup icon links using offline self-contained assets (`src/app/favicon.svg`, `public/favicon.ico`) and explicit `createAssetHandler` `/favicon.ico` support with symlink/junction confinement preserved. [Validation evidence](docs/validation/favicon-and-html-title.md) — `117` files / `2,535` Vitest tests, typechecks, lint, `workstation:build`, `desktop:smoke`, and `desktop:smoke:dev` pass (`Electron 44.10.2`, zero console errors).
+
 ## Operational Posting Controls Synchronous Review Focus — draft implementation ready for review
 
 - [x] From clean synchronized `cf47365` after merged PR #56, diagnose and fix the passive-effect focus race in `CapturedActivationReview` (`src/app/PostingControls.tsx`) where `run()`'s synchronous `finally` block focused `resultRef.current` (`<div role="status" tabindex="-1">`) before React committed `setRecovery(r)`, allowing `MutationObserver` callbacks to wake up after DOM insertion of `#posting-commit` before passive `useEffect` focused `#posting-pending-review-title`. Replace `useEffect` with `useLayoutEffect` so `#posting-pending-review-title` focuses synchronously during DOM commit. Add two deterministic bilingual (`en`, `my`) `MutationObserver` regression tests in `src/app/PostingControls.test.tsx` (both fail before the fix and pass afterward). [Validation evidence](docs/validation/posting-controls-layout-focus.md).
