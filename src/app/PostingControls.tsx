@@ -1,5 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   PostingCommand,
@@ -27,7 +27,7 @@ const emptyReadiness: PostingReadiness = {
 function CapturedActivationReview({ review }: { review: PostingReview }) {
   const { t } = useTranslation();
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     heading.current?.focus();
   }, [review]);
   const fields: readonly (readonly [string, string])[] = [
