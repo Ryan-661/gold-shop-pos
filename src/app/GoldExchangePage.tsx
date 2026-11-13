@@ -607,7 +607,9 @@ export function GoldExchangePage() {
                       <fieldset disabled={busy} className="inventory-draft">
                         <legend>{t("exchange.newItem")}</legend>
                         <CheckoutItemLookup
-                          initialItemId={null}
+                          initialItemId={new URLSearchParams(
+                            location.search,
+                          ).get("item")}
                           selected={item}
                           locked={busy || pending}
                           onSelect={(v) => {
