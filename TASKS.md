@@ -1,5 +1,11 @@
 # Tasks and decisions
 
+## Pawn Desk Deep-Linking & SPA Navigation — draft implementation ready for review
+
+- [x] From clean synchronized `cf473650` after merged PR #56, add `/pawn?reference=PAWN-######` deep-linking (`useSearchParams` search pre-population, mounted `?reference=` synchronization, and automatic contract selection after owner load) and replace the raw `<a href="/corrections?kind=pawn&reference=...">` anchor in `src/app/PawnDeskPage.tsx` with React Router `<Link to=...>`. Update `/reports` Pawn Attention (`src/app/ReportsPage.tsx`) and `/corrections` pawn original-record links (`src/app/OwnerCorrectionsPage.tsx`) to target `/pawn?reference=${encodeURIComponent(reference)}`. Zero new SQLite migrations or backup archive changes. [Validation evidence](docs/validation/pawn-deep-linking-v1.md).
+- [x] Validate 80 focused tests in 3 files (`src/app/PawnDesk.test.tsx`, `src/app/OwnerCorrectionsPage.test.tsx`, `src/app/OperationsDesk.test.tsx`), app/shared/Electron typechecks, lint, scoped Prettier, and `git diff --check` after review fixes (and 2,536-test full suite + builds + `pawn:smoke`, `corrections:smoke`, `operations:smoke` at initial `7808df2`). Unrelated CRLF baseline files are untouched.
+- [ ] Technical review and human wording/deployment acceptance. Live financial posting, production cutover and merge remain unauthorized; all existing worktrees, profiles, stashes, frozen candidates and PR #30 are preserved.
+
 ## Dashboard Counter Workflows & Buyback/Exchange Summary — draft implementation ready for review
 
 - [x] From clean synchronized `cf473650` after merged PR #56, update `/dashboard` (`src/app/DashboardPage.tsx`) to surface complete counter workflow quick-action links (`/buy-gold`, `/exchange`, `/stocktaking`, `/sale-history`, `/corrections` alongside `/checkout`, `/pawn`, `/inventory/new`, `/daily-books`, `/customers`, `/reports`) and protected `usedGold` (`buyback.holding`, showing `operations.noItemsInPool` rather than `dashboard.unavailable` when authorized with zero buyback records) + `todayBuybacks` (`exchange.buybackGross` / `exchange.offsetTotal`) summary cards in `.metric-grid`. Zero new SQLite migrations or backup archive changes. [Validation evidence](docs/validation/dashboard-buyback-exchange-summary.md).
