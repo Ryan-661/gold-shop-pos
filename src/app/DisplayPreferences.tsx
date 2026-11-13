@@ -31,6 +31,11 @@ export function DisplayPreferencesProvider({
 
 export function useDisplayPreferences(): DisplayPreferences {
   const preferences = useContext(DisplayPreferencesContext);
-  if (!preferences) throw new Error("display_preferences_provider_required");
+  if (!preferences) {
+    return {
+      showPhysicalGrams: readGramsPreference(),
+      setShowPhysicalGrams: writeGramsPreference,
+    };
+  }
   return preferences;
 }
