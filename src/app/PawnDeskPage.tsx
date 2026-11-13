@@ -46,9 +46,22 @@ export function PawnDeskPage() {
     [message, setMessage] = useState(""),
     [error, setError] = useState<{ code: string; field: string } | null>(null);
   const inFlight = useRef(false),
-    container = useRef<HTMLDivElement>(null);
+    container = useRef<HTMLDivElement>(null),
+    previousReference = useRef(initialReference);
   const api = window.pawnDesk,
     locked = !!pending || uncertain;
+  useEffect(() => {
+    if (previousReference.current === initialReference) return;
+    previousReference.current = initialReference;
+    setSearch(initialReference);
+    if (!locked) {
+      setSelected(null);
+      setForm(pawnForm());
+      setReviewed(false);
+      setError(null);
+      setMessage("");
+    }
+  }, [initialReference, locked]);
   useEffect(() => {
     let live = true;
     const refresh = () => {

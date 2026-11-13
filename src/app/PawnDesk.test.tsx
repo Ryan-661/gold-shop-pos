@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import {
   act,
   cleanup,
@@ -9,7 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { PawnDeskPage } from "./PawnDeskPage";
 import { i18n } from "../locales/i18n";
 import {
@@ -625,5 +625,77 @@ it.each(["en", "my"] as const)(
     expect(correctionsLink.getAttribute("href")).toBe(
       "/corrections?kind=pawn&reference=PAWN-000001",
     );
+  },
+);
+
+function ChangePawnReference() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      id="change-pawn-reference"
+      onClick={() => navigate("/pawn?reference=PAWN-000002")}
+    />
+  );
+}
+
+it.each(["en", "my"] as const)(
+  "synchronizes pawn search and clears stale selection when ?reference= changes while mounted (%s)",
+  async (language) => {
+    await act(() => i18n.changeLanguage(language));
+    const first = summaryFixture();
+    const second: PawnDetail = {
+      ...first,
+      state: {
+        ...first.state,
+        contract: {
+          ...first.state.contract,
+          id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          reference: "PAWN-000002",
+        },
+      },
+    };
+    list.mockImplementation(async (query) => ({
+      ok: true,
+      value: {
+        items: query === "PAWN-000002" ? [second] : [first],
+        pending: [],
+        recent: null,
+        date: "2026-01-01",
+      },
+    }));
+    render(
+      <MemoryRouter initialEntries={["/pawn?reference=PAWN-000001"]}>
+        <ChangePawnReference />
+        <PawnDeskPage />
+      </MemoryRouter>,
+    );
+    expect(
+      (document.getElementById("pawn-search") as HTMLInputElement).value,
+    ).toBe("PAWN-000001");
+    input("pawn-passphrase", pass);
+    click("pawn-load");
+    await waitFor(() =>
+      expect(document.querySelector("[data-pawn-detail] h2")?.textContent).toBe(
+        "PAWN-000001",
+      ),
+    );
+
+    click("change-pawn-reference");
+    await waitFor(() =>
+      expect(
+        (document.getElementById("pawn-search") as HTMLInputElement).value,
+      ).toBe("PAWN-000002"),
+    );
+    expect(document.querySelector("[data-pawn-detail]")).toBeNull();
+
+    input("pawn-passphrase", pass);
+    click("pawn-load");
+    await waitFor(() =>
+      expect(document.querySelector("[data-pawn-detail] h2")?.textContent).toBe(
+        "PAWN-000002",
+      ),
+    );
+    expect(list).toHaveBeenLastCalledWith("PAWN-000002", pass);
   },
 );
