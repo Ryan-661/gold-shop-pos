@@ -9,6 +9,7 @@ import path from "node:path";
 import process from "node:process";
 import console from "node:console";
 import { verifyCandidate, inventory } from "./workstation-files.mjs";
+import { delay, createAuthCooldownTracker } from "./first-run-auth.mjs";
 
 class SmokeFailure extends Error {}
 
@@ -40,7 +41,8 @@ const target = path.join(root, "gold-shop-pos-v1");
 // Generated only in this driver; never output, persisted, passed in argv or shipped.
 const secret = "စမ်းသပ်" + randomBytes(24).toString("hex");
 const results = [],
-  running = new Set();
+  running = new Set(),
+  authCooldown = createAuthCooldownTracker();
 let stage = "start";
 function check(value, name) {
   if (!value) throw new SmokeFailure(name);
@@ -49,7 +51,6 @@ function passed(name, details = {}) {
   results.push({ name, ...details });
   console.log(name);
 }
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(fn, name) {
   const end = Date.now() + 20000;
   while (Date.now() < end) {
@@ -260,8 +261,8 @@ async function signIn(window) {
       window.evaluate("!!document.querySelector('#owner-session-passphrase')"),
     "signin_form_timeout",
   );
-  // Let the lock event reach React before typing; never race its secret-clearing effect.
-  await delay(250);
+  // Let the lock event reach React before typing and honor the persisted auth cooldown.
+  await authCooldown.waitUntilReady();
   await window.evaluate(
     `(()=>{const i=document.querySelector('#owner-session-passphrase');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,${JSON.stringify(secret)});i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))})()`,
   );
@@ -272,18 +273,23 @@ async function signIn(window) {
       ),
     "signin_input_timeout",
   );
-  await window.evaluate(
-    "document.querySelector('#owner-session-sign-in').click()",
-  );
-  await until(async () => {
-    if (
-      await window.evaluate(
-        "!!document.querySelector('.owner-sign-in [role=alert]')",
+  authCooldown.markAttempt();
+  try {
+    await window.evaluate(
+      "document.querySelector('#owner-session-sign-in').click()",
+    );
+    await until(async () => {
+      if (
+        await window.evaluate(
+          "!!document.querySelector('.owner-sign-in [role=alert]')",
+        )
       )
-    )
-      throw new SmokeFailure("signin_denied");
-    return (await window.evaluate("window.ownerSession.status()"))?.active;
-  }, "signin_timeout");
+        throw new SmokeFailure("signin_denied");
+      return (await window.evaluate("window.ownerSession.status()"))?.active;
+    }, "signin_timeout");
+  } finally {
+    authCooldown.markAttempt();
+  }
   check(
     await window.evaluate(
       "!document.querySelector('#owner-session-passphrase')",
