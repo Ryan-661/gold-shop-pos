@@ -12,6 +12,13 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { InventoryRegisterPage } from "./InventoryRegisterPage";
 import { InventoryListPage } from "./InventoryListPage";
 import { InventoryDetailPage } from "./InventoryDetailPage";
+import { InventoryMeasurementView } from "./InventoryShared";
+import { DisplayPreferencesProvider } from "./DisplayPreferences";
+import { writeGramsPreference } from "./displayPreference";
+import { exactRational } from "../core/common";
+import { parseMeasuredWeight } from "../core/gold/weight";
+import { convertMeasuredWeight } from "../core/gold/weightConversion";
+import { captureWeightStandard } from "../core/gold/weightStandard";
 import { createInventoryRegistration } from "../core/gold/inventoryRegistration";
 import { fixtureInventoryDraft } from "../core/gold/inventoryRegistration.test-support";
 import { inventoryForm, inventoryDraftFromForm } from "./inventoryForm";
@@ -36,11 +43,13 @@ const register = vi.fn<InventoryApi["register"]>();
 function mount(path = "/inventory/new") {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/inventory/new" element={<InventoryRegisterPage />} />
-        <Route path="/inventory" element={<InventoryListPage />} />
-        <Route path="/inventory/:id" element={<InventoryDetailPage />} />
-      </Routes>
+      <DisplayPreferencesProvider>
+        <Routes>
+          <Route path="/inventory/new" element={<InventoryRegisterPage />} />
+          <Route path="/inventory" element={<InventoryListPage />} />
+          <Route path="/inventory/:id" element={<InventoryDetailPage />} />
+        </Routes>
+      </DisplayPreferencesProvider>
     </MemoryRouter>,
   );
 }
@@ -465,6 +474,50 @@ describe("inventory source drafts and recovery", () => {
         .disabled,
     ).toBe(true);
   });
+  it("formats net weight with its captured standard and respects the gram display preference", async () => {
+    await i18n.changeLanguage("en");
+    const standard = captureWeightStandard({
+      id: "SYNTHETIC-WEIGHT-20G-V1",
+      version: "1",
+      paePerKyattha: "16",
+      ywayPerPae: "8",
+      gramsPerKyattha: exactRational("20", "1"),
+      paePerHalfPae: exactRational("1", "2"),
+    });
+    const measurement = {
+      source: { unit: "gram" as const, enteredText: "20" },
+      conversion: convertMeasuredWeight(
+        parseMeasuredWeight("20", "gram"),
+        "gram",
+        standard,
+      ),
+    };
+
+    writeGramsPreference(false);
+    const traditionalOnly = render(
+      <DisplayPreferencesProvider>
+        <InventoryMeasurementView measurement={measurement} />
+      </DisplayPreferencesProvider>,
+    );
+    expect(
+      traditionalOnly.container.querySelector(".inventory-exact")?.textContent,
+    ).toBe("1 K 0 P 0 Y");
+    expect(
+      traditionalOnly.container.querySelector(".inventory-exact")?.textContent,
+    ).not.toContain("20 g");
+    traditionalOnly.unmount();
+
+    writeGramsPreference(true);
+    const withGrams = render(
+      <DisplayPreferencesProvider>
+        <InventoryMeasurementView measurement={measurement} />
+      </DisplayPreferencesProvider>,
+    );
+    expect(
+      withGrams.container.querySelector(".inventory-exact")?.textContent,
+    ).toBe("1 K 0 P 0 Y (20 g)");
+  });
+
   it.each(["en", "my"])(
     "shows %s list/detail with missing net and immutable registration history",
     async (language) => {
@@ -599,6 +652,16 @@ describe("inventory source drafts and recovery", () => {
           ?.textContent?.includes(i18n.t("checkout.open")),
       ).toBe(true);
       listView.unmount();
+
+      writeGramsPreference(false);
+      const listWithoutGrams = mount("/inventory");
+      await screen.findByText("15P Bangle");
+      const listText =
+        document.querySelector(".inventory-list")?.textContent ?? "";
+      expect(listText).toContain(expectedTraditional);
+      expect(listText).not.toContain(expectedWithGrams);
+      listWithoutGrams.unmount();
+      writeGramsPreference(true);
 
       const availableDetail = mount(`/inventory/${id}`);
       await screen.findByText("15P Bangle");

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useOwnerView } from "./OwnerSession";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useDisplayPreferences } from "./DisplayPreferences";
 import { PageFrame } from "./PageFrame";
 import type { InventoryErrorCode, InventoryPage } from "../services/inventory";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
@@ -10,6 +11,7 @@ import { formatExactGoldGrams } from "./operationsPresentation";
 export function InventoryListPage() {
   const { allowed, generation } = useOwnerView();
   const { t } = useTranslation();
+  const { showPhysicalGrams } = useDisplayPreferences();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState({
     search: "",
@@ -134,7 +136,9 @@ export function InventoryListPage() {
                           : formatExactGoldGrams(
                               t,
                               item.measurements.netGold.conversion.exactValue,
-                              true,
+                              showPhysicalGrams,
+                              item.measurements.netGold.conversion
+                                .weightStandard,
                             )}
                       </p>
                     </li>

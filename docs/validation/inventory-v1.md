@@ -156,26 +156,22 @@ The owner explicitly authorized merging PR #34. Independent Linux / Node 24.19.0
 
 ## Traditional weight display and cross-desk navigation (`review/inventory-traditional-weights-and-exchange-link`)
 
-Separate feature branch `review/inventory-traditional-weights-and-exchange-link`, based on `origin/master` at `cf473652f190773abaa01c137644f00b8923cb4e` in isolated worktree `C:\Dev\Projects\gold-shop-pos-inventory-exchange-nav`:
+Separate feature branch `review/inventory-traditional-weights-and-exchange-link`, based on `origin/master` at `cf473650e6e3ee77c7e98aa47d04025ceb47327a` in isolated worktree `C:\Dev\Projects\gold-shop-pos-inventory-exchange-nav`:
 
-- `/inventory` (`src/app/InventoryListPage.tsx`) and `/inventory/:id` (`src/app/InventoryShared.tsx`) display traditional Myanmar `Kyattha / Pae / Yway` weights (`0 K 1 P 3 Y` / `0 ကျပ်သား 1 ပဲ 3 ရွေး`) alongside exact grams (`1.4033013671875 g` / `1.4033013671875 ဂရမ်`) via `formatExactGoldGrams`.
+- `/inventory` (`src/app/InventoryListPage.tsx`) and `/inventory/:id` (`src/app/InventoryShared.tsx`) convert known physical weights against each measurement's captured conversion standard (`measurement.conversion.weightStandard`) via `formatExactGoldGrams(t, grams, showPhysicalGrams, weightStandard)` (`src/app/operationsPresentation.ts`), displaying traditional Myanmar `Kyattha / Pae / Yway` (`0 K 1 P 3 Y` / `0 ကျပ်သား 1 ပဲ 3 ရွေး`) and honoring `useDisplayPreferences().showPhysicalGrams` for exact grams (`1.4033013671875 g` / `1.4033013671875 ဂရမ်`).
 - `/inventory` (`src/app/InventoryListPage.tsx`) adds direct header navigation links to `/stocktaking` (Physical Stocktaking) and `/checkout` (Jewelry Checkout).
 - `/inventory/:id` (`src/app/InventoryDetailPage.tsx`) links sold items (`detail.sale`) directly to `/sale-history/<saleId>` and links available items to both `/checkout?item=<id>` and `/exchange?item=<id>`, while `/exchange` (`src/app/GoldExchangePage.tsx`) forwards `initialItemId={new URLSearchParams(location.search).get("item")}` to `CheckoutItemLookup` so the selected shop item is automatically preloaded.
 
 ### Fresh validation evidence (`review/inventory-traditional-weights-and-exchange-link`)
 
-- Focused Inventory + Gold Exchange UI suite:
+- Focused Inventory + Gold Exchange UI suite (after review fix for captured `weightStandard` and `showPhysicalGrams` preference):
   `npx vitest run src/app/Inventory.test.tsx src/app/GoldExchange.test.tsx --maxWorkers=2 --testTimeout=30000`
-  -> **41 passed in 2 files** (including new bilingual `en`/`my` traditional weight, stocktaking/checkout/exchange link, sold `/sale-history/:id` link, and `/exchange?item=<id>` preselection tests).
-- Full Vitest regression suite:
-  `npx vitest run --maxWorkers=2 --testTimeout=30000`
-  -> **2,536 passed in 117 files** (exit 0).
-- Static checks:
-  - `npm run typecheck` -> **passed (exit 0)**.
-  - `npx --no-install tsc -p tsconfig.electron.json --pretty false` -> **passed (exit 0)**.
-  - `npm run lint` -> **passed (exit 0, zero warnings)**.
-- Desktop and packaged workstation builds:
-  - `npm run desktop:build` (via `inventory:smoke`) -> **passed (exit 0)**.
-  - `npm run workstation:build` -> **passed (exit 0)**.
-- Native Windows Electron Inventory smoke harness:
-  - `npm run inventory:smoke` -> **passed (exit 0)** across initial and reopened processes.
+  -> **42 passed in 2 files** (including synthetic `SYNTHETIC-WEIGHT-20G-V1` captured-standard conversion and `writeGramsPreference(false)`/`true` assertions in `src/app/Inventory.test.tsx`).
+- Static checks (after review fix):
+  - `npm run typecheck` -> **passed (`exit 0`)**.
+  - `npx --no-install tsc -p tsconfig.electron.json --pretty false` -> **passed (`exit 0`)**.
+  - `npm run lint` -> **passed (`exit 0`, zero warnings)**.
+- Scoped Prettier & `git diff --check origin/master` (after review fix) -> **passed**.
+- Earlier initial implementation checks at `aa7c5db` (prior to the captured-standard & preference follow-up):
+  - Full Vitest suite (`npx vitest run --maxWorkers=2 --testTimeout=30000`) -> **2,536 passed in 117 files** (`exit 0`).
+  - `npm run desktop:build`, `npm run workstation:build`, and `npm run inventory:smoke` -> **passed (`exit 0`)**. (Combined latest-head full Vitest, builds, and smokes are re-executed on `temp/v1-integration-verified`.)
