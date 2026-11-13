@@ -509,7 +509,7 @@ export function ReportsPage({
               <div className="operations-link-row">
                 <Link
                   className="operations-action-link operations-action-link-secondary"
-                  to="/pawn"
+                  to={`/pawn?reference=${encodeURIComponent(item.reference)}`}
                 >
                   {t("operations.customers.openPawnDesk")}
                 </Link>

@@ -417,7 +417,7 @@ export function OwnerCorrectionsPage() {
                   to={
                     context.kind === "sale"
                       ? `/sale-history/${context.targetId}`
-                      : "/pawn"
+                      : `/pawn?reference=${encodeURIComponent(context.reference)}`
                   }
                 >
                   {t("corrections.originalRecord")}

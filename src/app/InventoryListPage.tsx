@@ -2,13 +2,16 @@ import { useEffect, useState } from "react";
 import { useOwnerView } from "./OwnerSession";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useDisplayPreferences } from "./DisplayPreferences";
 import { PageFrame } from "./PageFrame";
 import type { InventoryErrorCode, InventoryPage } from "../services/inventory";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
+import { formatExactGoldGrams } from "./operationsPresentation";
 
 export function InventoryListPage() {
   const { allowed, generation } = useOwnerView();
   const { t } = useTranslation();
+  const { showPhysicalGrams } = useDisplayPreferences();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState({
     search: "",
@@ -57,9 +60,23 @@ export function InventoryListPage() {
           <p role="status">{t("inventory.desktopOnly")}</p>
         ) : (
           <>
-            <Link className="inventory-primary-link" to="/inventory/new">
-              {t("inventory.new")}
-            </Link>
+            <div className="operations-link-row">
+              <Link className="inventory-primary-link" to="/inventory/new">
+                {t("inventory.new")}
+              </Link>
+              <Link
+                className="operations-action-link operations-action-link-secondary"
+                to="/stocktaking"
+              >
+                {t("nav.stocktaking")}
+              </Link>
+              <Link
+                className="operations-action-link operations-action-link-secondary"
+                to="/checkout"
+              >
+                {t("checkout.open")}
+              </Link>
+            </div>
             <form
               className="inventory-search"
               onSubmit={(event) => {
@@ -86,7 +103,14 @@ export function InventoryListPage() {
                       page.totals.knownNetGoldGrams,
                     ),
                     count: page.totals.itemCount,
-                  })}
+                  })}{" "}
+                  (
+                  {formatExactGoldGrams(
+                    t,
+                    page.totals.knownNetGoldGrams,
+                    false,
+                  )}
+                  )
                 </p>
                 <p>
                   {t(
@@ -109,7 +133,13 @@ export function InventoryListPage() {
                         {t("inventory.fields.netGold")}:{" "}
                         {item.measurements.netGold === null
                           ? t("inventory.unknown")
-                          : `${formatExactPreviewValue(item.measurements.netGold.conversion.exactValue)} g`}
+                          : formatExactGoldGrams(
+                              t,
+                              item.measurements.netGold.conversion.exactValue,
+                              showPhysicalGrams,
+                              item.measurements.netGold.conversion
+                                .weightStandard,
+                            )}
                       </p>
                     </li>
                   ))}

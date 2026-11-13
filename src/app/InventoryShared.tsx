@@ -1,9 +1,11 @@
 import { useTranslation } from "react-i18next";
+import { useDisplayPreferences } from "./DisplayPreferences";
 import type {
   InventoryRegistration,
   InventoryMeasurement,
 } from "../core/gold/inventoryRegistration";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
+import { formatExactGoldGrams } from "./operationsPresentation";
 
 export function InventoryMeasurementView({
   measurement,
@@ -11,6 +13,7 @@ export function InventoryMeasurementView({
   measurement: InventoryMeasurement | null;
 }) {
   const { t } = useTranslation();
+  const { showPhysicalGrams } = useDisplayPreferences();
   if (measurement === null)
     return <span className="inventory-missing">{t("inventory.unknown")}</span>;
   const original = measurement.source;
@@ -18,7 +21,12 @@ export function InventoryMeasurementView({
   return (
     <>
       <span className="inventory-exact">
-        {formatExactPreviewValue(measurement.conversion.exactValue)} g
+        {formatExactGoldGrams(
+          t,
+          measurement.conversion.exactValue,
+          showPhysicalGrams,
+          standard,
+        )}
       </span>
       <details>
         <summary>{t("inventory.originalEvidence")}</summary>

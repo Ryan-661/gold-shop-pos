@@ -12,6 +12,11 @@ import { MemoryRouter } from "react-router-dom";
 import { OwnerCorrectionsPage } from "./OwnerCorrectionsPage";
 import { i18n } from "../locales/i18n";
 import {
+  pawnFixtureCommand,
+  pawnFixtureState,
+} from "../core/pawn/desk.test-support";
+import { planPawnAction } from "../core/pawn/desk";
+import {
   fixtureSaleCommand,
   saleFixtureId,
 } from "../core/gold/jewelryCheckout.test-support";
@@ -237,3 +242,60 @@ it("protects empty/busy submissions and restores cancelled outcomes without post
   expect(localStorage.getItem("pos-owner-correction-pending-v1")).toBeNull();
   expect(commit).not.toHaveBeenCalled();
 });
+it.each(["en", "my"] as const)(
+  "links loaded sale and pawn correction contexts to their targeted original record routes (%s)",
+  async (language) => {
+    mount();
+    await load();
+    await act(() => i18n.changeLanguage(language));
+    const saleLink = screen.getByRole("link", {
+      name: i18n.t("corrections.originalRecord"),
+    });
+    expect(saleLink.getAttribute("href")).toBe(
+      `/sale-history/${saleFixtureId}`,
+    );
+    cleanup();
+    await act(() => i18n.changeLanguage("en"));
+    const pawnState = pawnFixtureState();
+    const pawnCommand = pawnFixtureCommand("payment", 0, "1", "20000");
+    const pawnPlan = planPawnAction(
+      pawnState,
+      pawnCommand,
+      "2026-01-01T05:00:00Z",
+    );
+    read.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        ...workspace,
+        context: {
+          kind: "pawn",
+          targetId: saleFixtureId,
+          reference: "PAWN-000001",
+          revision: "0",
+          beforePayment: pawnState,
+          state: pawnPlan.state,
+          lastEvent: {
+            id: saleFixtureId,
+            contractId: saleFixtureId,
+            revision: "1",
+            actorId: saleFixtureId,
+            branchId: saleFixtureId,
+            deviceId: saleFixtureId,
+            atUtc: "2026-01-01T05:00:00Z",
+            command: pawnCommand,
+            financial: pawnPlan.financial!,
+            principalAfter: pawnPlan.state.principal,
+            dueDateAfter: pawnPlan.state.dueDate,
+          },
+        },
+      },
+    });
+    mount();
+    await load();
+    await act(() => i18n.changeLanguage(language));
+    const pawnLink = screen.getByRole("link", {
+      name: i18n.t("corrections.originalRecord"),
+    });
+    expect(pawnLink.getAttribute("href")).toBe("/pawn?reference=PAWN-000001");
+  },
+);

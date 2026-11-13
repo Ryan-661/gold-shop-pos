@@ -566,7 +566,17 @@
       "collateralHeldNo": "Returned to customer",
       "dueDateLabel": "Due {{date}}",
       "interestDueLabel": "Interest due: {{amount}}",
-      "openPawnDesk": "Open Pawn Desk"
+      "openPawnDesk": "Open Pawn Desk",
+      "buybacksColumn": "Buybacks",
+      "buybacksSummary": "{{count}} ({{amount}})",
+      "buybacksHeading": "Linked gold buybacks ({{count}})",
+      "noBuybacks": "No gold buybacks recorded for this customer.",
+      "buybackKind": "Buyback",
+      "exchangeKind": "Exchange",
+      "exchangeOffsetLabel": "Exchange offset: {{amount}}",
+      "originalVoucherRef": "Original voucher: {{ref}}",
+      "openBuyGold": "Open Buy Gold",
+      "openExchange": "Open Exchange"
     },
     "reports": {
       "reportsSubtitle": "Reconciled daily sales, pawn principal/interest separation, physical gold ownership pools, and payment channel totals.",

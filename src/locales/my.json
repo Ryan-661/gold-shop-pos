@@ -566,7 +566,17 @@
       "collateralHeldNo": "ဖောက်သည်ထံ ပြန်ပေးပြီး",
       "dueDateLabel": "သက်တမ်းစေ့ရက် {{date}}",
       "interestDueLabel": "ကျသင့်အတိုး - {{amount}}",
-      "openPawnDesk": "အပေါင်ကောင်တာ ဖွင့်ရန်"
+      "openPawnDesk": "အပေါင်ကောင်တာ ဖွင့်ရန်",
+      "buybacksColumn": "ရွှေဝယ်ယူမှုများ",
+      "buybacksSummary": "{{count}} ခု ({{amount}})",
+      "buybacksHeading": "ဆက်စပ်ရွှေဝယ်ယူမှုများ ({{count}})",
+      "noBuybacks": "ဤဖောက်သည်အတွက် ရွှေဝယ်ယူမှုမှတ်တမ်း မရှိသေးပါ။",
+      "buybackKind": "ရွှေဝယ်ယူမှု",
+      "exchangeKind": "ရွှေလဲလှယ်မှု",
+      "exchangeOffsetLabel": "လဲလှယ်ခုနှိမ်ငွေ - {{amount}}",
+      "originalVoucherRef": "မူရင်းဘောက်ချာ - {{ref}}",
+      "openBuyGold": "ရွှေဝယ်ယူမှု ဖွင့်ရန်",
+      "openExchange": "ရွှေလဲလှယ်မှု ဖွင့်ရန်"
     },
     "reports": {
       "reportsSubtitle": "နေ့စဉ်အရောင်း၊ ပေါင်ရင်းငွေနှင့် အတိုးခွဲခြားချက်၊ ဆိုင်ပိုင်နှင့် ဖောက်သည်ပေါင်ရွှေ သီးခြားစာရင်းနှင့် ငွေပေးချေမှုလမ်းကြောင်း စာရင်းညှိချက်။",

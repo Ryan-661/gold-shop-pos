@@ -350,6 +350,18 @@ export function DashboardPage() {
                     </Link>
                     <Link
                       className="operations-action-link operations-action-link-secondary"
+                      to="/buy-gold"
+                    >
+                      {t("nav.buyGold")}
+                    </Link>
+                    <Link
+                      className="operations-action-link operations-action-link-secondary"
+                      to="/exchange"
+                    >
+                      {t("nav.exchange")}
+                    </Link>
+                    <Link
+                      className="operations-action-link operations-action-link-secondary"
                       to="/pawn"
                     >
                       {t("operations.readiness.quickPawn")}
@@ -362,9 +374,27 @@ export function DashboardPage() {
                     </Link>
                     <Link
                       className="operations-action-link operations-action-link-secondary"
+                      to="/stocktaking"
+                    >
+                      {t("nav.stocktaking")}
+                    </Link>
+                    <Link
+                      className="operations-action-link operations-action-link-secondary"
                       to="/daily-books"
                     >
                       {t("operations.readiness.quickDailyBooks")}
+                    </Link>
+                    <Link
+                      className="operations-action-link operations-action-link-secondary"
+                      to="/sale-history"
+                    >
+                      {t("checkout.history")}
+                    </Link>
+                    <Link
+                      className="operations-action-link operations-action-link-secondary"
+                      to="/corrections"
+                    >
+                      {t("nav.corrections")}
                     </Link>
                     <Link
                       className="operations-action-link operations-action-link-secondary"
@@ -503,6 +533,55 @@ export function DashboardPage() {
               </section>
             );
           })}
+          <section
+            className="metric-card"
+            aria-label={t("buyback.holding")}
+            data-metric-key="usedGold"
+          >
+            <h2>{t("buyback.holding")}</h2>
+            <p className="operations-value">
+              {inspection
+                ? inspection.goldOwnership.usedGoldHolding
+                  ? formatGoldPoolPrimary(
+                      t,
+                      inspection.goldOwnership.usedGoldHolding,
+                      showPhysicalGrams,
+                    )
+                  : t("operations.noItemsInPool")
+                : t("dashboard.unavailable")}
+            </p>
+            {inspection?.goldOwnership.usedGoldHolding && (
+              <p>
+                {t("operations.readiness.stockCount", {
+                  count: inspection.goldOwnership.usedGoldHolding.itemCount,
+                })}
+              </p>
+            )}
+          </section>
+          <section
+            className="metric-card"
+            aria-label={t("exchange.buybackGross")}
+            data-metric-key="todayBuybacks"
+          >
+            <h2>{t("exchange.buybackGross")}</h2>
+            <p className="operations-value">
+              {inspection
+                ? formatOperationsMmk(
+                    t,
+                    inspection.todayActivity.buybackPurchasesMmk ?? "0",
+                  )
+                : t("dashboard.unavailable")}
+            </p>
+            {inspection && (
+              <p>
+                {t("exchange.offsetTotal")}:{" "}
+                {formatOperationsMmk(
+                  t,
+                  inspection.todayActivity.exchangeOffsetMmk ?? "0",
+                )}
+              </p>
+            )}
+          </section>
         </div>
       </div>
     </PageFrame>
