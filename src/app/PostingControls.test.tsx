@@ -446,4 +446,53 @@ describe.each(["en", "my"])("operational posting controls %s", (language) => {
     expect(screen.getAllByText(label("disabled"))).toHaveLength(2);
     expect(screen.queryByText(label("active"))).toBeNull();
   });
+  it("focuses the captured activation review heading synchronously during DOM commit before MutationObserver callbacks", async () => {
+    await i18n.changeLanguage(language);
+    const { api, command, recovered } = fixture({
+      ...base,
+      purpose: "operational",
+      blocked: "disabled",
+    });
+    const review: PostingReview = {
+      instanceId: base.instanceId,
+      revision: base.revision,
+      expectedDigest: "b".repeat(64),
+      sourceCommit: "2".repeat(40),
+      readiness: {
+        technical: "SYNTHETIC pending technical record",
+        recovery: "SYNTHETIC pending replacement-machine record",
+        human: "SIMULATED pending personal/printer record",
+        opening: "SIMULATED pending opening record",
+        singleWriter: "SIMULATED pending handover record",
+      },
+      contextDigest: "c".repeat(64),
+      digest: "d".repeat(64),
+    };
+    const captured: PostingCommand = {
+      ...command,
+      action: "activate",
+      review,
+    };
+    localStorage.setItem(postingPendingKey, captured.requestId);
+    vi.spyOn(api, "recover").mockResolvedValue({
+      ok: true,
+      value: { ...recovered, command: captured },
+    });
+    render(<PostingControls />);
+    await screen.findByRole("button", { name: label("recover") });
+    let activeAtCommit: Element | null = null;
+    const observer = new MutationObserver(() => {
+      if (document.getElementById("posting-commit") && !activeAtCommit) {
+        activeAtCommit = document.activeElement;
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    password();
+    click("recover");
+    await screen.findByRole("button", { name: label("commit") });
+    observer.disconnect();
+    expect(activeAtCommit).toBe(
+      document.getElementById("posting-pending-review-title"),
+    );
+  });
 });
