@@ -284,6 +284,8 @@ function makeFixtureInspection(
         activeSaleCount: 1,
         reversedSaleCount: 0,
         netSalesAppliedMmk: "1000000",
+        buybackCount: 0,
+        buybackTotalMmk: "0",
         openPawnCount: 1,
         overduePawnCount: 1,
         awaitingReturnPawnCount: 0,
@@ -303,6 +305,8 @@ function makeFixtureInspection(
       activeSaleCount: 1,
       reversedSaleCount: 0,
       netSalesAppliedMmk: "1000000",
+      buybackCount: 0,
+      buybackTotalMmk: "0",
       openPawnCount: 1,
       overduePawnCount: 1,
       awaitingReturnPawnCount: 0,
@@ -342,6 +346,8 @@ function makeFixtureInspection(
           reversed: false,
           reversedAtUtc: null,
           refundMmk: "0",
+          exchangeId: null,
+          exchangeOffsetMmk: "0",
           originalCustomer: {
             name: "ဒေါ်မြ",
             address: "ရန်ကုန်မြို့",
@@ -355,6 +361,7 @@ function makeFixtureInspection(
           hasDescriptiveCorrection: true,
         },
       ],
+      buybacks: [],
       pawns: [
         {
           contractId: "11111111-1111-4111-8111-111111111111",
@@ -992,5 +999,104 @@ describe("Operations Desk v1 bilingual UI", () => {
         });
       }
     }
+  }
+
+  for (const language of ["en", "my"] as const) {
+    it(`renders linked buybacks and exchange offsets on customer detail in ${language}`, async () => {
+      await i18n.changeLanguage(language);
+      const base = makeFixtureInspection();
+      const customer = base.selectedCustomer!;
+      const exchangeInspection: OperationsInspection = {
+        ...base,
+        customers: [
+          {
+            ...customer,
+            buybackCount: 1,
+            buybackTotalMmk: "640000",
+          },
+        ],
+        selectedCustomer: {
+          ...customer,
+          buybackCount: 1,
+          buybackTotalMmk: "640000",
+          sales: [
+            {
+              ...customer.sales[0]!,
+              exchangeId: "ex-1",
+              exchangeOffsetMmk: "640000",
+            },
+          ],
+          buybacks: [
+            {
+              buybackId: "buy-1",
+              holdingId: "hold-1",
+              reference: "BUY-000001",
+              atUtc: "2026-01-15T07:30:00Z",
+              buybackDate: "2026-01-15",
+              description: "15P Old Ring",
+              source: "own_voucher",
+              originalReference: "SALE-000000",
+              purityId: "15-pae",
+              physicalNetGoldGrams: shopGrams,
+              finalMmk: "640000",
+              cashMmk: "0",
+              mmqrMmk: "0",
+              bankMmk: "0",
+              exchangeId: "ex-1",
+              exchangeOffsetMmk: "640000",
+              seller: customer.customer,
+            },
+          ],
+        },
+      };
+      Object.defineProperty(window, "operationsDesk", {
+        configurable: true,
+        writable: true,
+        value: {
+          readiness: vi.fn(),
+          inspect: vi.fn().mockResolvedValue({
+            ok: true,
+            value: exchangeInspection,
+          }),
+        },
+      });
+      render(
+        <MemoryRouter initialEntries={[`/customers/${customer.id}`]}>
+          <DisplayPreferencesProvider>
+            <Routes>
+              <Route path="/customers/:id" element={<CustomersPage />} />
+            </Routes>
+          </DisplayPreferencesProvider>
+        </MemoryRouter>,
+      );
+
+      await act(async () => {
+        fireEvent.change(
+          document.getElementById("customer-passphrase") as HTMLInputElement,
+          { target: { value: "test-owner-passphrase-12345" } },
+        );
+        fireEvent.submit(
+          document
+            .getElementById("customer-load")!
+            .closest("form") as HTMLFormElement,
+        );
+      });
+
+      const buybacksSection = document.querySelector(
+        "[data-customer-buybacks]",
+      );
+      expect(buybacksSection).not.toBeNull();
+      expect(buybacksSection!.textContent).toContain(
+        "BUY-000001 — 15P Old Ring",
+      );
+      expect(buybacksSection!.textContent).toContain("SALE-000000");
+      expect(buybacksSection!.textContent).toContain(
+        i18n.t("operations.customers.exchangeKind"),
+      );
+      expect(
+        document.querySelector('[data-customer-sale="SALE-000001"]')!
+          .textContent,
+      ).toContain(i18n.t("operations.customers.exchangeKind"));
+    });
   }
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addExact, exactRational } from "../common";
 import { createInventoryRegistration } from "../gold/inventoryRegistration";
+import { fixtureBuybackCommand } from "../gold/customerBuyback.test-support";
 import {
   fixtureSaleCommand,
   saleFixtureId,
@@ -713,5 +714,175 @@ describe("operationsDesk pure projections and invariants", () => {
     expect(
       inspection.pawnPortfolio.attentionItems.map((item) => item.reference),
     ).toEqual(["PAWN-000001", "PAWN-000002"]);
+  });
+
+  it("includes standalone buybacks and exchange-linked buybacks in customer directory and detail", () => {
+    const standaloneCmd = {
+      ...fixtureBuybackCommand(),
+      customer: {
+        name: "TEST Seller Only",
+        address: "Mandalay",
+        phone: "09777000111",
+      },
+    };
+    const standaloneBuyback = {
+      id: UUID_1,
+      holdingId: UUID_2,
+      reference: "BUY-000001",
+      counter: "1",
+      atUtc: "2026-08-01T04:00:00Z",
+      prepared: {
+        id: UUID_3,
+        command: standaloneCmd,
+        linkedSale: null,
+        actorId: pawnFixtureActor,
+        branchId: pawnFixtureActor,
+        deviceId: pawnFixtureActor,
+        preparedAtUtc: "2026-08-01T03:59:00Z",
+      },
+    };
+
+    const exchangeId = UUID_4;
+    const baseExchangeBuyback = fixtureBuybackCommand();
+    const exchangeBuybackCmd = {
+      ...baseExchangeBuyback,
+      retryId: exchangeId,
+      customer: {
+        name: "TEST Exchange Customer",
+        address: "Yangon",
+        phone: "09888000222",
+      },
+      payment: {
+        cash: "0",
+        mmqr: "0",
+        bank: "0",
+        provider: null,
+        electronicVerified: false,
+        payoutCompleted: false,
+      },
+      exchange: {
+        version: "GOLD-EXCHANGE-V1" as const,
+        id: exchangeId,
+        offset: "640000",
+      },
+    };
+    const exchangeBuyback = {
+      id: "55555555-5555-4555-8555-555555555555",
+      holdingId: "66666666-6666-4666-8666-666666666666",
+      reference: "BUY-000002",
+      counter: "2",
+      atUtc: "2026-08-01T06:00:00Z",
+      prepared: {
+        id: "77777777-7777-4777-8777-777777777777",
+        command: exchangeBuybackCmd,
+        linkedSale: null,
+        actorId: pawnFixtureActor,
+        branchId: pawnFixtureActor,
+        deviceId: pawnFixtureActor,
+        preparedAtUtc: "2026-08-01T05:59:00Z",
+      },
+    };
+
+    const baseSale = fixtureSaleCommand();
+    const exchangeSale: OperationsSaleInput = {
+      sale: {
+        version: "JEWELRY-SALE-V1",
+        id: saleFixtureId,
+        reference: "SALE-000001",
+        counter: "1",
+        actorId: pawnFixtureActor,
+        branchId: pawnFixtureActor,
+        deviceId: pawnFixtureActor,
+        atUtc: "2026-08-01T06:00:00Z",
+        command: {
+          ...baseSale,
+          customer: {
+            name: "TEST Exchange Customer",
+            address: "Yangon",
+            phone: "09888000222",
+          },
+          payment: {
+            ...baseSale.payment,
+            cash: "297500",
+            tender: "297500",
+            mmqr: "0",
+            bank: "0",
+          },
+          exchange: {
+            version: "GOLD-EXCHANGE-V1" as const,
+            id: exchangeId,
+            offset: "640000",
+          },
+        },
+        checkout: baseSale.review.checkout,
+      },
+      reversed: false,
+      corrections: [],
+    };
+
+    const directory = buildCustomerDirectory([exchangeSale], [], "", null, [
+      standaloneBuyback,
+      exchangeBuyback,
+    ]);
+    expect(directory.totalCustomerCount).toBe(2);
+    expect(directory.customers.map((c) => c.customer.name)).toEqual([
+      "TEST Exchange Customer",
+      "TEST Seller Only",
+    ]);
+    expect(directory.customers[0]).toMatchObject({
+      activeSaleCount: 1,
+      netSalesAppliedMmk: "937500",
+      buybackCount: 1,
+      buybackTotalMmk: "640000",
+    });
+    expect(directory.customers[1]).toMatchObject({
+      activeSaleCount: 0,
+      netSalesAppliedMmk: "0",
+      buybackCount: 1,
+      buybackTotalMmk: "640000",
+    });
+
+    const byBuyRef = buildCustomerDirectory(
+      [exchangeSale],
+      [],
+      "BUY-000001",
+      null,
+      [standaloneBuyback, exchangeBuyback],
+    );
+    expect(byBuyRef.matchingCustomerCount).toBe(1);
+    expect(byBuyRef.customers[0]!.customer.name).toBe("TEST Seller Only");
+
+    const detailView = buildCustomerDirectory(
+      [exchangeSale],
+      [],
+      "",
+      directory.customers[0]!.id,
+      [standaloneBuyback, exchangeBuyback],
+    );
+    expect(detailView.selectedCustomer?.sales[0]).toMatchObject({
+      reference: "SALE-000001",
+      exchangeId,
+      exchangeOffsetMmk: "640000",
+    });
+    expect(detailView.selectedCustomer?.buybacks[0]).toMatchObject({
+      reference: "BUY-000002",
+      exchangeId,
+      exchangeOffsetMmk: "640000",
+      finalMmk: "640000",
+    });
+
+    const tamperedBuyback = {
+      ...standaloneBuyback,
+      prepared: {
+        ...standaloneBuyback.prepared,
+        command: {
+          ...standaloneCmd,
+          payment: { ...standaloneCmd.payment, cash: "100" },
+        },
+      },
+    };
+    expect(() =>
+      buildCustomerDirectory([], [], "", null, [tamperedBuyback]),
+    ).toThrow("invalid_buyback");
   });
 });
