@@ -1,6 +1,6 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
-import { useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
 import { saleVoucherSections } from "../core/gold/saleVoucher";
@@ -123,22 +123,36 @@ export function SavedSaleVoucher({
 export function JewelrySaleHistoryPage() {
   const { t } = useTranslation(),
     { id } = useParams(),
+    [params] = useSearchParams(),
+    initialReference = params.get("reference")?.trim() ?? "",
     api = window.jewelrySales;
   const { secret, setSecret, canAuthorize, showPassphrase } =
       useOwnerCredential(),
-    [search, setSearch] = useState(""),
+    [search, setSearch] = useState(initialReference),
     [page, setPage] = useState<SaleHistoryPage>(),
     [sale, setSale] = useState<SavedJewelrySale>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const requestGeneration = useRef(0);
   const ownerAttempt = useOwnerAttempt(() => {
+    requestGeneration.current += 1;
     setBusy(false);
   });
+
+  useEffect(() => {
+    requestGeneration.current += 1;
+    setSearch(initialReference);
+    setPage(undefined);
+    setSale(undefined);
+    setError("");
+    setBusy(false);
+  }, [id, initialReference]);
 
   async function load(detailId?: string, after: string | null = null) {
     const sessionValid = ownerAttempt();
 
     if (!api || busy) return;
+    const request = ++requestGeneration.current;
     setBusy(true);
     setError("");
     setSale(undefined);
@@ -148,23 +162,34 @@ export function JewelrySaleHistoryPage() {
     try {
       if (detailId) {
         const result = await api.detail(detailId, passphrase);
-        if (!sessionValid()) return;
+        if (!sessionValid() || request !== requestGeneration.current) return;
 
         if (result.ok) setSale(result.value);
         else setError(result.error);
       } else {
         const result = await api.history({ search, after }, passphrase);
-        if (!sessionValid()) return;
+        if (!sessionValid() || request !== requestGeneration.current) return;
 
-        if (result.ok) setPage(result.value);
-        else setError(result.error);
+        if (result.ok) {
+          setPage(result.value);
+          if (
+            !after &&
+            initialReference &&
+            search.trim() === initialReference
+          ) {
+            const matched = result.value.items.find(
+              (item) => item.reference === initialReference,
+            );
+            if (matched) setSale(matched);
+          }
+        } else setError(result.error);
       }
     } catch {
-      if (!sessionValid()) return;
+      if (!sessionValid() || request !== requestGeneration.current) return;
 
       setError("sale_storage_unavailable");
     } finally {
-      if (sessionValid()) {
+      if (sessionValid() && request === requestGeneration.current) {
         setBusy(false);
       }
     }
@@ -178,7 +203,7 @@ export function JewelrySaleHistoryPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void load(id);
+            void load(search.trim() ? undefined : id);
           }}
         >
           <label htmlFor="sale-search">{t("checkout.search")}</label>
