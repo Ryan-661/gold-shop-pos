@@ -78,7 +78,9 @@ const fixtureReadiness: OperationsReadiness = {
   },
 };
 
-function makeFixtureInspection(): OperationsInspection {
+function makeFixtureInspection(
+  includeUsedGoldHolding = true,
+): OperationsInspection {
   return {
     today: "2026-01-15",
     selectedDate: "2026-01-15",
@@ -86,15 +88,19 @@ function makeFixtureInspection(): OperationsInspection {
     recoveryLocked: false,
     goldOwnership: {
       shopOwnedStock: fixtureReadiness.shopOwnedStock,
-      usedGoldHolding: {
-        ownership: "shop",
-        itemCount: 2,
-        knownNetGoldCount: 2,
-        unknownNetGoldCount: 0,
-        complete: true,
-        knownNetGoldGrams: usedGrams,
-        knownNetGoldTraditional: gramsToTraditional(usedGrams),
-      },
+      ...(includeUsedGoldHolding
+        ? {
+            usedGoldHolding: {
+              ownership: "shop" as const,
+              itemCount: 2,
+              knownNetGoldCount: 2,
+              unknownNetGoldCount: 0,
+              complete: true,
+              knownNetGoldGrams: usedGrams,
+              knownNetGoldTraditional: gramsToTraditional(usedGrams),
+            },
+          }
+        : {}),
       heldPawnCollateral: {
         ownership: "customer",
         itemCount: 1,
@@ -319,6 +325,49 @@ describe("DashboardPage counter workflows and buyback/exchange summary cards", (
       fireEvent.click(document.getElementById("dashboard-lock")!);
       expect(usedCard.textContent).toContain(labels.dashboard.unavailable);
       expect(buybacksCard.textContent).toContain(labels.dashboard.unavailable);
+    },
+  );
+
+  it.each(["en", "my"] as const)(
+    "shows an empty used-gold holding as zero items after authorization in %s",
+    async (lang) => {
+      readinessMock.mockResolvedValue({ ok: true, value: fixtureReadiness });
+      inspectMock.mockResolvedValue({
+        ok: true,
+        value: makeFixtureInspection(false),
+      });
+      await act(async () => {
+        await i18n.changeLanguage(lang);
+      });
+      const labels = lang === "my" ? my : en;
+
+      render(
+        <MemoryRouter initialEntries={["/dashboard"]}>
+          <DisplayPreferencesProvider>
+            <DashboardPage />
+          </DisplayPreferencesProvider>
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(
+          document.getElementById("dashboard-refresh-readiness"),
+        ).toBeTruthy();
+      });
+      const usedCard = document.querySelector('[data-metric-key="usedGold"]')!;
+      expect(usedCard.textContent).toContain(labels.dashboard.unavailable);
+
+      fireEvent.change(document.getElementById("dashboard-passphrase")!, {
+        target: { value: "test-owner-passphrase-12345" },
+      });
+      fireEvent.click(document.getElementById("dashboard-unlock")!);
+
+      await waitFor(() => {
+        expect(usedCard.textContent).toContain(labels.operations.noItemsInPool);
+      });
+      expect(
+        usedCard.querySelector(".operations-value")?.textContent,
+      ).not.toContain(labels.dashboard.unavailable);
     },
   );
 });

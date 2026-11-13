@@ -540,12 +540,14 @@ export function DashboardPage() {
           >
             <h2>{t("buyback.holding")}</h2>
             <p className="operations-value">
-              {inspection?.goldOwnership.usedGoldHolding
-                ? formatGoldPoolPrimary(
-                    t,
-                    inspection.goldOwnership.usedGoldHolding,
-                    showPhysicalGrams,
-                  )
+              {inspection
+                ? inspection.goldOwnership.usedGoldHolding
+                  ? formatGoldPoolPrimary(
+                      t,
+                      inspection.goldOwnership.usedGoldHolding,
+                      showPhysicalGrams,
+                    )
+                  : t("operations.noItemsInPool")
                 : t("dashboard.unavailable")}
             </p>
             {inspection?.goldOwnership.usedGoldHolding && (
