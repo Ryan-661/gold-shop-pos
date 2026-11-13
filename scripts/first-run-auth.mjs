@@ -8,20 +8,29 @@ export const OWNER_AUTH_COOLDOWN_MS = 1100;
 /** Delay helper shared by smoke drivers. */
 export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function assertFiniteTimestamp(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error("auth_cooldown_clock_stalled");
+  }
+  return value;
+}
+
 /** Compute milliseconds remaining before the next owner sign-in attempt clears cooldown. */
 export function remainingAuthCooldownMs(
   lastAttemptAt,
   nowMs,
   cooldownMs = OWNER_AUTH_COOLDOWN_MS,
 ) {
+  if (!Number.isFinite(cooldownMs) || cooldownMs <= 0) return 0;
   if (
     typeof lastAttemptAt !== "number" ||
     !Number.isFinite(lastAttemptAt) ||
-    lastAttemptAt <= 0 ||
-    !Number.isFinite(cooldownMs) ||
-    cooldownMs <= 0
+    lastAttemptAt <= 0
   ) {
     return 0;
+  }
+  if (typeof nowMs !== "number" || !Number.isFinite(nowMs)) {
+    return cooldownMs;
   }
   const elapsed = Math.max(0, nowMs - lastAttemptAt);
   return Math.max(0, cooldownMs - elapsed);
@@ -38,13 +47,13 @@ export async function waitForAuthCooldown({
   const safeSettle = Number.isFinite(settleMs) && settleMs > 0 ? settleMs : 0;
   const safeCooldown =
     Number.isFinite(cooldownMs) && cooldownMs > 0 ? cooldownMs : 0;
-  const enteredAt = now();
+  const enteredAt = assertFiniteTimestamp(now());
   const settleUntil = enteredAt + safeSettle;
   let waitedMs = 0;
   let stalled = 0;
 
   for (;;) {
-    const current = now();
+    const current = assertFiniteTimestamp(now());
     const settleRemaining = Math.max(0, settleUntil - current);
     const cooldownRemaining = remainingAuthCooldownMs(
       lastAttemptAt,
@@ -53,11 +62,12 @@ export async function waitForAuthCooldown({
     );
     const remaining = Math.max(settleRemaining, cooldownRemaining);
     if (remaining <= 0) return waitedMs;
-    await wait(remaining);
-    const after = now();
+    await wait(Math.ceil(remaining));
+    const after = assertFiniteTimestamp(now());
     if (after <= current) {
       stalled += 1;
-      if (stalled >= 3) return waitedMs;
+      // Fail closed rather than proceeding with authentication before cooldown can be verified.
+      if (stalled >= 3) throw new Error("auth_cooldown_clock_stalled");
       continue;
     }
     stalled = 0;
