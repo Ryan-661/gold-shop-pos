@@ -8,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { JewelryCheckoutPage } from "./JewelryCheckoutPage";
 import {
   JewelrySaleHistoryPage,
@@ -44,7 +44,19 @@ const finalize = vi.fn<JewelrySaleApi["finalize"]>(),
   recover = vi.fn<JewelrySaleApi["recover"]>(),
   protect = vi.fn<JewelrySaleApi["protect"]>(),
   print = vi.fn<JewelrySaleApi["print"]>(),
-  history = vi.fn<JewelrySaleApi["history"]>();
+  history = vi.fn<JewelrySaleApi["history"]>(),
+  detail = vi.fn<JewelrySaleApi["detail"]>();
+
+function ChangeSaleReference() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      id="change-sale-reference"
+      onClick={() => navigate("/sale-history?reference=SALE-000002")}
+    />
+  );
+}
 let changed: () => void;
 const mount = () =>
   render(
@@ -100,6 +112,7 @@ beforeEach(async () => {
     ok: true,
     value: { items: [saved], nextAfter: null },
   });
+  detail.mockResolvedValue({ ok: true, value: saved });
   Object.defineProperty(window, "jewelrySales", {
     configurable: true,
     value: {
@@ -110,7 +123,7 @@ beforeEach(async () => {
       finalize,
       print,
       history,
-      detail: async () => ({ ok: true, value: saved }),
+      detail,
     } satisfies JewelrySaleApi,
   });
   Object.defineProperty(window, "inventory", {
@@ -507,11 +520,24 @@ describe("development checkout and protected recovery", () => {
     ).toBe("");
   });
   it.each(["en", "my"] as const)(
-    "pre-populates search from ?reference= and auto-opens the matching sale voucher on load (%s)",
+    "pre-populates search from ?reference=, auto-opens the matching sale voucher on load, and syncs when ?reference= changes while mounted (%s)",
     async (language) => {
       await i18n.changeLanguage(language);
+      const second: SavedJewelrySale = {
+        ...saved,
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        reference: "SALE-000002",
+      };
+      history.mockImplementation(async ({ search }) => ({
+        ok: true,
+        value: {
+          items: search === "SALE-000002" ? [second] : [saved],
+          nextAfter: null,
+        },
+      }));
       render(
         <MemoryRouter initialEntries={["/sale-history?reference=SALE-000001"]}>
+          <ChangeSaleReference />
           <JewelrySaleHistoryPage />
         </MemoryRouter>,
       );
@@ -530,6 +556,54 @@ describe("development checkout and protected recovery", () => {
       expect(
         document.querySelector("[data-sale-voucher]")?.textContent,
       ).toContain("SALE-000001");
+
+      click("change-sale-reference");
+      await waitFor(() =>
+        expect(
+          (document.getElementById("sale-search") as HTMLInputElement).value,
+        ).toBe("SALE-000002"),
+      );
+      expect(document.querySelector("[data-sale-voucher]")).toBeNull();
+
+      change("sale-history-passphrase", "synthetic-private-passphrase");
+      click("sale-history-load");
+      await waitFor(() =>
+        expect(
+          document.querySelector("[data-sale-voucher]")?.textContent,
+        ).toContain("SALE-000002"),
+      );
+      expect(history).toHaveBeenLastCalledWith(
+        { search: "SALE-000002", after: null },
+        "synthetic-private-passphrase",
+      );
+    },
+  );
+  it.each(["en", "my"] as const)(
+    "loads a verified sale voucher directly by route :id via api.detail (%s)",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      render(
+        <MemoryRouter initialEntries={[`/sale-history/${saved.id}`]}>
+          <Routes>
+            <Route
+              path="/sale-history/:id"
+              element={<JewelrySaleHistoryPage />}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+      change("sale-history-passphrase", "synthetic-private-passphrase");
+      click("sale-history-load");
+      await waitFor(() =>
+        expect(
+          document.querySelector("[data-sale-voucher]")?.textContent,
+        ).toContain("SALE-000001"),
+      );
+      expect(detail).toHaveBeenCalledWith(
+        saved.id,
+        "synthetic-private-passphrase",
+      );
+      expect(history).not.toHaveBeenCalled();
     },
   );
   it("fails closed on corrupt/unavailable pending storage without discarding evidence", () => {

@@ -163,13 +163,13 @@ export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
         reference={record.reference}
         atUtc={record.atUtc}
       />
-      {record.prepared.command.review.entry.originalReference && (
+      {record.prepared.linkedSale && (
         <p>
           <Link
-            to={`/sale-history?reference=${encodeURIComponent(record.prepared.command.review.entry.originalReference)}`}
+            to={`/sale-history/${encodeURIComponent(record.prepared.linkedSale.id)}`}
           >
             {t("corrections.originalRecord")} (
-            {record.prepared.command.review.entry.originalReference})
+            {record.prepared.linkedSale.reference})
           </Link>
         </p>
       )}

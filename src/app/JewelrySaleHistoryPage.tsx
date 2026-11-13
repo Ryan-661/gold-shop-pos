@@ -1,5 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -133,14 +133,26 @@ export function JewelrySaleHistoryPage() {
     [sale, setSale] = useState<SavedJewelrySale>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const requestGeneration = useRef(0);
   const ownerAttempt = useOwnerAttempt(() => {
+    requestGeneration.current += 1;
     setBusy(false);
   });
+
+  useEffect(() => {
+    requestGeneration.current += 1;
+    setSearch(initialReference);
+    setPage(undefined);
+    setSale(undefined);
+    setError("");
+    setBusy(false);
+  }, [id, initialReference]);
 
   async function load(detailId?: string, after: string | null = null) {
     const sessionValid = ownerAttempt();
 
     if (!api || busy) return;
+    const request = ++requestGeneration.current;
     setBusy(true);
     setError("");
     setSale(undefined);
@@ -150,13 +162,13 @@ export function JewelrySaleHistoryPage() {
     try {
       if (detailId) {
         const result = await api.detail(detailId, passphrase);
-        if (!sessionValid()) return;
+        if (!sessionValid() || request !== requestGeneration.current) return;
 
         if (result.ok) setSale(result.value);
         else setError(result.error);
       } else {
         const result = await api.history({ search, after }, passphrase);
-        if (!sessionValid()) return;
+        if (!sessionValid() || request !== requestGeneration.current) return;
 
         if (result.ok) {
           setPage(result.value);
@@ -173,11 +185,11 @@ export function JewelrySaleHistoryPage() {
         } else setError(result.error);
       }
     } catch {
-      if (!sessionValid()) return;
+      if (!sessionValid() || request !== requestGeneration.current) return;
 
       setError("sale_storage_unavailable");
     } finally {
-      if (sessionValid()) {
+      if (sessionValid() && request === requestGeneration.current) {
         setBusy(false);
       }
     }

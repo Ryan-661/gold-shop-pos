@@ -380,7 +380,7 @@ describe("Customer buyback bilingual unsaved / protected flow", () => {
       expect(screen.getByText(i18n.t("buyback.printCancelled"))).toBeTruthy();
       expect(commit).not.toHaveBeenCalled();
     });
-    it(`${language}: links own-shop buyback vouchers to their original sale history reference`, async () => {
+    it(`${language}: links verified own-shop buybacks directly to their saved software sale`, async () => {
       await i18n.changeLanguage(language);
       const ownShopCommand = fixtureBuybackCommand(
         fixtureBuybackEntry({
@@ -394,6 +394,11 @@ describe("Customer buyback bilingual unsaved / protected flow", () => {
         prepared: {
           ...record.prepared,
           command: ownShopCommand,
+          linkedSale: {
+            id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            reference: "SALE-000001",
+            digest: "synthetic-linked-sale-digest",
+          },
         },
       };
       render(
@@ -405,8 +410,35 @@ describe("Customer buyback bilingual unsaved / protected flow", () => {
         name: `${i18n.t("corrections.originalRecord")} (SALE-000001)`,
       });
       expect(link.getAttribute("href")).toBe(
-        "/sale-history?reference=SALE-000001",
+        "/sale-history/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       );
+    });
+    it(`${language}: shows a known paper voucher reference without linking it to software history`, async () => {
+      await i18n.changeLanguage(language);
+      const paperRecord: SavedBuyback = {
+        ...record,
+        prepared: {
+          ...record.prepared,
+          command: fixtureBuybackCommand(
+            fixtureBuybackEntry({
+              source: "own_unverified",
+              originalReference: "BOOK-12",
+              voucherVerified: false,
+            }),
+          ),
+          linkedSale: null,
+        },
+      };
+      render(
+        <MemoryRouter>
+          <SavedBuybackVoucher record={paperRecord} />
+        </MemoryRouter>,
+      );
+      expect(document.body.textContent).toContain("BOOK-12");
+      expect(document.querySelector('a[href^="/sale-history/"]')).toBeNull();
+      expect(
+        document.querySelector('a[href*="/sale-history?reference="]'),
+      ).toBeNull();
     });
   }
   it("has Unicode Burmese key parity and fails closed on corrupt or unavailable pointer storage", () => {
