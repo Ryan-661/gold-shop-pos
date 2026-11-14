@@ -1,0 +1,98 @@
+{
+  "dateUtc": "2026-11-13",
+  "sourceCommit": "69556328cbbd3305da3d8d5cf6486376293106f8",
+  "currentMasterAfterPr64": "be7038550b7f8cf0e6f37e9d90e378d1642de7c1",
+  "candidateManifestSha256": "c4874f8aa998f5635715c713e41245fde31a58d3f038e766d8a3892582197ae0",
+  "freshIsolatedWorktreeChecks": {
+    "npmCi": "passed (added 298 packages from pinned package-lock.json, exit 0)",
+    "installElectron": "passed (44.10.2, exit 0)",
+    "typecheck": "passed (exit 0)",
+    "electronTypecheck": "passed (exit 0)",
+    "lint": "passed (exit 0)",
+    "targetedVitest": "passed (10 files, 102 tests in 7.14s, exit 0)",
+    "workstationBuild": "passed (exit 0)",
+    "workstationPackage": "passed (273 files, exit 0)",
+    "workstationVerify": "passed (273 unchanged files, exit 0)"
+  },
+  "freshInstalledKitChecks": {
+    "unmodifiedFirstRunSmokeRun1": {
+      "result": "failed",
+      "stage": "normal_restart",
+      "code": "signin_denied",
+      "diagnosis": "External driver signIn() waited 250ms while close+relaunch completed in ~968ms; SQLite rate_identity.blocked_until was 2026-11-13T16:23:32.475Z vs failure.json mtime 2026-11-13T16:23:32.443Z (32ms before LocalOwnerAuthority's 1000ms per-attempt auth cooldown expired).",
+      "setupScreenshotsInspected": [
+        "setup-en-desktop.png",
+        "setup-en-narrow.png",
+        "setup-my-desktop.png",
+        "setup-my-narrow.png"
+      ]
+    },
+    "unmodifiedFirstRunSmokeRun2": {
+      "result": "passed",
+      "exitCode": 0,
+      "stagesPassed": 9
+    },
+    "commissioningSuiteAll7Items": {
+      "result": "passed",
+      "exitCode": 0,
+      "stagesPassed": 9,
+      "cooldownWaitUsedMs": {
+        "initialSignIn": 0,
+        "preCloseSignIn": 105,
+        "relaunchSignIn": 198
+      },
+      "offlineOwnerSetup": {
+        "titleEn": "Gold Shop POS — Owner setup",
+        "titleMy": "Gold Shop POS — ဆိုင်ရှင် အကောင့် စတင်သတ်မှတ်ခြင်း",
+        "svgFavicon": "/assets/favicon-BAq12RTY.svg (200, image/svg+xml, 272 bytes)",
+        "icoFavicon": "/favicon.ico (200, image/x-icon, 1150 bytes)",
+        "localRequests": 6,
+        "externalRequests": 0,
+        "failedRequests": 0,
+        "consoleErrors": 0
+      },
+      "offlineNormalApp": {
+        "title": "Gold Shop POS",
+        "svgFavicon": "/assets/favicon-BAq12RTY.svg (200, image/svg+xml, 272 bytes)",
+        "icoFavicon": "/favicon.ico (200, image/x-icon, 1150 bytes)",
+        "localRequests": 24,
+        "externalRequests": 0,
+        "failedRequests": 0,
+        "consoleErrors": 0,
+        "postingState": "disabled",
+        "routineCredentialPrompts": 0,
+        "manualLockAndDeny": "passed",
+        "normalCloseAndFreshSignInOnReopen": "passed"
+      },
+      "postTestManifestVerify": "passed (273 unchanged files in installed copy and untouched candidate directory)"
+    },
+    "postPr64DeterministicFirstRunSmoke": {
+      "mergedPullRequest": 64,
+      "mergeCommit": "be7038550b7f8cf0e6f37e9d90e378d1642de7c1",
+      "reviewedHead": "f10153d4527a559d1104d77c41691d0b3b484fad",
+      "affectedVitest": "passed (11 files, 113 tests including 11 in electron/first-run-smoke.test.ts)",
+      "repeatedInstalledKitRuns": "passed (5 consecutive isolated runs at b0bba99d in 26,652-26,943 ms and 5 consecutive isolated runs at f10153d4 in 26,210-27,003 ms, all exit 0, all 9 stages passed, posting disabled)",
+      "postPr64CandidateVerify": "passed (273 unchanged candidate files matching c4874f8aa998f5635715c713e41245fde31a58d3f038e766d8a3892582197ae0 without rebuild)"
+    }
+  },
+  "reusedUpstreamEvidence": {
+    "note": "Reused from isolated integration verification against commit d8070095f39db5f0321ff161bd30fe5c7423e7f5 on branch temp/v1-integration-57-63 (not merged to master). Source diff between d8070095 and merged master 69556328 affects TASKS.md only (11 insertions, 11 deletions); PR #64 (69556328..be703855) affects only the external first-run smoke harness and validation docs.",
+    "fullVitestSuite": "118 files, 2563 tests passed (not freshly re-executed on 69556328 or be703855)",
+    "featureElectronSmokes": "desktop:smoke, desktop:smoke:dev, owner-session, operations, inventory, pawn, corrections, sales, buyback, exchange, posting smokes on d8070095"
+  },
+  "dependencyAuditFindings": {
+    "all": { "moderate": 11, "high": 0, "critical": 0, "total": 11 },
+    "productionOnly": { "moderate": 5, "high": 0, "critical": 0, "total": 5 },
+    "status": "tracked without suppression or forced overrides"
+  },
+  "pendingAcceptanceGates": [
+    "Native-speaker Burmese/English wording and UI review",
+    "Physical keyboard and Myanmar IME entry",
+    "Physical A5 printer and barcode scanner checks",
+    "Real Windows OS lock and suspend/resume transitions",
+    "Fresh non-developer Windows OS-user setup with physically disconnected network",
+    "Replacement-machine protected backup recovery drill",
+    "Local legal/KYC review",
+    "Owner opening stock/cash/paper-pawn decisions and explicit live posting/cutover authorization"
+  ]
+}
