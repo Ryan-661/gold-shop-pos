@@ -1,0 +1,84 @@
+{
+  "candidateLabel": "SYNTHETIC-COMMISSIONING-6955632",
+  "purpose": "Post-merge synthetic workstation candidate preparation and commissioning only; not an accepted release, live use, activation, or cutover authorization",
+  "sourceCommit": "69556328cbbd3305da3d8d5cf6486376293106f8",
+  "sourceTree": "7c552371daa20f6382e1376ef35fcfba46fd2bb3",
+  "currentMasterAfterPr64": "be7038550b7f8cf0e6f37e9d90e378d1642de7c1",
+  "pr64Note": "PR #64 (merged at be703855 from f10153d4) changed only the external first-run smoke harness and validation docs; candidate SYNTHETIC-COMMISSIONING-6955632 remains frozen at 69556328 without rebuild",
+  "mergedPullRequestsIncluded": [62, 63, 57, 58, 59, 60, 61],
+  "buildWorktree": "C:\\Dev\\Projects\\gold-shop-pos-candidate-6955632-synthetic",
+  "workingTreeCleanAtPackaging": true,
+  "sourceStatusAtPackaging": "",
+  "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "sourceFilesMatchedToGitBlobs": 400,
+  "lockfileMatchesCommit": true,
+  "lockfileSha256": "eaa367f21d0b54132e9468fc13bf568d229e798d4a996cc7bbd1322e08f0eb29",
+  "candidateFormat": "gold-shop-workstation-candidate-v2",
+  "postingCapability": "owner-authorized-operational-v1",
+  "defaultPosting": "disabled",
+  "applicationVersion": "0.1.0",
+  "host": {
+    "platform": "win32",
+    "architecture": "x64",
+    "osVersion": "10.0.26300.0",
+    "node": "v24.20.0",
+    "npm": "11.19.0"
+  },
+  "bundledRuntime": {
+    "electron": "44.10.2",
+    "node": "24.22.2",
+    "chromium": "152.0.7977.169",
+    "sqlite": "3.53.4"
+  },
+  "candidateOutputDirectory": "C:\\Users\\R\\AppData\\Local\\Temp\\pos-candidate-6955632-1421a349\\GoldShopPOS-SYNTHETIC-COMMISSIONING-6955632",
+  "candidateManifestSha256": "c4874f8aa998f5635715c713e41245fde31a58d3f038e766d8a3892582197ae0",
+  "distributedFileCount": 273,
+  "keyArtifacts": {
+    "GoldShopPOS.exe": {
+      "bytes": 246294016,
+      "sha256": "05e472fd3b2159c8965e7113cbea05ef3c1ca3419f779ea3af4e2da8e40f13be"
+    },
+    "OwnerSetup.cmd": {
+      "bytes": 52,
+      "sha256": "71e3b64dbf3a9b7b8d632bfc23f576882c8f43e45b69dcdd7cde355c2682b13d"
+    },
+    "FIRST-RUN.txt": {
+      "bytes": 813,
+      "sha256": "baccc8a23c6c416e97acae5bdb212efbf41cb910a8a6e846c06e68d11be060d3"
+    },
+    "REHEARSAL-ONLY.txt": {
+      "bytes": 480,
+      "sha256": "9a19b09cd91a4ea3c310067c7d942ce12b6a67e1ba7354a18580c6b6f06633ac"
+    },
+    "resources/app/package.json": {
+      "bytes": 127,
+      "sha256": "2689c8148b9ada5672e218adaa9b7d5397700710018fa6123fe445d12cc6dd6a"
+    },
+    "resources/app/dist/favicon.ico": {
+      "bytes": 1150,
+      "sha256": "7418bc048af9cac89c365f4cdf195ce2be4ac32dd86ac4636b1a18de7dada681"
+    },
+    "resources/app/dist-owner-setup/favicon.ico": {
+      "bytes": 1150,
+      "sha256": "7418bc048af9cac89c365f4cdf195ce2be4ac32dd86ac4636b1a18de7dada681"
+    },
+    "resources/app/dist/assets/favicon-BAq12RTY.svg": {
+      "bytes": 272,
+      "sha256": "c8f53addc74b016e941c1950be0f81e83646b23f1b4c591c01be493d397b662b"
+    },
+    "resources/app/dist-owner-setup/assets/favicon-BAq12RTY.svg": {
+      "bytes": 272,
+      "sha256": "c8f53addc74b016e941c1950be0f81e83646b23f1b4c591c01be493d397b662b"
+    },
+    "resources/app/dist-electron/normal-entry-modules.json": {
+      "bytes": 4033,
+      "sha256": "66b038e9161e1a6eea9af1ab41e1a5785b03f6c10c162c99622637a7384a3774",
+      "moduleCount": 118
+    }
+  },
+  "normalPackageHygiene": {
+    "testSmokeFixtureRehearsalModulesInNormalGraph": 0,
+    "testFixtureCredentialSqliteFilesInAppBundle": 0,
+    "electronDefaultAppPresentHarmlesslyOutsideAppDir": "resources/default_app.asar"
+  }
+}
