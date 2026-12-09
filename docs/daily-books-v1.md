@@ -20,6 +20,15 @@ Enter opening cash, then additional cash-in/out with a positive amount and nonem
 
 Sales use saved final amounts and applied cash, excluding tender/change. Pawn payouts are principal outflows; repayments separate principal from interest actually received, including partial interest. Principal is not income. MMQR/bank inflows/outflows remain separate. Collateral return contributes no payment. Sales revenue is not profit; unknown costs are never invented. Pricing, rounding, interest and custody behavior remain unchanged.
 
+### Reconciliation with Buyback, Gold Exchange, and Narrow Corrections
+
+In the synchronized V1 implementation ([`DailyBooksStore.#sources`](../electron/books/store.ts) and [`dailyBooks.ts`](../src/core/operations/dailyBooks.ts)):
+
+- `DailyBooksStore.#sources` aggregates completed records across `sales.bookTransactions(tx)`, `pawns.bookTransactions(tx)`, and `buybacks.bookTransactions(tx)` (`kind: "buyback_out"`), plus cash-only `sale_refund` / `pawn_refund` movements from [Narrow Owner Corrections v1](owner-corrections-v1.md).
+- `expectedBookCash` equals `opening + cashSales + cashPawnRepayments - cashLoanPayouts + cashIn - cashOut - cashSaleRefunds - cashPawnRefunds - cashBuybackPayouts`.
+- Gold Exchange pairs (`sale` + `buyback_out` sharing `exchangeId` and `atUtc`) verify `exchangeOffset === min(sale.total, buyback.total)` and `cash + mmqr + bank + offset === total` per leg. Only actual net cash, MMQR, and bank settlements enter cash-drawer expected cash (`cashBuybackPayouts`, `cashSales`) and electronic inflows/outflows (`mmqrIn`, `mmqrOut`, `bankIn`, `bankOut`); gross `buybackPurchases` and `exchangeOffset` are tracked separately without inventing double-counted cash movements.
+- Protected archive support now extends beyond V3 through V6–V8 alongside [Customer Gold Buyback v1](customer-gold-buyback-v1.md), [Gold Exchange v1](gold-exchange-v1.md), and [Stocktaking v1](stocktaking-v1.md).
+
 ## Schema, consistency and recovery — engineering decisions
 
 Migration **6, `isolated-daily-books-v1`**, leaves migrations 1–5 byte-identical. Four STRICT tables hold Windows-protected pending requests, immutable book events, audit bindings and committed/abandoned resolutions. Branch/owner/device foreign keys, per-day revision uniqueness, one opening per date, payload hashes, bound SQL and immutable-history triggers enforce this narrow schema. Original reasons and normalized whole-MMK values survive unchanged. This reconciles the cash-book-specific schema gate only; unrelated schema and privacy/retention prerequisites remain OPEN.

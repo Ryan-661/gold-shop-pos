@@ -1,5 +1,25 @@
 # SQLite foundation and proposed business data model
 
+## Current V1 Schema & Archive Catalog (Migrations 1–11 / Archives V1–V8)
+
+[`APP_MIGRATIONS`](../electron/appMigrations.ts) applies 11 contiguous reviewed SQLite migrations, and [`electron/recovery/service.ts`](../electron/recovery/service.ts) validates protected portable backup formats `GOLD-PROTECTED-BACKUP-V1` through `V8` (verified older archives upgrade only fresh restore targets):
+
+| Version | Migration Identity (`APP_MIGRATIONS`) | Archive Version            | Capability                                                            |
+| ------- | ------------------------------------- | -------------------------- | --------------------------------------------------------------------- |
+| 1       | `local-owner-shop-rates-v1`           | —                          | [Gold Rate Management v1](gold-rate-v1.md)                            |
+| 2       | `shop-inventory-registration-v1`      | —                          | [Inventory v1](inventory-v1.md)                                       |
+| 3       | `isolated-jewelry-sale-v1`            | —                          | [Jewelry Sale v1](jewelry-sale-v1.md)                                 |
+| 4       | `protected-profile-recovery-v1`       | `GOLD-PROTECTED-BACKUP-V1` | [Protected Backup & Restore v1](protected-backup-restore-v1.md)       |
+| 5       | `isolated-pawn-desk-v1`               | `GOLD-PROTECTED-BACKUP-V2` | [Pawn Desk v1](pawn-desk-v1.md)                                       |
+| 6       | `isolated-daily-books-v1`             | `GOLD-PROTECTED-BACKUP-V3` | [Daily Books v1](daily-books-v1.md)                                   |
+| 7       | `isolated-owner-corrections-v1`       | `GOLD-PROTECTED-BACKUP-V4` | [Narrow Owner Corrections v1](owner-corrections-v1.md)                |
+| 8       | `operational-posting-boundary-v1`     | `GOLD-PROTECTED-BACKUP-V5` | [Operational Posting Boundary v1](operational-posting-boundary-v1.md) |
+| 9       | `customer-gold-buyback-v1`            | `GOLD-PROTECTED-BACKUP-V6` | [Customer Gold Buyback v1](customer-gold-buyback-v1.md)               |
+| 10      | `gold-exchange-v1`                    | `GOLD-PROTECTED-BACKUP-V7` | [Gold Exchange v1](gold-exchange-v1.md)                               |
+| 11      | `owner-stocktaking-v1`                | `GOLD-PROTECTED-BACKUP-V8` | [Stocktaking v1](stocktaking-v1.md)                                   |
+
+(`Operations Desk v1` is a read-only projection adding zero migrations; earlier per-milestone historical sections remain preserved below.)
+
 ## Stocktaking v1 — bounded schema addition
 
 Migration 11 appends immutable count/snapshot/event-audit/retry tables to the existing database. [Scope, exact evidence, engineering bounds and recovery](stocktaking-v1.md#engineering-implementation). This reconciles the schema gate only for approved counting/reporting; no inventory correction, financial write or unrelated schema prerequisite is waived. Applied migrations and official counters remain unchanged. V8 archives include counts and pending requests; supported older catalogs remain verified before target-only upgrade. Review pending; no live activation.

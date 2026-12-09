@@ -1090,8 +1090,8 @@ The following remain OPEN:
 - remaining final checkout charges, discounts, rounding and worked totals
 - authority to set item-specific workshop/profit equivalents and any additional charge rules
 - discount rules
-- buyback formula
-- exchange formula
+- buyback valuation/formulas outside confirmed bounded Customer Gold Buyback v1 (#27)
+- exchange valuation/formulas outside confirmed bounded Gold Exchange v1 (#28)
 
 ## Pawn
 
@@ -1108,7 +1108,7 @@ Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 ## Operations
 
 - payment methods outside the confirmed bounded sale and Pawn Desk v1 policies
-- refund/reversal rules
+- general refund/reversal rules outside confirmed Narrow Owner Corrections v1
 - sales receipt/pawn ticket actual branch identity/codes, final uniqueness constraints, counter storage/resource limits and future branch/device allocation relationships; approved `SALE-`/`PAWN-` formats, initial start at 1 and minimum six-digit padding, initial branch ownership, automatic unique assignment only at finalized-and-saved sale/new-pawn-contract completion, separate continuous sequences and no calendar-year reset are confirmed above
 - unused reservation/allocation mechanics, failed attempts, retries, uncertain commit outcomes, reprints, void authority, gaps and offline/restore numbering safeguards; numbers attached to finalized, saved records are permanently retained and never released for reassignment
 - barcode/QR numbering format
@@ -1120,8 +1120,8 @@ Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 - manager approval thresholds
 - printer model
 - barcode scanner model
-- backup destination
-- restore authorization
+- shop operational backup destination/cadence outside confirmed Protected backup and restore v1 direction (native dialog/removable drive + independent verification fingerprint and dual-passphrase restore)
+- restore authorization outside confirmed Protected backup and restore v1 direction (owner-supervised fresh-target restore with continuity lock)
 - cloud synchronization policy
 
 ## Compliance
