@@ -58,11 +58,13 @@ Execute on a **fresh non-developer Windows OS account** with **physically discon
 | `2.5` | Normal app launch, mutual exclusion & session flow | Open `GoldShopPOS.exe` while `OwnerSetup.cmd` is closed: sign-in is required (no auto-login). Open `OwnerSetup.cmd` while POS runs: setup shows profile busy/excluded. Navigate routine views with zero extra passphrase prompts; click **Lock** to verify protected figures clear immediately. Confirm Settings shows `posting: disabled`.   | `[ ]`                    |                               |
 | `2.6` | Normal close, restart & post-exit integrity        | Close `GoldShopPOS.exe` normally (no crash/error dialog), reopen `GoldShopPOS.exe` while still physically offline, confirm fresh sign-in is required, and re-verify unchanged `candidate-manifest.json` / `273`-file kit hashes after exit.                                                                                                   | `[ ]`                    |                               |
 
+> **Profile hygiene before Step 5:** Step `2.3` enrolls a synthetic owner into `%APPDATA%\gold-shop-pos-v1` on this Windows account, and `OwnerSetup.cmd` intentionally refuses to replace or re-enroll an existing profile. Before any future separately authorized Step 5 operational cutover, either switch to a dedicated clean Windows account or remove/archive that synthetic rehearsal profile directory first.
+
 ---
 
 ## 3. Step 3 — Human Wording, Physical Myanmar IME, Barcode Scanner & Physical A5 Printer (Synthetic Data Only)
 
-Perform interactive checks in a **synthetic profile** (or isolated synthetic `--sales-lab` profile for write-enabled synthetic print samples—never enter real customer/shop data). Print to PDF does **not** satisfy item `3.4`.
+Perform interactive UI/IME checks in the synthetic profile from Step 2 (never enter real customer/shop data). Because packaged `GoldShopPOS.exe` ignores `--sales-lab` (`!app.isPackaged` in `electron/main.ts`) and, with `defaultPosting: disabled`, only writes Rates, Inventory, and Stocktaking—not new financial sales, buybacks, exchanges, or pawns—use the supported V8 restore flow for saved financial print samples: generate and export a rich synthetic V8 `.posbackup` (covering synthetic `SALE-…`, `BUY-…`, Gold Exchange, `PAWN-…`, Corrections, Daily Books close, and Stocktaking counts) from an isolated checkout `npm run sales:lab` profile on the source machine, log its pre-export totals/counters and public owner-verification fingerprint in Section `4.1`, and restore that synthetic archive into packaged `GoldShopPOS.exe` on the physically separate machine (Section `4.2`; restored synthetic archives preserve `purpose: synthetic` and `state: disabled`). Once authenticated, physically print all five saved A5 document types (`3.4.1`–`3.4.5`) directly from packaged `GoldShopPOS.exe` while `posting: disabled`. Print to PDF does **not** satisfy item `3.4`.
 
 ### 3.1 Native-Speaker English & Burmese UI Wording Review
 
@@ -100,6 +102,8 @@ Scanner Make/Model & Interface (e.g., USB HID + Enter suffix): `_fill in_`
 
 ### 3.4 Physical A5 Printer Checks (Both English & Burmese Physical Paper)
 
+Print saved synthetic vouchers and reports (`3.4.1`–`3.4.5`) directly from the restored synthetic V8 profile in packaged `GoldShopPOS.exe` (`purpose: synthetic`, `state: disabled`).
+
 Printer Model, Driver, Paper Size (`A5`), Tray/Margin Settings: `_fill in_`
 
 | ID      | Saved Document Type                          | Physical EN (`[ ]`) | Physical MY (`[ ]`) | Key Verification Criteria (Paper Output)                                                                                                                             | Notes / Page Count |
@@ -117,6 +121,8 @@ Printer Model, Driver, Paper Size (`A5`), Tray/Margin Settings: `_fill in_`
 Must run between **two physically separate machines** (never count a same-machine folder/account drill as replacement-machine acceptance). See [Protected Backup & Restore v1](protected-backup-restore-v1.md).
 
 ### 4.1 Source Machine Pre-Export Log (Synthetic Source Profile)
+
+To exercise all V8 tables (`SALE-…`, `BUY-…`, Gold Exchange, `PAWN-…`, Corrections, Daily Books close, and Stocktaking counts) without activating operational posting, create and export the synthetic `.posbackup` from an isolated checkout `npm run sales:lab` profile on the source machine before transferring only the portable kit (`273` files) and `.posbackup` to the physically separate replacement machine.
 
 | Field                                                         | Pre-Export Recorded Value (Independent of `.posbackup`) |
 | ------------------------------------------------------------- | ------------------------------------------------------- |
@@ -172,4 +178,4 @@ Stop commissioning immediately and resolve before proceeding if any of the follo
 Completing Sections `1`–`4` records physical & human commissioning evidence on **synthetic** profiles only. Real operational cutover (Step 5) remains a separate, explicitly owner-authorized phase following [First Workstation Release](first-workstation-release.md#supervised-cutover-sequence--not-yet-executable) and [Operational Posting Boundary v1](operational-posting-boundary-v1.md):
 
 1. Complete local legal/KYC review and owner sign-off on opening stock sheets, cutover-day opening cash, paper-pawn supporting register custodianship, and backup destination/cadence.
-2. On a **fresh empty operational profile** (never reusing any synthetic/lab profile): enroll owner via `OwnerSetup.cmd` → designate profile `operational` while empty → register approved opening stock & confirm daily rates → complete owner-authenticated posting activation with the independently verified candidate digest → record Daily Books opening cash and take an immediate Day-0 protected backup.
+2. On a **fresh empty operational profile** (never reusing any synthetic/lab profile—if the target Windows account was used for Step 2, switch to a dedicated clean Windows account or remove/archive the synthetic `%APPDATA%\gold-shop-pos-v1` directory first because `OwnerSetup.cmd` refuses re-enrollment on an existing profile): enroll owner via `OwnerSetup.cmd` → designate profile `operational` while empty → register approved opening stock & confirm daily rates → complete owner-authenticated posting activation with the independently verified candidate digest → record Daily Books opening cash and take an immediate Day-0 protected backup.
