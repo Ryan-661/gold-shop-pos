@@ -2,7 +2,7 @@
 
 ## Packaged first-run status
 
-[Packaged First-Run & Workstation Commissioning](packaged-first-run.md) supplies the previously missing offline enrollment utility alongside the normal portable executable. Setup and sign-in are separate, and enrollment leaves posting disabled. [Targeted installed-kit evidence and pending checks](validation/packaged-first-run.md) do not replace opening-data, replacement-machine recovery, human/hardware or deployment acceptance. Earlier candidate evidence below remains historical; preserved candidates were not rebuilt or modified.
+[Packaged First-Run & Workstation Commissioning](packaged-first-run.md) supplies the previously missing offline enrollment utility alongside the normal portable executable. Setup and sign-in are separate, and enrollment leaves posting disabled. [Targeted installed-kit evidence and pending checks](validation/packaged-first-run.md) do not replace opening-data, replacement-machine recovery, human/hardware or deployment acceptance. Use the printable [Physical & Human Commissioning Checklist](physical-commissioning-checklist.md) to record off-repo Steps 1–4 hardware, offline OS-user, peripheral, native-speaker wording/IME, and physical replacement-machine V8 restore evidence before Step 5 cutover review. Earlier candidate evidence below remains historical; preserved candidates were not rebuilt or modified.
 
 ## Operational posting implementation — review pending
 
