@@ -1107,9 +1107,9 @@ Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 
 ## Operations
 
-- payment methods outside the confirmed bounded sale and Pawn Desk v1 policies
+- payment methods outside the confirmed bounded Jewelry Sale v1, Customer Gold Buyback v1 (#27), Gold Exchange v1 (#28), and Pawn Desk v1 policies
 - general refund/reversal rules outside confirmed Narrow Owner Corrections v1
-- sales receipt/pawn ticket actual branch identity/codes, final uniqueness constraints, counter storage/resource limits and future branch/device allocation relationships; approved `SALE-`/`PAWN-` formats, initial start at 1 and minimum six-digit padding, initial branch ownership, automatic unique assignment only at finalized-and-saved sale/new-pawn-contract completion, separate continuous sequences and no calendar-year reset are confirmed above
+- sales receipt/buyback voucher/pawn ticket actual branch identity/codes, final uniqueness constraints, counter storage/resource limits and future branch/device allocation relationships; approved `SALE-`/`BUY-`/`PAWN-` formats, initial start at 1 and minimum six-digit padding, initial branch ownership, automatic unique assignment only at finalized-and-saved completion, separate continuous sequences and no calendar-year reset are confirmed above
 - unused reservation/allocation mechanics, failed attempts, retries, uncertain commit outcomes, reprints, void authority, gaps and offline/restore numbering safeguards; numbers attached to finalized, saved records are permanently retained and never released for reassignment
 - barcode/QR numbering format
 - branch IDs
