@@ -1,5 +1,9 @@
 # Shop decisions and open questions before live transactions
 
+## Shop Expenses v1 — approved subset
+
+The [five owner-confirmed rules](shop-rules.md#shop-expenses-v1--confirmed) resolve owner-session authority, today-only `Asia/Yangon` dating, configurable preset categories (`src/config/expense-categories.json`), exact whole-MMK `Cash`/`MMQR`/`Bank`/`Mixed` Daily Books cash/electronic outflow integration, continuous `EXP-000001` numbering, bilingual A5 voucher printing, immutable records, Narrow Owner Corrections payee/description annotations, and fresh-passphrase all-cash expense reversals with `GOLD-PROTECTED-BACKUP-V9` recovery. Backdated expenses, non-cash/mixed reversals, credit/payable ledgers, P&L/tax accounting, non-owner permissions, and live deployment acceptance remain OPEN or unavailable. [Implementation scope](shop-expenses-v1.md).
+
 ## Stocktaking v1 — approved subset
 
 The [six owner-confirmed rules and handoff provenance](shop-rules.md#stocktaking-v1--confirmed) resolve routine owner authority, available-retail scope, frozen expected population/stale-count rejection, scan observations and immutable reports with printing/recovery. Inventory corrections, write-offs, ownership/custody/weight/cash adjustments remain outside this authority. Human/hardware/deployment checks and all other OPEN/PROVISIONAL rules remain unresolved. [Implementation scope](stocktaking-v1.md).
@@ -16,7 +20,7 @@ This register separates confirmed decisions from provisional proposals and unans
 - **PROVISIONAL:** a documented proposal/default still awaiting final confirmation; keep it configurable and do not promote it to a permanent rule.
 - **OPEN:** an answer or implementation prerequisite has not been confirmed. Do not infer one from a worked example or a mathematical conversion.
 
-Browser-only `npm run dev` still has no live checkout, pawn, payment or approval actions. On the Windows Electron desktop host, bounded V1 owner-session workflows across Migrations 1–11 (Rates, Inventory, Jewelry Sale, Buyback, Gold Exchange, Pawn Desk, Daily Books, Narrow Owner Corrections, Stocktaking, Operations Desk, Operational Posting Boundary, and V1–V8 Protected Backup & Restore) are implemented on `master` with **live operational financial posting disabled by default**. Remaining rules outside those bounded V1 scopes require exact written decisions and worked examples; legal questions require qualified local review.
+Browser-only `npm run dev` still has no live checkout, pawn, payment or approval actions. On the Windows Electron desktop host, bounded owner-session workflows across Migrations 1–12 (Rates, Inventory, Jewelry Sale, Buyback, Gold Exchange, Pawn Desk, Daily Books, Narrow Owner Corrections, Stocktaking, Operations Desk, Shop Expenses v1, Operational Posting Boundary, and V1–V9 Protected Backup & Restore) are implemented with **live operational financial posting disabled by default**. Remaining rules outside those bounded scopes require exact written decisions and worked examples; legal questions require qualified local review.
 
 ## Narrow Owner Corrections v1 — resolved subset
 

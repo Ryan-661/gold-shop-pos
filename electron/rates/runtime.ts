@@ -1,6 +1,7 @@
 import { GoldExchangeStore } from "../exchange/store.js";
 import { StocktakingStore } from "../stocktaking/store.js";
 import { CustomerBuybackStore } from "../buyback/store.js";
+import { ShopExpenseStore } from "../expenses/store.js";
 import { OwnerCorrectionsStore } from "../corrections/store.js";
 import { OperationsDeskStore } from "../operations/store.js";
 import { app } from "electron";
@@ -117,6 +118,13 @@ export function openRateRuntime(
       salesLab,
       pawns.restoredReadOnly,
     );
+    const expenses = new ShopExpenseStore(
+      connection,
+      store.owner,
+      windowsSaleProtection,
+      salesLab,
+      pawns.restoredReadOnly,
+    );
     const books = new DailyBooksStore(
       connection,
       store.owner,
@@ -126,6 +134,7 @@ export function openRateRuntime(
       salesLab,
       pawns.restoredReadOnly,
       buybacks,
+      expenses,
     );
     const corrections = new OwnerCorrectionsStore(
       connection,
@@ -135,6 +144,7 @@ export function openRateRuntime(
       windowsSaleProtection,
       salesLab,
       pawns.restoredReadOnly,
+      expenses,
     );
     const operations = new OperationsDeskStore(
       connection,
@@ -162,6 +172,7 @@ export function openRateRuntime(
       operations,
       buybacks,
       exchanges,
+      expenses,
       connection,
       enrollmentPath,
     };

@@ -10,6 +10,7 @@ import {
 import { assessPawn, pawnMoney, type PawnState } from "../pawn/desk";
 import type { PawnEvent } from "../../services/pawnDesk";
 import type { SavedJewelrySale } from "../../services/jewelrySale";
+import type { SavedExpense } from "../../services/shopExpenses";
 
 export type CorrectionCode =
   | "invalid_correction"
@@ -27,7 +28,7 @@ export function correctionFail(
 ): never {
   throw new CorrectionError(code);
 }
-export type CorrectionKind = "sale" | "pawn";
+export type CorrectionKind = "sale" | "pawn" | "expense";
 export type CorrectionField =
   "customer_name" | "customer_address" | "customer_phone" | "item_description";
 export interface CorrectionCommand {
@@ -61,7 +62,7 @@ export function captureCorrectionCommand(value: unknown): CorrectionCommand {
       "originalItemReceived",
     ]);
     if (
-      (d.kind !== "sale" && d.kind !== "pawn") ||
+      (d.kind !== "sale" && d.kind !== "pawn" && d.kind !== "expense") ||
       (d.operation !== "describe" && d.operation !== "reverse") ||
       typeof d.expectedBasis !== "string" ||
       !/^[a-f0-9]{64}$/.test(d.expectedBasis) ||
@@ -71,14 +72,18 @@ export function captureCorrectionCommand(value: unknown): CorrectionCommand {
     )
       return correctionFail();
     const descriptive = d.operation === "describe";
-    if (
-      descriptive
-        ? ![
+    const allowedFields =
+      d.kind === "expense"
+        ? ["customer_name", "item_description"]
+        : [
             "customer_name",
             "customer_address",
             "customer_phone",
             "item_description",
-          ].includes(d.field as string) ||
+          ];
+    if (
+      descriptive
+        ? !allowedFields.includes(d.field as string) ||
           typeof d.field !== "string" ||
           typeof d.replacement !== "string" ||
           d.sameCustomer !== true ||
@@ -137,6 +142,15 @@ export type CorrectionContext =
       readonly state: PawnState;
       readonly lastEvent: PawnEvent;
       readonly beforePayment: PawnState | null;
+    }
+  | {
+      readonly kind: "expense";
+      readonly targetId: string;
+      readonly reference: string;
+      readonly revision: string;
+      readonly lastCorrectionId: string | null;
+      readonly expense: SavedExpense;
+      readonly reversed: boolean;
     };
 export interface CorrectionPlan {
   readonly revision: string;
@@ -155,6 +169,12 @@ export function correctionOriginalText(
   c: CorrectionContext,
   field: CorrectionField,
 ): string {
+  if (c.kind === "expense") {
+    const cmd = c.expense.prepared.command;
+    if (field === "customer_name") return cmd.payee;
+    if (field === "item_description") return cmd.description;
+    return correctionFail();
+  }
   const customer =
     c.kind === "sale"
       ? c.sale.command.customer
@@ -202,6 +222,17 @@ export function planOwnerCorrection(
         BigInt(bookMoney(p.cash)) *
           BigInt(context.sale.checkout.payable.denominator) !==
           BigInt(context.sale.checkout.payable.numerator)
+      )
+        return correctionFail("correction_unavailable");
+      refund = bookMoney(p.cash);
+    } else if (context.kind === "expense") {
+      const cmd = context.expense.prepared.command;
+      const p = cmd.payment;
+      if (
+        context.reversed ||
+        bookMoney(p.mmqr) !== "0" ||
+        bookMoney(p.bank) !== "0" ||
+        bookMoney(p.cash) !== bookMoney(cmd.totalMmk, true)
       )
         return correctionFail("correction_unavailable");
       refund = bookMoney(p.cash);

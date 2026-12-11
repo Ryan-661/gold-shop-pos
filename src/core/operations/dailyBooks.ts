@@ -77,7 +77,9 @@ export interface BookTransaction {
     | "pawn_in"
     | "sale_refund"
     | "pawn_refund"
-    | "buyback_out";
+    | "buyback_out"
+    | "expense_out"
+    | "expense_reversal";
   readonly cash: string;
   readonly mmqr: string;
   readonly bank: string;
@@ -90,6 +92,9 @@ export interface BookTotals {
   readonly buybackPurchases?: string;
   readonly cashBuybackPayouts?: string;
   readonly buybackPayouts?: string;
+  readonly cashExpensePayouts?: string;
+  readonly expensePayouts?: string;
+  readonly cashExpenseReversals?: string;
   readonly cashSaleRefunds?: string;
   readonly cashPawnRefunds?: string;
   readonly principalRefunded?: string;
@@ -134,6 +139,11 @@ export function totalBookTransactions(
   let cashBuybackPayouts = 0n,
     buybackPayouts = 0n,
     hasBuyback = false;
+  let cashExpensePayouts = 0n,
+    expensePayouts = 0n,
+    cashExpenseReversals = 0n,
+    hasExpense = false,
+    hasExpenseReversal = false;
   let saleRefunds = 0n,
     pawnRefunds = 0n,
     principalRefunded = 0n,
@@ -197,6 +207,25 @@ export function totalBookTransactions(
       cashBuybackPayouts += cash;
       buybackPayouts += cash + mmqr + bank;
       buybackPurchases += total;
+    } else if (e.kind === "expense_out") {
+      if (principal || interest || total <= 0n)
+        return bookFail("book_storage_unavailable");
+      hasExpense = true;
+      cashExpensePayouts += cash;
+      expensePayouts += total;
+    } else if (e.kind === "expense_reversal") {
+      if (
+        mmqr ||
+        bank ||
+        principal ||
+        interest ||
+        cash !== total ||
+        total <= 0n
+      )
+        return bookFail("book_storage_unavailable");
+      hasExpenseReversal = true;
+      cashExpenseReversals += cash;
+      continue;
     } else if (e.kind === "pawn_out") {
       if (total !== principal || interest)
         return bookFail("book_storage_unavailable");
@@ -209,7 +238,11 @@ export function totalBookTransactions(
       sums.principalRepaid += principal;
       sums.interestReceived += interest;
     } else return bookFail("book_storage_unavailable");
-    if (e.kind === "pawn_out" || e.kind === "buyback_out") {
+    if (
+      e.kind === "pawn_out" ||
+      e.kind === "buyback_out" ||
+      e.kind === "expense_out"
+    ) {
       sums.mmqrOut += mmqr;
       sums.bankOut += bank;
     } else {
@@ -247,6 +280,17 @@ export function totalBookTransactions(
           buybackPayouts: buybackPayouts.toString(),
         }
       : {}),
+    ...(hasExpense
+      ? {
+          cashExpensePayouts: cashExpensePayouts.toString(),
+          expensePayouts: expensePayouts.toString(),
+        }
+      : {}),
+    ...(hasExpenseReversal
+      ? {
+          cashExpenseReversals: cashExpenseReversals.toString(),
+        }
+      : {}),
     ...(hasRefund
       ? {
           cashSaleRefunds: saleRefunds.toString(),
@@ -272,7 +316,9 @@ export function expectedBookCash(
     BigInt(cashOut) -
     BigInt(totals.cashSaleRefunds ?? "0") -
     BigInt(totals.cashPawnRefunds ?? "0") -
-    BigInt(totals.cashBuybackPayouts ?? "0")
+    BigInt(totals.cashBuybackPayouts ?? "0") -
+    BigInt(totals.cashExpensePayouts ?? "0") +
+    BigInt(totals.cashExpenseReversals ?? "0")
   ).toString();
 }
 export function bookDiscrepancy(actual: string, expected: string): string {

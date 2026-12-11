@@ -130,6 +130,19 @@ export function ReportsPage({
                 inspection.selectedPaymentChannels.cash.manualInMmk,
               )}
             </dd>
+            {inspection.selectedPaymentChannels.cash.expenseReversalsInMmk !==
+              undefined && (
+              <>
+                <dt>{t("books.totals.cashExpenseReversals")}</dt>
+                <dd>
+                  {formatOperationsMmk(
+                    t,
+                    inspection.selectedPaymentChannels.cash
+                      .expenseReversalsInMmk,
+                  )}
+                </dd>
+              </>
+            )}
             <dt>{t("operations.reports.cashTotalIn")}</dt>
             <dd>
               {formatOperationsMmk(
@@ -146,6 +159,19 @@ export function ReportsPage({
                     t,
                     inspection.selectedPaymentChannels.cash
                       .buybackPayoutsOutMmk,
+                  )}
+                </dd>
+              </>
+            )}
+            {inspection.selectedPaymentChannels.cash.expensePayoutsOutMmk !==
+              undefined && (
+              <>
+                <dt>{t("books.totals.cashExpensePayouts")}</dt>
+                <dd>
+                  {formatOperationsMmk(
+                    t,
+                    inspection.selectedPaymentChannels.cash
+                      .expensePayoutsOutMmk,
                   )}
                 </dd>
               </>
@@ -430,6 +456,24 @@ export function ReportsPage({
             inspection.selectedActivity.netPawnInterestMmk,
           )}
         </dd>
+        {inspection.selectedActivity.netExpensesMmk !== undefined && (
+          <>
+            <dt>{t("books.totals.expensePayouts")}</dt>
+            <dd>
+              {formatOperationsMmk(
+                t,
+                inspection.selectedActivity.grossExpensesMmk ?? "0",
+              )}
+            </dd>
+            <dt>{t("expenses.todayActiveTotal")}</dt>
+            <dd>
+              {formatOperationsMmk(
+                t,
+                inspection.selectedActivity.netExpensesMmk,
+              )}
+            </dd>
+          </>
+        )}
       </dl>
     </section>
   );

@@ -1,6 +1,7 @@
 import type { GoldExchangeApi } from "../src/services/goldExchange.js";
 import type { StocktakingApi } from "../src/services/stocktaking.js";
 import type { CustomerBuybackApi } from "../src/services/customerBuyback.js";
+import type { ShopExpensesApi } from "../src/services/shopExpenses.js";
 import type { OwnerCorrectionsApi } from "../src/services/ownerCorrections.js";
 import type { OperationsDeskApi } from "../src/services/operationsDesk.js";
 import type { OperationalPostingApi } from "../src/services/operationalPosting.js";
@@ -222,3 +223,19 @@ const exchanges: GoldExchangeApi = {
     invoke("pos-exchange:print", { id, language, passphrase }),
 };
 contextBridge.exposeInMainWorld("goldExchange", Object.freeze(exchanges));
+
+const shopExpenses: ShopExpensesApi = {
+  read: (request, passphrase) =>
+    invoke("pos-expenses:read", { request, passphrase }),
+  prepare: (command, passphrase) =>
+    invoke("pos-expenses:prepare", { command, passphrase }),
+  commit: (id, reviewed, passphrase) =>
+    invoke("pos-expenses:commit", { id, reviewed, passphrase }),
+  recover: (id, passphrase) =>
+    invoke("pos-expenses:recover", { id, passphrase }),
+  abandon: (id, passphrase) =>
+    invoke("pos-expenses:abandon", { id, passphrase }),
+  print: (id, language, passphrase) =>
+    invoke("pos-expenses:print", { id, language, passphrase }),
+};
+contextBridge.exposeInMainWorld("shopExpenses", Object.freeze(shopExpenses));

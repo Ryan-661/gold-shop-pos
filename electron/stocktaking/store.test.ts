@@ -574,8 +574,10 @@ describe("trusted stocktaking", { timeout: 30000 }, () => {
     payload.version = "GOLD-PROTECTED-BACKUP-V7";
     payload.migrations = payload.migrations.slice(0, 10);
     delete payload.summary.stocktaking;
+    delete payload.summary.expenses;
     for (const key of Object.keys(payload.data))
-      if (key.startsWith("stocktaking_")) delete payload.data[key];
+      if (key.startsWith("stocktaking_") || key.startsWith("expense_"))
+        delete payload.data[key];
     writeFileSync(
       legacy,
       await encryptArchive(JSON.stringify(payload), fixtureKey),
@@ -594,7 +596,9 @@ describe("trusted stocktaking", { timeout: 30000 }, () => {
     expect(summary.stocktaking).toEqual({ counts: 0, events: "0" });
     const db = new SqliteConnection(path.join(target, "rates-v1.sqlite"));
     try {
-      expect(db.get("SELECT count(*) n FROM _pos_migrations")?.n).toBe(11n);
+      expect(db.get("SELECT count(*) n FROM _pos_migrations")?.n).toBe(
+        BigInt(APP_MIGRATIONS.length),
+      );
       expect(db.all("SELECT * FROM rate_publications")).toEqual(
         f.db.all("SELECT * FROM rate_publications"),
       );

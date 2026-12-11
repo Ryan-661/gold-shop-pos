@@ -380,6 +380,12 @@ export function DashboardPage() {
                     </Link>
                     <Link
                       className="operations-action-link operations-action-link-secondary"
+                      to="/expenses"
+                    >
+                      {t("nav.expenses")}
+                    </Link>
+                    <Link
+                      className="operations-action-link operations-action-link-secondary"
                       to="/daily-books"
                     >
                       {t("operations.readiness.quickDailyBooks")}
@@ -581,6 +587,21 @@ export function DashboardPage() {
                 )}
               </p>
             )}
+          </section>
+          <section
+            className="metric-card"
+            aria-label={t("expenses.todayActiveTotal")}
+            data-metric-key="todayExpenses"
+          >
+            <h2>{t("expenses.todayActiveTotal")}</h2>
+            <p className="operations-value">
+              {inspection
+                ? formatOperationsMmk(
+                    t,
+                    inspection.todayActivity.netExpensesMmk ?? "0",
+                  )
+                : t("dashboard.unavailable")}
+            </p>
           </section>
         </div>
       </div>

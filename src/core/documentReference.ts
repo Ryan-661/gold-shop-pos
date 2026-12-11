@@ -1,4 +1,5 @@
-export type DocumentReferenceKind = "sale" | "pawn_ticket" | "gold_purchase";
+export type DocumentReferenceKind =
+  "sale" | "pawn_ticket" | "gold_purchase" | "expense";
 
 /** Formats a supplied counter; allocates nothing and maintains no sequence state. */
 export function formatDocumentReference(
@@ -7,7 +8,10 @@ export function formatDocumentReference(
 ): string {
   if (
     typeof kind !== "string" ||
-    (kind !== "sale" && kind !== "pawn_ticket" && kind !== "gold_purchase") ||
+    (kind !== "sale" &&
+      kind !== "pawn_ticket" &&
+      kind !== "gold_purchase" &&
+      kind !== "expense") ||
     typeof counter !== "bigint" ||
     counter <= 0n
   ) {
@@ -15,6 +19,12 @@ export function formatDocumentReference(
   }
 
   const prefix =
-    kind === "sale" ? "SALE-" : kind === "pawn_ticket" ? "PAWN-" : "BUY-";
+    kind === "sale"
+      ? "SALE-"
+      : kind === "pawn_ticket"
+        ? "PAWN-"
+        : kind === "gold_purchase"
+          ? "BUY-"
+          : "EXP-";
   return prefix + counter.toString(10).padStart(6, "0");
 }

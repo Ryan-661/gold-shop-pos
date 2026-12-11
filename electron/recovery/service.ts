@@ -2,6 +2,7 @@ import { captureCountCommand } from "../../src/core/stocktaking.js";
 import { StocktakingStore } from "../stocktaking/store.js";
 import { GoldExchangeStore } from "../exchange/store.js";
 import { CustomerBuybackStore } from "../buyback/store.js";
+import { ShopExpenseStore } from "../expenses/store.js";
 import { verifyPostingJournal } from "../posting/evidence.js";
 import { disableRestoredPosting } from "../posting/store.js";
 import { OwnerCorrectionsStore } from "../corrections/store.js";
@@ -113,6 +114,12 @@ const tables = [
   "stocktaking_expected",
   "stocktaking_events",
   "stocktaking_retries",
+  "expense_sequence",
+  "expense_pending",
+  "expense_records",
+  "expense_payments",
+  "expense_audit",
+  "expense_resolutions",
 ] as const;
 const protectedTables = new Set<string>([
   "exchange_pending",
@@ -132,6 +139,9 @@ const protectedTables = new Set<string>([
   "buyback_records",
   "buyback_payments",
   "buyback_holding",
+  "expense_pending",
+  "expense_records",
+  "expense_payments",
 ]);
 export const pendingKeys = [
   "pos-jewelry-sale-pending-v1",
@@ -154,6 +164,7 @@ export interface RecoverySummary {
   readonly pendingCount: number;
   readonly locked: boolean;
   readonly pawn?: ReturnType<PawnStore["verifyRecovery"]>;
+  readonly expenses?: ReturnType<ShopExpenseStore["verifyRecovery"]>;
   readonly stocktaking?: ReturnType<StocktakingStore["verifyRecovery"]>;
   readonly exchanges?: ReturnType<GoldExchangeStore["verifyRecovery"]>;
   readonly buybacks?: ReturnType<CustomerBuybackStore["verifyRecovery"]>;
@@ -260,6 +271,14 @@ const tableColumns: Record<(typeof tables)[number], string> = {
   buyback_holding: "id,record_id,ownership,state,evidence",
   buyback_audit: "record_id,retry_id,payload_hash",
   buyback_resolutions: "id,operation,record_id,actor_id,at_utc",
+  expense_sequence: "singleton,next_counter",
+  expense_pending:
+    "id,actor_id,branch_id,device_id,at_utc,payload_hash,evidence",
+  expense_records:
+    "id,retry_id,reference,counter,branch_id,category,at_utc,evidence",
+  expense_payments: "record_id,evidence",
+  expense_audit: "record_id,retry_id,payload_hash",
+  expense_resolutions: "id,operation,record_id,actor_id,at_utc",
   posting_control: "singleton,evidence",
   posting_requests: "id,actor_id,payload_hash,evidence",
   posting_events: "id,request_id,at_utc,evidence",
@@ -357,7 +376,8 @@ export function verifyRecoveryDatabase(
       (catalog.length >= 8 || !t.startsWith("posting_")) &&
       (catalog.length >= 9 || !t.startsWith("buyback_")) &&
       (catalog.length >= 10 || !t.startsWith("exchange_")) &&
-      (catalog.length >= 11 || !t.startsWith("stocktaking_")),
+      (catalog.length >= 11 || !t.startsWith("stocktaking_")) &&
+      (catalog.length >= 12 || !t.startsWith("expense_")),
   );
   const known = new Set<string>([
     "_pos_migrations",
@@ -384,6 +404,10 @@ export function verifyRecoveryDatabase(
           true,
         )
       : undefined;
+  const expenses =
+    catalog.length >= 12
+      ? new ShopExpenseStore(db, rates.owner, protection, true)
+      : undefined;
   rates.verifyRecovery();
   const items = inventory.verifyRecovery(),
     saleSummary = sales.verifyRecovery();
@@ -402,6 +426,7 @@ export function verifyRecoveryDatabase(
     throw new RecoveryError();
   return {
     ...saleSummary,
+    ...(expenses ? { expenses: expenses.verifyRecovery() } : {}),
     ...(catalog.length >= 11
       ? {
           stocktaking: new StocktakingStore(
@@ -434,6 +459,8 @@ export function verifyRecoveryDatabase(
             new PawnStore(db, rates.owner, protection, true),
             protection,
             true,
+            false,
+            expenses,
           ).verifyRecovery(),
         }
       : {}),
@@ -448,6 +475,7 @@ export function verifyRecoveryDatabase(
             true,
             false,
             buybacks,
+            expenses,
           ).verifyRecovery(),
         }
       : {}),
@@ -601,7 +629,7 @@ export class ProtectedRecoveryService {
           );
         }
         payload = JSON.stringify({
-          version: "GOLD-PROTECTED-BACKUP-V8",
+          version: "GOLD-PROTECTED-BACKUP-V9",
           archiveId: randomUUID(),
           createdAtUtc: new Date().toISOString(),
           migrations: copy
@@ -803,6 +831,10 @@ export class ProtectedRecoveryService {
       inventory: capturedBrowser.inventory,
       stocktaking: capturedBrowser.stocktaking,
     };
+    const expenseEvidenceSupplied =
+      !!input &&
+      typeof input === "object" &&
+      Object.hasOwn(input, "expenseNextCounter");
     const stocktakingEvidenceSupplied =
       !!input &&
       typeof input === "object" &&
@@ -830,6 +862,14 @@ export class ProtectedRecoveryService {
       "nextCounter",
       "complete",
       "pendingReviewed",
+      ...(expenseEvidenceSupplied
+        ? [
+            "expenseCount",
+            "expenseLastReference",
+            "expenseLastAtUtc",
+            "expenseNextCounter",
+          ]
+        : []),
       ...(exchangeEvidenceSupplied ? ["exchangeCount", "exchangeLastId"] : []),
       ...(stocktakingEvidenceSupplied
         ? ["stocktakingCounts", "stocktakingEvents"]
@@ -884,6 +924,12 @@ export class ProtectedRecoveryService {
     )
       throw new RecoveryError("recovery_continuity_required");
     if (
+      before.expenses &&
+      (before.expenses.count > 0 || before.expenses.pendingCount > 0) &&
+      !expenseEvidenceSupplied
+    )
+      throw new RecoveryError("recovery_continuity_required");
+    if (
       before.stocktaking &&
       before.stocktaking.counts > 0 &&
       !stocktakingEvidenceSupplied
@@ -909,6 +955,26 @@ export class ProtectedRecoveryService {
           !sameContent(before.posting, postingSummary(tx, this.protection))
         )
           throw new RecoveryError("recovery_continuity_required");
+        const expensesHere = before.expenses
+          ? new ShopExpenseStore(
+              this.db,
+              this.rates.owner,
+              this.protection,
+              true,
+            )
+          : undefined;
+        if (before.expenses && expensesHere) {
+          const current = expensesHere.verifyRecovery(tx);
+          if (
+            !sameContent(current, before.expenses) ||
+            (expenseEvidenceSupplied &&
+              (data.expenseCount !== String(current.count) ||
+                data.expenseLastReference !== current.lastReference ||
+                data.expenseLastAtUtc !== current.lastAtUtc ||
+                data.expenseNextCounter !== current.nextCounter))
+          )
+            throw new RecoveryError("recovery_continuity_required");
+        }
         if (before.corrections) {
           const salesHere = new JewelrySaleStore(
               this.db,
@@ -924,6 +990,8 @@ export class ProtectedRecoveryService {
               new PawnStore(this.db, this.rates.owner, this.protection, true),
               this.protection,
               true,
+              false,
+              expensesHere,
             ).verifyRecovery(tx);
           if (
             !sameContent(current, before.corrections) ||
@@ -1024,6 +1092,7 @@ export class ProtectedRecoveryService {
                 this.protection,
                 true,
               ),
+              expensesHere,
             );
           const current = books.verifyRecovery(tx);
           if (
@@ -1124,7 +1193,8 @@ export async function restoreProtectedArchive(
       content.version !== "GOLD-PROTECTED-BACKUP-V5" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V6" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V7" &&
-      content.version !== "GOLD-PROTECTED-BACKUP-V8") ||
+      content.version !== "GOLD-PROTECTED-BACKUP-V8" &&
+      content.version !== "GOLD-PROTECTED-BACKUP-V9") ||
     typeof content.archiveId !== "string" ||
     !/^[0-9a-f-]{36}$/.test(content.archiveId)
   )
@@ -1145,7 +1215,9 @@ export async function restoreProtectedArchive(
               ? 9
               : content.version === "GOLD-PROTECTED-BACKUP-V7"
                 ? 10
-                : 11;
+                : content.version === "GOLD-PROTECTED-BACKUP-V8"
+                  ? 11
+                  : 12;
   const archiveCatalog = APP_MIGRATIONS.slice(0, head);
   const archiveTables = tables.filter(
     (t) =>
@@ -1155,7 +1227,8 @@ export async function restoreProtectedArchive(
       (head >= 8 || !t.startsWith("posting_")) &&
       (head >= 9 || !t.startsWith("buyback_")) &&
       (head >= 10 || !t.startsWith("exchange_")) &&
-      (head >= 11 || !t.startsWith("stocktaking_")),
+      (head >= 11 || !t.startsWith("stocktaking_")) &&
+      (head >= 12 || !t.startsWith("expense_")),
   );
   const data = archiveFields(content.data, archiveTables);
   const identity = data.rate_identity;
@@ -1240,7 +1313,8 @@ export async function restoreProtectedArchive(
           table === "recovery_control" ||
           table === "posting_control" ||
           table === "pawn_sequence" ||
-          table === "buyback_sequence"
+          table === "buyback_sequence" ||
+          table === "expense_sequence"
         ) {
           if (rows.length !== 1) throw new RecoveryError();
           const row = rows[0];

@@ -42,6 +42,15 @@ export function BackupControls({
   const hasBuybacks =
     !!summary?.buybacks &&
     (summary.buybacks.count > 0 || summary.buybacks.pendingCount > 0);
+  const [expenseEvidence, setExpenseEvidence] = useState({
+    count: "",
+    reference: "",
+    atUtc: "",
+    counter: "",
+  });
+  const hasExpenses =
+    !!summary?.expenses &&
+    (summary.expenses.count > 0 || summary.expenses.pendingCount > 0);
   const [bookEvents, setBookEvents] = useState(""),
     [bookAt, setBookAt] = useState("");
   const [correctionEvents, setCorrectionEvents] = useState(""),
@@ -88,6 +97,8 @@ export function BackupControls({
         !!counter &&
         (!hasBuybacks ||
           (!!buybackEvidence.count && !!buybackEvidence.counter)) &&
+        (!hasExpenses ||
+          (!!expenseEvidence.count && !!expenseEvidence.counter)) &&
         (!hasExchanges || !!exchangeCount) &&
         (!hasStocktaking || (!!stocktakingCounts && !!stocktakingEvents)) &&
         (!hasBooks || !!bookEvents) &&
@@ -133,6 +144,15 @@ export function BackupControls({
                             buybackEvidence.reference || null,
                           buybackLastAtUtc: buybackEvidence.atUtc || null,
                           buybackNextCounter: buybackEvidence.counter,
+                        }
+                      : {}),
+                    ...(hasExpenses
+                      ? {
+                          expenseCount: expenseEvidence.count,
+                          expenseLastReference:
+                            expenseEvidence.reference || null,
+                          expenseLastAtUtc: expenseEvidence.atUtc || null,
+                          expenseNextCounter: expenseEvidence.counter,
                         }
                       : {}),
                     ...(hasCorrections
@@ -289,6 +309,20 @@ export function BackupControls({
                   count: summary.exchanges.count,
                   pending: summary.exchanges.pendingCount,
                   id: summary.exchanges.lastId ?? t("recovery.none"),
+                })}
+              </p>
+            </section>
+          )}
+          {summary.expenses && (
+            <section>
+              <h3>{t("expenses.title")}</h3>
+              <p>
+                {t("expenses.recoverySummary", {
+                  count: summary.expenses.count,
+                  pending: summary.expenses.pendingCount,
+                  reference:
+                    summary.expenses.lastReference ?? t("recovery.none"),
+                  next: summary.expenses.nextCounter,
                 })}
               </p>
             </section>
@@ -618,6 +652,41 @@ export function BackupControls({
                             onChange={(e) =>
                               setBuybackEvidence({
                                 ...buybackEvidence,
+                                [k]: e.currentTarget.value,
+                              })
+                            }
+                          />
+                        </div>
+                      ),
+                    )}
+                  </fieldset>
+                )}
+                {hasExpenses && (
+                  <fieldset>
+                    <legend>{t("expenses.reconcile")}</legend>
+                    {(["count", "reference", "atUtc", "counter"] as const).map(
+                      (k) => (
+                        <div key={k}>
+                          <label htmlFor={"recovery-expense-" + k}>
+                            {t(
+                              "expenses." +
+                                (
+                                  {
+                                    count: "knownCount",
+                                    reference: "lastReference",
+                                    atUtc: "lastAtUtc",
+                                    counter: "nextCounter",
+                                  } as const
+                                )[k],
+                            )}
+                          </label>
+                          <input
+                            id={"recovery-expense-" + k}
+                            maxLength={80}
+                            value={expenseEvidence[k]}
+                            onChange={(e) =>
+                              setExpenseEvidence({
+                                ...expenseEvidence,
                                 [k]: e.currentTarget.value,
                               })
                             }

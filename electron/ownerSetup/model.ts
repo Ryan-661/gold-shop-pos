@@ -73,6 +73,7 @@ export function inspectSetupProfile(profile: string): SetupCode {
           "jewelry_sale_sequence",
           "pawn_sequence",
           "buyback_sequence",
+          "expense_sequence",
           "posting_control",
           "recovery_control",
         ];
@@ -87,6 +88,7 @@ export function inspectSetupProfile(profile: string): SetupCode {
             "jewelry_sale_sequence",
             "pawn_sequence",
             "buyback_sequence",
+            "expense_sequence",
           ].includes(name)
         ) {
           if (rows.length !== 1 || rows[0]!.next_counter !== "1")

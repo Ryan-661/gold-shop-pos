@@ -170,6 +170,7 @@ it("verifies a legacy V1 archive at its original migration head before upgrading
   delete payload.summary.buybacks;
   delete payload.summary.exchanges;
   delete payload.summary.stocktaking;
+  delete payload.summary.expenses;
   for (const name of Object.keys(payload.data))
     if (
       name.startsWith("pawn_") ||
@@ -178,7 +179,8 @@ it("verifies a legacy V1 archive at its original migration head before upgrading
       name.startsWith("posting_") ||
       name.startsWith("buyback_") ||
       name.startsWith("exchange_") ||
-      name.startsWith("stocktaking_")
+      name.startsWith("stocktaking_") ||
+      name.startsWith("expense_")
     )
       delete payload.data[name];
   const legacy = path.join(root, "legacy.posbackup");

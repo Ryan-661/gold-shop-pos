@@ -4,7 +4,7 @@ import {
   type DocumentReferenceKind,
 } from "./documentReference";
 
-const kinds = ["sale", "pawn_ticket"] as const;
+const kinds = ["sale", "pawn_ticket", "gold_purchase", "expense"] as const;
 
 const invalidRuntimeValues = [
   ["safe number", 1],
@@ -34,14 +34,19 @@ const invalidRuntimeValues = [
 
 describe("formatDocumentReference", () => {
   it.each([
-    [1n, "SALE-000001", "PAWN-000001"],
-    [2n, "SALE-000002", "PAWN-000002"],
-    [999999n, "SALE-999999", "PAWN-999999"],
-    [1000000n, "SALE-1000000", "PAWN-1000000"],
-  ] as const)("formats both kinds at counter %s", (counter, sale, pawn) => {
-    expect(formatDocumentReference("sale", counter)).toBe(sale);
-    expect(formatDocumentReference("pawn_ticket", counter)).toBe(pawn);
-  });
+    [1n, "SALE-000001", "PAWN-000001", "BUY-000001", "EXP-000001"],
+    [2n, "SALE-000002", "PAWN-000002", "BUY-000002", "EXP-000002"],
+    [999999n, "SALE-999999", "PAWN-999999", "BUY-999999", "EXP-999999"],
+    [1000000n, "SALE-1000000", "PAWN-1000000", "BUY-1000000", "EXP-1000000"],
+  ] as const)(
+    "formats all document kinds at counter %s",
+    (counter, sale, pawn, buyback, expense) => {
+      expect(formatDocumentReference("sale", counter)).toBe(sale);
+      expect(formatDocumentReference("pawn_ticket", counter)).toBe(pawn);
+      expect(formatDocumentReference("gold_purchase", counter)).toBe(buyback);
+      expect(formatDocumentReference("expense", counter)).toBe(expense);
+    },
+  );
 
   it.each([
     "9007199254740993",
@@ -53,15 +58,27 @@ describe("formatDocumentReference", () => {
     expect(formatDocumentReference("pawn_ticket", counter)).toBe(
       `PAWN-${digits}`,
     );
+    expect(formatDocumentReference("gold_purchase", counter)).toBe(
+      `BUY-${digits}`,
+    );
+    expect(formatDocumentReference("expense", counter)).toBe(`EXP-${digits}`);
   });
 
   it("is repeatable without advancing or sharing sequence state", () => {
     const counter = 1n;
     expect(formatDocumentReference("sale", counter)).toBe("SALE-000001");
     expect(formatDocumentReference("pawn_ticket", counter)).toBe("PAWN-000001");
+    expect(formatDocumentReference("gold_purchase", counter)).toBe(
+      "BUY-000001",
+    );
+    expect(formatDocumentReference("expense", counter)).toBe("EXP-000001");
     expect(formatDocumentReference("sale", 1000000n)).toBe("SALE-1000000");
     expect(formatDocumentReference("sale", counter)).toBe("SALE-000001");
     expect(formatDocumentReference("pawn_ticket", counter)).toBe("PAWN-000001");
+    expect(formatDocumentReference("gold_purchase", counter)).toBe(
+      "BUY-000001",
+    );
+    expect(formatDocumentReference("expense", counter)).toBe("EXP-000001");
     expect(counter).toBe(1n);
   });
 
