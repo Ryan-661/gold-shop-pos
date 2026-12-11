@@ -238,6 +238,11 @@ export interface OperationsPawnInput {
 export interface OperationsDateActivitySummary {
   readonly exchangeOffsetMmk?: string;
   readonly buybackPurchasesMmk?: string;
+  readonly expenseCount?: number;
+  readonly expenseReversalCount?: number;
+  readonly grossExpensesMmk?: string;
+  readonly cashExpenseReversalsMmk?: string;
+  readonly netExpensesMmk?: string;
   readonly date: string;
   readonly grossSalesCount: number;
   readonly saleRefundCount: number;
@@ -257,6 +262,8 @@ export interface OperationsDateActivitySummary {
 
 export interface OperationsCashChannelSummary {
   readonly buybackPayoutsOutMmk?: string;
+  readonly expensePayoutsOutMmk?: string;
+  readonly expenseReversalsInMmk?: string;
   readonly salesInMmk: string;
   readonly pawnRepaymentsInMmk: string;
   readonly manualInMmk: string;
@@ -1021,6 +1028,9 @@ function summarizeBookDay(input: OperationsBookDayInput): {
     "buybackPayouts",
     "exchangeOffset",
     "buybackPurchases",
+    "cashExpensePayouts",
+    "expensePayouts",
+    "cashExpenseReversals",
   ] as const) {
     if (
       (verifiedTotals[optionalKey] ?? "0") !==
@@ -1048,10 +1058,14 @@ function summarizeBookDay(input: OperationsBookDayInput): {
   const salesInMmk = bookMoney(verifiedTotals.cashSales);
   const pawnRepaymentsInMmk = bookMoney(verifiedTotals.cashPawnRepayments);
   const manualInMmk = bookMoney(input.snapshot.cashIn);
+  const expenseReversalsInMmk = bookMoney(
+    verifiedTotals.cashExpenseReversals ?? "0",
+  );
   const totalInMmk = (
     BigInt(salesInMmk) +
     BigInt(pawnRepaymentsInMmk) +
-    BigInt(manualInMmk)
+    BigInt(manualInMmk) +
+    BigInt(expenseReversalsInMmk)
   ).toString();
 
   const loanPayoutsOutMmk = bookMoney(verifiedTotals.cashLoanPayouts);
@@ -1061,12 +1075,16 @@ function summarizeBookDay(input: OperationsBookDayInput): {
   const buybackPayoutsOutMmk = bookMoney(
     verifiedTotals.cashBuybackPayouts ?? "0",
   );
+  const expensePayoutsOutMmk = bookMoney(
+    verifiedTotals.cashExpensePayouts ?? "0",
+  );
   const totalOutMmk = (
     BigInt(loanPayoutsOutMmk) +
     BigInt(saleRefundsOutMmk) +
     BigInt(pawnRefundsOutMmk) +
     BigInt(manualOutMmk) +
-    BigInt(buybackPayoutsOutMmk)
+    BigInt(buybackPayoutsOutMmk) +
+    BigInt(expensePayoutsOutMmk)
   ).toString();
   const netCashMovementMmk = (
     BigInt(totalInMmk) - BigInt(totalOutMmk)
@@ -1099,11 +1117,32 @@ function summarizeBookDay(input: OperationsBookDayInput): {
   const bankInMmk = bookMoney(verifiedTotals.bankIn);
   const bankOutMmk = bookMoney(verifiedTotals.bankOut);
 
+  const grossExpensesMmk = bookMoney(verifiedTotals.expensePayouts ?? "0");
+  const netExpensesMmk = (
+    BigInt(grossExpensesMmk) - BigInt(expenseReversalsInMmk)
+  ).toString();
+  const hasExpensesInActivity =
+    verifiedTotals.expensePayouts !== undefined ||
+    verifiedTotals.cashExpenseReversals !== undefined;
+
   const activity: OperationsDateActivitySummary = freezeInventory({
     ...(verifiedTotals.exchangeOffset !== undefined
       ? {
           exchangeOffsetMmk: verifiedTotals.exchangeOffset,
           buybackPurchasesMmk: verifiedTotals.buybackPurchases!,
+        }
+      : {}),
+    ...(hasExpensesInActivity
+      ? {
+          expenseCount: input.entries.filter(
+            (entry) => entry.kind === "expense_out",
+          ).length,
+          expenseReversalCount: input.entries.filter(
+            (entry) => entry.kind === "expense_reversal",
+          ).length,
+          grossExpensesMmk,
+          cashExpenseReversalsMmk: expenseReversalsInMmk,
+          netExpensesMmk,
         }
       : {}),
     date,
@@ -1136,10 +1175,12 @@ function summarizeBookDay(input: OperationsBookDayInput): {
     cash: {
       salesInMmk,
       pawnRepaymentsInMmk,
+      ...(verifiedTotals.cashExpenseReversals ? { expenseReversalsInMmk } : {}),
       manualInMmk,
       totalInMmk,
       loanPayoutsOutMmk,
       ...(verifiedTotals.buybackPayouts ? { buybackPayoutsOutMmk } : {}),
+      ...(verifiedTotals.expensePayouts ? { expensePayoutsOutMmk } : {}),
       saleRefundsOutMmk,
       pawnRefundsOutMmk,
       manualOutMmk,

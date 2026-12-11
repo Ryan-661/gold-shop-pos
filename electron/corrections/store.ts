@@ -34,6 +34,7 @@ import type {
   SaleEvidenceProtection,
 } from "../sales/store.js";
 import type { PawnStore } from "../pawn/store.js";
+import type { ShopExpenseStore } from "../expenses/store.js";
 import {
   correctionJson,
   correctionDigest,
@@ -52,6 +53,7 @@ export class OwnerCorrectionsStore {
     readonly protection: SaleEvidenceProtection,
     readonly lab: boolean,
     readonly restoredReadOnly = false,
+    readonly expenses?: ShopExpenseStore,
   ) {}
   get enabled() {
     return this.owner.posting?.canPost() ?? this.lab;
@@ -89,6 +91,10 @@ export class OwnerCorrectionsStore {
     id: string,
     through?: string,
   ): CorrectionContext {
+    if (kind === "expense") {
+      if (!this.expenses) return correctionFail("correction_unavailable");
+      return this.expenses.correctionContext(tx, id, through);
+    }
     return kind === "sale"
       ? this.sales.correctionContext(tx, id, through)
       : this.pawns.correctionContext(tx, id, through);
@@ -170,6 +176,7 @@ export class OwnerCorrectionsStore {
     instant(highwater);
     this.sales.bookTransactions(tx);
     this.pawns.verifyRecovery(tx);
+    this.expenses?.verifyRecovery(tx);
     const rows = tx.all("SELECT * FROM correction_pending");
     if (rows.length > 100000)
       return correctionFail("correction_storage_unavailable");
@@ -244,6 +251,11 @@ export class OwnerCorrectionsStore {
     for (const [pending, resolutions] of [
       ["pawn_pending", "pawn_pending_resolutions"],
       ["book_pending", "book_resolutions"],
+      ...(tx.get(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='expense_pending'",
+      )
+        ? [["expense_pending", "expense_resolutions"] as const]
+        : []),
     ])
       if (
         tx.get(
@@ -255,17 +267,22 @@ export class OwnerCorrectionsStore {
   async read(input: unknown, credential: string): Promise<CorrectionWorkspace> {
     this.#readable();
     const d = bookFields(input, ["kind", "reference", "pendingId"]);
-    if (d.kind !== "sale" && d.kind !== "pawn") return correctionFail();
+    if (d.kind !== "sale" && d.kind !== "pawn" && d.kind !== "expense")
+      return correctionFail();
     const kind = d.kind,
       reference = bookText(d.reference, 160, true),
       pointer = d.pendingId === null ? null : bookId(d.pendingId);
     return this.#run("read_corrections", credential, (tx, _a, at) => {
       this.verifyRecovery(tx);
+      if (kind === "expense" && !this.expenses)
+        return correctionFail("correction_unavailable");
       const row = reference
         ? tx.get(
             kind === "sale"
               ? "SELECT id FROM jewelry_sales WHERE reference=? OR id=?"
-              : "SELECT id FROM pawn_contracts WHERE reference=? OR id=?",
+              : kind === "pawn"
+                ? "SELECT id FROM pawn_contracts WHERE reference=? OR id=?"
+                : "SELECT id FROM expense_records WHERE reference=? OR id=?",
             [reference, reference],
           )
         : null;

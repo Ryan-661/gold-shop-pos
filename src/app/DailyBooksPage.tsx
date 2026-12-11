@@ -456,7 +456,10 @@ export function DailyBooksPage() {
                               ? `/sale-history/${e.recordId}`
                               : e.kind === "buyback_out"
                                 ? `/buy-gold?reference=${encodeURIComponent(e.reference)}`
-                                : "/pawn"
+                                : e.kind === "expense_out" ||
+                                    e.kind === "expense_reversal"
+                                  ? `/expenses?reference=${encodeURIComponent(e.reference)}`
+                                  : "/pawn"
                         }
                       >
                         {e.reference}

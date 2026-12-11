@@ -1,5 +1,6 @@
 import { EXCHANGE_MIGRATION } from "./exchange/migration.js";
 import { STOCKTAKING_MIGRATION } from "./stocktaking/migration.js";
+import { EXPENSE_MIGRATION } from "./expenses/migration.js";
 import { RATE_MIGRATIONS } from "./rates/migrations.js";
 import { INVENTORY_MIGRATION } from "./inventory/migrations.js";
 import { JEWELRY_SALE_MIGRATION } from "./sales/migrations.js";
@@ -23,4 +24,5 @@ export const APP_MIGRATIONS = [
   BUYBACK_MIGRATION,
   EXCHANGE_MIGRATION,
   STOCKTAKING_MIGRATION,
+  EXPENSE_MIGRATION,
 ] as const;

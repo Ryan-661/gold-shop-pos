@@ -30,6 +30,7 @@ await build({
         "operations-smoke": "electron/operations-smoke.ts",
         "exchange-smoke": "electron/exchange-smoke.ts",
         "buyback-smoke": "electron/buyback-smoke.ts",
+        "expenses-smoke": "electron/expenses-smoke.ts",
       },
       external: ["electron"],
       output: {

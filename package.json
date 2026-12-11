@@ -44,6 +44,7 @@
     "posting:smoke": "node scripts/posting-smoke.mjs",
     "exchange:smoke": "npm run desktop:build && node scripts/exchange-smoke.mjs",
     "buyback:smoke": "npm run desktop:build && node scripts/buyback-smoke.mjs",
+    "expenses:smoke": "npm run desktop:build && node scripts/expenses-smoke.mjs",
     "operations:smoke": "npm run desktop:build && node scripts/operations-smoke.mjs"
   },
   "dependencies": {

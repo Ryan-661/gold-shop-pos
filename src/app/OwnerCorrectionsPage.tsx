@@ -47,7 +47,11 @@ export function OwnerCorrectionsPage() {
     [params] = useSearchParams(),
     api = window.ownerCorrections;
   const [kind, setKind] = useState<CorrectionKind>(
-      params.get("kind") === "pawn" ? "pawn" : "sale",
+      params.get("kind") === "pawn"
+        ? "pawn"
+        : params.get("kind") === "expense"
+          ? "expense"
+          : "sale",
     ),
     [reference, setReference] = useState(params.get("reference") ?? ""),
     [workspace, setWorkspace] = useState<CorrectionWorkspace | null>(null),
@@ -230,22 +234,29 @@ export function OwnerCorrectionsPage() {
       true,
     );
   }
+  const fieldLabel = (cKind: CorrectionKind, k: CorrectionField): string =>
+    cKind === "expense"
+      ? k === "customer_name"
+        ? t("corrections.expensePayeeField")
+        : t("corrections.expenseDescField")
+      : t(`corrections.fields.${k}`);
   const facts = (c: NonNullable<typeof context>) => (
     <dl className="inventory-facts" data-correction-context>
       <div>
         <dt>{t("corrections.reference")}</dt>
         <dd>{c.reference}</dd>
       </div>
-      {(
-        [
-          "customer_name",
-          "customer_address",
-          "customer_phone",
-          "item_description",
-        ] as const
+      {(c.kind === "expense"
+        ? (["customer_name", "item_description"] as const)
+        : ([
+            "customer_name",
+            "customer_address",
+            "customer_phone",
+            "item_description",
+          ] as const)
       ).map((k) => (
         <div key={k}>
-          <dt>{t(`corrections.fields.${k}`)}</dt>
+          <dt>{fieldLabel(c.kind, k)}</dt>
           <dd>{correctionOriginalText(c, k) || t("corrections.unrecorded")}</dd>
         </div>
       ))}
@@ -261,6 +272,32 @@ export function OwnerCorrectionsPage() {
             <dt>{t("corrections.status")}</dt>
             <dd>
               {t(c.reversed ? "corrections.reversed" : "corrections.original")}
+            </dd>
+          </div>
+        </>
+      ) : c.kind === "expense" ? (
+        <>
+          <div>
+            <dt>{t("expenses.category")}</dt>
+            <dd>
+              {t(`expenses.categories.${c.expense.prepared.command.category}`)}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("corrections.applied")}</dt>
+            <dd>
+              {money(c.expense.prepared.command.payment.cash)}{" "}
+              {t("books.currency")}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("corrections.status")}</dt>
+            <dd>
+              {t(
+                c.reversed
+                  ? "corrections.expenseReversed"
+                  : "corrections.expenseOriginal",
+              )}
             </dd>
           </div>
         </>
@@ -307,7 +344,7 @@ export function OwnerCorrectionsPage() {
       </p>
       {p.command.field && (
         <p>
-          {t(`corrections.fields.${p.command.field}`)}: {p.plan.previousText} →{" "}
+          {fieldLabel(p.context.kind, p.command.field)}: {p.plan.previousText} →{" "}
           {p.command.replacement}
         </p>
       )}
@@ -357,13 +394,22 @@ export function OwnerCorrectionsPage() {
                   value={kind}
                   disabled={busy || locked}
                   onChange={(e) => {
-                    setKind(e.target.value as CorrectionKind);
+                    const nextKind = e.target.value as CorrectionKind;
+                    setKind(nextKind);
+                    if (
+                      nextKind === "expense" &&
+                      field !== "customer_name" &&
+                      field !== "item_description"
+                    ) {
+                      setField("customer_name");
+                    }
                     setWorkspace(null);
                     setReviewed(false);
                   }}
                 >
                   <option value="sale">{t("corrections.sale")}</option>
                   <option value="pawn">{t("corrections.pawn")}</option>
+                  <option value="expense">{t("corrections.expense")}</option>
                 </select>
               </div>
               <div className="preview-field">
@@ -417,7 +463,9 @@ export function OwnerCorrectionsPage() {
                   to={
                     context.kind === "sale"
                       ? `/sale-history/${context.targetId}`
-                      : `/pawn?reference=${encodeURIComponent(context.reference)}`
+                      : context.kind === "pawn"
+                        ? `/pawn?reference=${encodeURIComponent(context.reference)}`
+                        : `/expenses?reference=${encodeURIComponent(context.reference)}`
                   }
                 >
                   {t("corrections.originalRecord")}
@@ -471,16 +519,20 @@ export function OwnerCorrectionsPage() {
                                 setSameCustomer(false);
                               }}
                             >
-                              {(
-                                [
-                                  "customer_name",
-                                  "customer_address",
-                                  "customer_phone",
-                                  "item_description",
-                                ] as const
+                              {(context.kind === "expense"
+                                ? ([
+                                    "customer_name",
+                                    "item_description",
+                                  ] as const)
+                                : ([
+                                    "customer_name",
+                                    "customer_address",
+                                    "customer_phone",
+                                    "item_description",
+                                  ] as const)
                               ).map((k) => (
                                 <option key={k} value={k}>
-                                  {t(`corrections.fields.${k}`)}
+                                  {fieldLabel(context.kind, k)}
                                 </option>
                               ))}
                             </select>
@@ -506,7 +558,11 @@ export function OwnerCorrectionsPage() {
                                   setSameCustomer(e.target.checked)
                                 }
                               />
-                              {t("corrections.sameCustomer")}
+                              {t(
+                                context.kind === "expense"
+                                  ? "corrections.expenseSamePayee"
+                                  : "corrections.sameCustomer",
+                              )}
                             </label>
                           </>
                         ) : (
@@ -519,7 +575,11 @@ export function OwnerCorrectionsPage() {
                                 checked={cash}
                                 onChange={(e) => setCash(e.target.checked)}
                               />
-                              {t("corrections.cashHandover")}
+                              {t(
+                                context.kind === "expense"
+                                  ? "corrections.expenseCashReturn"
+                                  : "corrections.cashHandover",
+                              )}
                             </label>
                             {context.kind === "sale" && (
                               <label className="inventory-check">

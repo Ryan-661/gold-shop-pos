@@ -123,6 +123,11 @@ const ReportsPage = lazy(() =>
     default: module.ReportsPage,
   })),
 );
+const ShopExpensesPage = lazy(() =>
+  import("./ShopExpensesPage").then((module) => ({
+    default: module.ShopExpensesPage,
+  })),
+);
 function RouteLoading() {
   const { t } = useTranslation();
   return (
@@ -215,6 +220,8 @@ function AppLayout() {
                     <ReportsPage mode="reports" />
                   ) : route.labelKey === "payments" ? (
                     <ReportsPage mode="payments" />
+                  ) : route.labelKey === "expenses" ? (
+                    <ShopExpensesPage />
                   ) : route.labelKey === "suppliers" ? (
                     <RecordListPage kind={route.labelKey as RecordListKind} />
                   ) : (

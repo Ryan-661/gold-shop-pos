@@ -46,6 +46,7 @@ const financial = new Set([
   "write_books",
   "write_buyback",
   "write_exchange",
+  "write_expense",
   "write_corrections",
 ]);
 const nonfinancial = new Set([
@@ -69,6 +70,9 @@ const nonfinancial = new Set([
   "read_buybacks",
   "print_buyback",
   "abandon_buyback",
+  "read_expenses",
+  "print_expense",
+  "abandon_expense",
   "read_operations_desk",
   "backup_profile",
   "confirm_recovery_continuity",
@@ -271,6 +275,11 @@ export class OperationalPostingStore implements PostingPolicy {
       ["correction_pending", "correction_resolutions"],
       ["buyback_pending", "buyback_resolutions"],
       ["exchange_pending", "exchange_resolutions"],
+      ...(tx.get(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='expense_pending'",
+      )
+        ? [["expense_pending", "expense_resolutions"] as const]
+        : []),
     ]) {
       if (
         tx.get(
@@ -477,6 +486,11 @@ export class OperationalPostingStore implements PostingPolicy {
             "correction_pending",
             "buyback_pending",
             "exchange_pending",
+            ...(tx.get(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='expense_pending'",
+            )
+              ? ["expense_pending"]
+              : []),
           ])
             if (tx.get(`SELECT 1 AS found FROM ${table} LIMIT 1`))
               return failPosting("posting_blocked");

@@ -1,0 +1,12 @@
+{
+  "version": "SHOP-EXPENSE-CATEGORIES-V1",
+  "defaultCategory": "utilities",
+  "categories": [
+    "utilities",
+    "rent_maintenance",
+    "packaging_supplies",
+    "transport",
+    "staff_refreshments",
+    "other"
+  ]
+}

@@ -56,6 +56,10 @@ export type LocalOwnerOperation =
   | "write_buyback"
   | "print_buyback"
   | "abandon_buyback"
+  | "read_expenses"
+  | "write_expense"
+  | "print_expense"
+  | "abandon_expense"
   | "read_operations_desk"
   | "write_books"
   | "abandon_books"
@@ -273,6 +277,10 @@ export class LocalOwnerAuthority {
         "print_exchange",
         "read_buybacks",
         "print_buyback",
+        "read_expenses",
+        "write_expense",
+        "print_expense",
+        "abandon_expense",
         "read_operations_desk",
         "write_books",
         "write_buyback",
@@ -325,10 +333,12 @@ export class LocalOwnerAuthority {
               "write_books",
               "write_buyback",
               "write_exchange",
+              "write_expense",
               "write_corrections",
               "abandon_books",
               "abandon_buyback",
               "abandon_exchange",
+              "abandon_expense",
               "abandon_corrections",
             ].includes(operation)
           )
@@ -342,6 +352,7 @@ export class LocalOwnerAuthority {
               "write_books",
               "write_buyback",
               "write_exchange",
+              "write_expense",
             ].includes(operation) &&
             tx.get(
               "SELECT name FROM sqlite_master WHERE type='table' AND name='correction_pending'",
@@ -358,6 +369,7 @@ export class LocalOwnerAuthority {
               "commit_pawn",
               "write_books",
               "write_buyback",
+              "write_expense",
               "write_corrections",
             ].includes(operation) &&
             tx.get(
@@ -387,10 +399,12 @@ export class LocalOwnerAuthority {
               "write_books",
               "write_buyback",
               "write_exchange",
+              "write_expense",
               "write_corrections",
               "abandon_books",
               "abandon_buyback",
               "abandon_exchange",
+              "abandon_expense",
               "abandon_corrections",
             ].includes(operation)
           )

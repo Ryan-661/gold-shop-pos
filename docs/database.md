@@ -1,8 +1,8 @@
 # SQLite foundation and proposed business data model
 
-## Current V1 Schema & Archive Catalog (Migrations 1–11 / Archives V1–V8)
+## Current Schema & Archive Catalog (Migrations 1–12 / Archives V1–V9)
 
-[`APP_MIGRATIONS`](../electron/appMigrations.ts) applies 11 contiguous reviewed SQLite migrations, and [`electron/recovery/service.ts`](../electron/recovery/service.ts) validates protected portable backup formats `GOLD-PROTECTED-BACKUP-V1` through `V8` (verified older archives upgrade only fresh restore targets):
+[`APP_MIGRATIONS`](../electron/appMigrations.ts) applies 12 contiguous reviewed SQLite migrations, and [`electron/recovery/service.ts`](../electron/recovery/service.ts) validates protected portable backup formats `GOLD-PROTECTED-BACKUP-V1` through `V9` (verified older archives upgrade only fresh restore targets):
 
 | Version | Migration Identity (`APP_MIGRATIONS`) | Archive Version            | Capability                                                            |
 | ------- | ------------------------------------- | -------------------------- | --------------------------------------------------------------------- |
@@ -17,8 +17,13 @@
 | 9       | `customer-gold-buyback-v1`            | `GOLD-PROTECTED-BACKUP-V6` | [Customer Gold Buyback v1](customer-gold-buyback-v1.md)               |
 | 10      | `gold-exchange-v1`                    | `GOLD-PROTECTED-BACKUP-V7` | [Gold Exchange v1](gold-exchange-v1.md)                               |
 | 11      | `owner-stocktaking-v1`                | `GOLD-PROTECTED-BACKUP-V8` | [Stocktaking v1](stocktaking-v1.md)                                   |
+| 12      | `shop-expenses-v1`                    | `GOLD-PROTECTED-BACKUP-V9` | [Shop Expenses v1](shop-expenses-v1.md)                               |
 
 (`Operations Desk v1` is a read-only projection adding zero migrations; earlier per-milestone historical sections remain preserved below.)
+
+## Shop Expenses v1 — bounded schema addition
+
+Migration 12 (`shop-expenses-v1`, [`electron/expenses/migration.ts`](../electron/expenses/migration.ts)) appends `expense_sequence` (`next_counter = '1'`), `expense_pending`, `expense_records`, `expense_payments`, `expense_audit`, and `expense_resolutions` (`STRICT`, with `expense_history_immutable` triggers) and atomically widens `correction_records`, `correction_audit`, `correction_resolutions`, and `correction_stock` `CHECK (kind IN ('sale','pawn','expense'))` while preserving every existing row, protected byte, and `correction_history_immutable` trigger. Applied Migrations 1–11 remain unchanged. `GOLD-PROTECTED-BACKUP-V9` includes all six expense tables and pending requests; supported `V1`–`V8` archives remain verified against their original catalog before upgrading only the fresh restore target. Review pending; live activation remains disabled.
 
 ## Stocktaking v1 — bounded schema addition
 

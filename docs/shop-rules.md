@@ -1115,7 +1115,7 @@ Workshop reference-purity matching also remains PROVISIONAL as detailed below.
 - branch IDs
 - storage codes
 - cashier shift rules
-- expense categories
+- expense categories outside confirmed bounded [Shop Expenses v1](shop-expenses-v1.md) (`src/config/expense-categories.json`)
 - role/permission matrix
 - manager approval thresholds
 - printer model
@@ -1949,3 +1949,17 @@ individual workshop job where necessary.
 
 Because this rule is not yet fully confirmed by the owner, treat it as
 PROVISIONAL rather than a permanent business constant.
+
+---
+
+# Shop Expenses v1 — CONFIRMED
+
+Status: CONFIRMED (bounded v1 operating expenses scope)
+
+Owner-confirmed bounded rules for [Shop Expenses v1](shop-expenses-v1.md):
+
+1. **Authority & date:** Owner-only via the active main-process `OwnerSession` boundary (routine reads, prepare, commit, recover, abandon, and A5 print require no repeated password prompt), today's `Asia/Yangon` business date only (no backdated or future expense dates), gated by `OperationalPostingStore` (`write_expense` is `financial`; live operational posting remains disabled by default).
+2. **Configurable categories:** Preset categories configured outside React in `src/config/expense-categories.json` (`SHOP-EXPENSE-CATEGORIES-V1`: `utilities`, `rent_maintenance`, `packaging_supplies`, `transport`, `staff_refreshments`, `other`), with required non-empty payee/vendor (up to 160 chars) and description (up to 300 chars).
+3. **Payment & Daily Books:** Exact whole-MMK positive total paid via `Cash`, `MMQR`, `Bank Transfer`, or `Mixed` (`cash + mmqr + bank === totalMmk`; `electronicVerified === true` required whenever `mmqr > 0 || bank > 0`). Cash payouts (`expense_out`) automatically deduct from Daily Books expected cash (`- cashExpensePayouts`) and flag prior same-day closing counts out of date; MMQR and bank allocations add to Daily Books electronic outflows (`mmqrOut`, `bankOut`).
+4. **Numbering & printing:** Continuous `EXP-000001` sequence (`formatDocumentReference("expense", counter)`, starting at 1, minimum six-digit padding, no annual reset, allocated atomically on commit, permanently retained) plus bilingual A5 voucher printing via the sandboxed no-preload print window.
+5. **Immutability, annotations & reversals:** Saved expense vouchers are immutable. Narrow Owner Corrections (`/corrections`) supports owner-only descriptive annotations on payee (`customer_name`) and description (`item_description`) and owner-only full reversal of **all-cash** expenses requiring fresh request-bound passphrase confirmation, mandatory reason, and cash-returned confirmation, restoring cash to Daily Books (`expense_reversal` / `+ cashExpenseReversals`). Non-cash and mixed expense reversals remain unavailable.

@@ -1,5 +1,9 @@
 # Business rules — confirmed development rules and open decisions
 
+## Shop Expenses v1 — confirmed operating expenses contract
+
+[Owner-approved rules](shop-rules.md#shop-expenses-v1--confirmed) authorize owner-session operating expenses on today's `Asia/Yangon` business date using configurable categories in `src/config/expense-categories.json`, exact positive whole-MMK `Cash`/`MMQR`/`Bank`/`Mixed` allocations (`cash + mmqr + bank === totalMmk`), continuous `EXP-000001` numbering, immutable SQLite records, and bilingual A5 vouchers. Cash payouts (`expense_out`) deduct from Daily Books `expectedBookCash` (`- cashExpensePayouts`) and electronic portions enter `mmqrOut`/`bankOut`; Narrow Owner Corrections supports payee/description annotations and fresh-passphrase full reversals of all-cash expenses (`expense_reversal` / `+ cashExpenseReversals`). Non-cash/mixed reversals, backdating, and P&L/tax accounting remain unavailable. [Bounded capability](shop-expenses-v1.md); review pending, live activation unauthorized.
+
 ## Stocktaking v1 — confirmed counting scope
 
 [Owner-approved rules](shop-rules.md#stocktaking-v1--confirmed) authorize owner-session counting/reporting of available registered retail pieces only. Distinct found IDs and immutable expected items determine missing pieces; duplicates do not increase quantity. Known net grams remain exact, with unknown readings explicitly incomplete and no gross/pricing-equivalent fallback. Intervening relevant movements require a fresh count, even if availability later looks unchanged. No financial, inventory, weight, ownership or correction transition follows. [Bounded capability](stocktaking-v1.md); review pending, live activation unauthorized.
