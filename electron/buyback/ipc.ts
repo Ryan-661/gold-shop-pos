@@ -39,8 +39,9 @@ export async function printBuyback(
 ) {
   if (language !== "en" && language !== "my") return buybackFail();
   const record = await store.detail(id, credential, true),
+    live = store.owner.isLiveOperational(),
     window = await savedDocumentWindow("buyback-print-" + record.id, (font) =>
-      buybackVoucherHtml(record, language, font),
+      buybackVoucherHtml(record, language, font, live),
     );
   let detach = () => {};
   try {

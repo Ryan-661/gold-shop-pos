@@ -177,6 +177,10 @@ const posting: OperationalPostingApi = {
     invoke("pos-posting:recover", { requestId, passphrase }),
   abandon: (requestId, passphrase) =>
     invoke("pos-posting:abandon", { requestId, passphrase }),
+  activateLive: (reason, passphrase) =>
+    invoke("pos-posting:activate-live", { reason, passphrase }),
+  deactivateLive: (reason, passphrase) =>
+    invoke("pos-posting:deactivate-live", { reason, passphrase }),
 };
 contextBridge.exposeInMainWorld("operationalPosting", Object.freeze(posting));
 const operationsDesk: OperationsDeskApi = {

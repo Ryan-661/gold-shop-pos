@@ -69,6 +69,12 @@ export function attachPostingIpc(
     handle(action, ["requestId", "passphrase"], (d) =>
       store[action](d.requestId, capturePassphrase(d.passphrase)),
     );
+  handle("activate-live", ["reason", "passphrase"], (d) =>
+    store.activateLive(d.reason, capturePassphrase(d.passphrase)),
+  );
+  handle("deactivate-live", ["reason", "passphrase"], (d) =>
+    store.deactivateLive(d.reason, capturePassphrase(d.passphrase)),
+  );
   return () => {
     for (const name of [
       "status",
@@ -77,6 +83,8 @@ export function attachPostingIpc(
       "commit",
       "recover",
       "abandon",
+      "activate-live",
+      "deactivate-live",
     ])
       ipcMain.removeHandler(`pos-posting:${name}`);
   };

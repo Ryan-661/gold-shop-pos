@@ -5,7 +5,10 @@ import { attachBuybackIpc } from "./buyback/ipc.js";
 import { attachCorrectionIpc } from "./corrections/ipc.js";
 import { attachOperationsIpc } from "./operations/ipc.js";
 import { attachPostingIpc } from "./posting/ipc.js";
-import { verifyPostingArtifact } from "./posting/artifact.js";
+import {
+  inspectInstalledArtifact,
+  verifyPostingArtifact,
+} from "./posting/artifact.js";
 import { app } from "electron";
 import { launchDesktop } from "./host.js";
 import { fileURLToPath } from "node:url";
@@ -64,6 +67,8 @@ async function start() {
     profile: app.getPath("userData"),
     verifyArtifact: (expected) =>
       verifyPostingArtifact(path.dirname(process.execPath), expected),
+    inspectArtifact: () =>
+      inspectInstalledArtifact(path.dirname(process.execPath)),
   });
   let detach: (() => void) | undefined;
   app.once("will-quit", () => {

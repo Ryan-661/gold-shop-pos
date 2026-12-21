@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
 import { useOwnerAttempt, useOwnerView } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import {
   captureCountCommand,
   countReport,
@@ -25,6 +26,7 @@ type History =
     : readonly { id: string; startedAtUtc: string; finalized: boolean }[];
 export function StocktakingPage() {
   const { t, i18n } = useTranslation(),
+    live = useLiveOperationalMode(),
     api = window.stocktaking,
     { allowed, generation } = useOwnerView();
   const [history, setHistory] = useState<History>([]),
@@ -216,7 +218,7 @@ export function StocktakingPage() {
     <PageFrame title={t("stocktaking.title")}>
       <div className="page-container inventory-page stocktaking-page">
         <h1>{t("stocktaking.title")}</h1>
-        <p>{t("stocktaking.boundary")}</p>
+        <p>{t(live ? "stocktaking.boundaryLive" : "stocktaking.boundary")}</p>
         {!api ? (
           <p>{t("stocktaking.desktop")}</p>
         ) : (

@@ -90,7 +90,12 @@ export function attachPawnIpc(
     const saved = await store.detail(d.id, d.passphrase as string, true);
     try {
       return {
-        printed: await printer(saved, d.language, store.owner.sessions),
+        printed: await printer(
+          saved,
+          d.language,
+          store.owner.sessions,
+          store.owner.isLiveOperational(),
+        ),
       };
     } catch {
       return pawnFail("pawn_print_failed");

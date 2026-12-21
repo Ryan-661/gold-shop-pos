@@ -311,7 +311,9 @@ export function CustomersPage() {
                               >
                                 {t("operations.customers.annotationEntry", {
                                   reference: note.reference,
-                                  field: note.field,
+                                  field: t(`corrections.fields.${note.field}`, {
+                                    defaultValue: note.field,
+                                  }),
                                   before: note.previousText,
                                   after: note.replacement,
                                   reason: note.reason,
@@ -421,7 +423,9 @@ export function CustomersPage() {
                                 {sale.exchangeId !== null && (
                                   <Link
                                     className="operations-action-link operations-action-link-secondary"
-                                    to="/exchange"
+                                    to={`/exchange?reference=${encodeURIComponent(
+                                      sale.reference,
+                                    )}`}
                                   >
                                     {t("operations.customers.openExchange")}
                                   </Link>
@@ -511,14 +515,18 @@ export function CustomersPage() {
                                 <div className="operations-link-row">
                                   <Link
                                     className="operations-action-link operations-action-link-secondary"
-                                    to="/buy-gold"
+                                    to={`/buy-gold?reference=${encodeURIComponent(
+                                      buyback.reference,
+                                    )}`}
                                   >
                                     {t("operations.customers.openBuyGold")}
                                   </Link>
                                   {buyback.exchangeId !== null && (
                                     <Link
                                       className="operations-action-link operations-action-link-secondary"
-                                      to="/exchange"
+                                      to={`/exchange?reference=${encodeURIComponent(
+                                        buyback.reference,
+                                      )}`}
                                     >
                                       {t("operations.customers.openExchange")}
                                     </Link>
@@ -602,7 +610,9 @@ export function CustomersPage() {
                               <div className="operations-link-row">
                                 <Link
                                   className="operations-action-link operations-action-link-secondary"
-                                  to="/pawn"
+                                  to={`/pawn?reference=${encodeURIComponent(
+                                    pawn.reference,
+                                  )}`}
                                 >
                                   {t("operations.customers.openPawnDesk")}
                                 </Link>

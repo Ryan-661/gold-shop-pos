@@ -13,6 +13,10 @@ const { lstatSync, readdirSync, readFileSync, realpathSync } = process.versions
 export interface VerifiedPostingArtifact {
   readonly sourceCommit: string;
 }
+export interface InstalledPostingArtifact extends VerifiedPostingArtifact {
+  readonly digest: string;
+}
+const ignoredOsMetadata = new Set(["thumbs.db", "desktop.ini", ".ds_store"]);
 export const manifestDigest = (bytes: Uint8Array | string) =>
   createHash("sha256").update(bytes).digest("hex");
 
@@ -43,7 +47,11 @@ export function verifyPostingArtifact(
       if (stat.isSymbolicLink()) throw new Error("artifact_symlink");
       if (stat.isDirectory()) visit(child, depth + 1);
       else if (stat.isFile()) {
-        if (child === "candidate-manifest.json") continue;
+        if (
+          child === "candidate-manifest.json" ||
+          ignoredOsMetadata.has(name.toLowerCase())
+        )
+          continue;
         total += stat.size;
         if (
           inventory.length >= 4096 ||
@@ -85,4 +93,23 @@ export function verifyPostingArtifact(
   )
     throw new Error("artifact_changed");
   return { sourceCommit: m.sourceCommit };
+}
+
+/** Reads the installed candidate manifest and verifies every listed file once against it. */
+export function inspectInstalledArtifact(
+  root: string,
+): InstalledPostingArtifact {
+  if (!path.isAbsolute(root)) throw new Error("artifact_invalid");
+  if (
+    path.resolve(realpathSync(root)).toLowerCase() !==
+    path.resolve(root).toLowerCase()
+  )
+    throw new Error("artifact_alias");
+  const manifestPath = path.join(root, "candidate-manifest.json"),
+    info = lstatSync(manifestPath);
+  if (!info.isFile() || info.isSymbolicLink() || info.size > 8 * 1024 * 1024)
+    throw new Error("artifact_manifest");
+  const digest = manifestDigest(readFileSync(manifestPath));
+  const verified = verifyPostingArtifact(root, digest);
+  return { digest, sourceCommit: verified.sourceCommit };
 }

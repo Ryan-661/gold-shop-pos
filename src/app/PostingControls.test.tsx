@@ -495,4 +495,70 @@ describe.each(["en", "my"])("operational posting controls %s", (language) => {
       document.getElementById("posting-pending-review-title"),
     );
   });
+  it("supports 1-step live activation/pause and clears pending storage on prepare authorization failure", async () => {
+    await i18n.changeLanguage(language);
+    const { api } = fixture({
+      ...base,
+      blocked: "purpose",
+    });
+    api.activateLive = vi.fn(async () => ({
+      ok: true as const,
+      value: {
+        ...base,
+        purpose: "operational" as const,
+        state: "active" as const,
+        effective: true,
+        blocked: null,
+        revision: "2",
+      },
+    }));
+    api.deactivateLive = vi.fn(async () => ({
+      ok: true as const,
+      value: {
+        ...base,
+        purpose: "operational" as const,
+        state: "disabled" as const,
+        effective: false,
+        blocked: "disabled",
+        revision: "3",
+      },
+    }));
+    render(<PostingControls />);
+    const activateBtn = (await screen.findByRole("button", {
+      name: label("liveActivate"),
+    })) as HTMLButtonElement;
+    expect(activateBtn.disabled).toBe(true);
+    password();
+    fireEvent.click(document.getElementById("posting-live-confirm")!);
+    expect(activateBtn.disabled).toBe(false);
+    fireEvent.click(activateBtn);
+    await screen.findByText(i18n.t("posting.message.live_activated"));
+    expect(api.activateLive).toHaveBeenCalledTimes(1);
+
+    const deactivateBtn = (await screen.findByRole("button", {
+      name: label("liveDeactivate"),
+    })) as HTMLButtonElement;
+    password();
+    fireEvent.click(document.getElementById("posting-live-confirm")!);
+    fireEvent.click(deactivateBtn);
+    await screen.findByText(i18n.t("posting.message.live_deactivated"));
+    expect(api.deactivateLive).toHaveBeenCalledTimes(1);
+
+    // Prepare typo must not deadlock localStorage
+    vi.spyOn(api, "prepare").mockResolvedValueOnce({
+      ok: false,
+      error: "authorization_denied",
+    });
+    (document.getElementById("posting-advanced") as HTMLDetailsElement).open =
+      true;
+    input("posting-reason", "Test reason");
+    fireEvent.change(document.getElementById("posting-action")!, {
+      target: { value: "designate" },
+    });
+    password();
+    fireEvent.click(document.getElementById("posting-confirm")!);
+    fireEvent.click(document.getElementById("posting-prepare")!);
+    await screen.findByText(i18n.t("posting.message.authorization_denied"));
+    expect(localStorage.getItem(postingPendingKey)).toBeNull();
+  });
 });

@@ -167,6 +167,7 @@ export function saleVoucherHtml(
   sale: SavedJewelrySale,
   language: "en" | "my",
   fontDataUrl: string,
+  live = false,
 ): string {
   const labels = (language === "my" ? my : en).voucher;
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"><title>${escape(sale.reference)}</title><style>
@@ -181,7 +182,7 @@ section{margin:0 0 1mm}section:last-child{margin-bottom:0}h2{font-size:10pt;line
 table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{text-align:left;vertical-align:top;border-bottom:0.3pt solid #ddd;padding:0.1mm 0.5mm;overflow-wrap:anywhere}th{width:53%;font-weight:400}tr{break-inside:avoid}
 .metadata-grid{display:grid;grid-template-columns:1fr 1fr;gap:3mm}.metadata-grid th{width:40%}
 .payments{break-inside:avoid}.attestation{font-size:9pt;margin:1mm 0 0;line-height:1.4}
-</style></head><body><h1>${escape(labels.title)}</h1><p class="test-notice">${escape(labels.testNotice)}</p>${saleVoucherSections(
+</style></head><body><h1>${escape(labels.title)}</h1>${live ? "" : `<p class="test-notice">${escape(labels.testNotice)}</p>`}${saleVoucherSections(
     sale,
     language,
   )

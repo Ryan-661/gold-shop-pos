@@ -39,8 +39,9 @@ export async function printExchange(
 ) {
   if (language !== "en" && language !== "my") return exchangeFail();
   const record = await store.detail(id, credential, true),
+    live = store.owner.isLiveOperational(),
     window = await savedDocumentWindow("exchange-print-" + record.id, (font) =>
-      exchangeStatementHtml(record, language, font),
+      exchangeStatementHtml(record, language, font, live),
     );
   let detach = () => {};
   try {

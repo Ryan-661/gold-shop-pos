@@ -11,6 +11,7 @@ export default tseslint.config(
       "dist-rehearsal/**",
       "coverage/**",
       "node_modules/**",
+      ".github/modernize/**",
     ],
   },
   js.configs.recommended,

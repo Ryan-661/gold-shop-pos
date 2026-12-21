@@ -16,19 +16,31 @@ function initialLanguage(): Language {
   }
 }
 
+function syncDocumentLanguage(language: string): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = language === "my" ? "my" : "en";
+  }
+}
+
 export const i18n = i18next.createInstance();
+
+const startLanguage = initialLanguage();
+syncDocumentLanguage(startLanguage);
 
 void i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, my: { translation: my } },
-  lng: initialLanguage(),
+  lng: startLanguage,
   fallbackLng: "en",
   supportedLngs: ["en", "my"],
   interpolation: { escapeValue: false },
   initImmediate: false,
 });
 
+i18n.on("languageChanged", syncDocumentLanguage);
+
 export async function selectLanguage(language: Language): Promise<void> {
   await i18n.changeLanguage(language);
+  syncDocumentLanguage(language);
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(preferenceKey, language);

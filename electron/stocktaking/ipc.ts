@@ -16,9 +16,10 @@ export async function printStocktaking(
   count: StockCount,
   language: "en" | "my",
   sessions?: OwnerSessions,
+  live = false,
 ) {
   const doc = await savedDocumentWindow(`stocktaking-${count.id}`, (font) =>
-    stocktakingHtml(count, language, font),
+    stocktakingHtml(count, language, font, live),
   );
   let detach = () => {};
   try {
@@ -75,6 +76,7 @@ export function attachStocktakingIpc(
               await store.detail(d.id),
               d.language,
               store.owner.sessions,
+              store.owner.isLiveOperational(),
             );
           },
         );

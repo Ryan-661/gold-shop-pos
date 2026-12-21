@@ -129,7 +129,7 @@ it("links cash sale refunds to their original sale and retains pawn destinations
       ).toBe(
         entry.kind === "sale" || entry.kind === "sale_refund"
           ? `/sale-history/${entry.recordId}`
-          : "/pawn",
+          : `/pawn?reference=${encodeURIComponent(entry.reference)}`,
       );
   }
 });

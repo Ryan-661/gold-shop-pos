@@ -112,7 +112,7 @@ describe("bilingual protected exchange desk", () => {
           error: "authorization_denied",
         });
         auth();
-        await screen.findByText(labels.exchange.error);
+        await screen.findByText(labels.exchange.errors.authorization_denied);
         await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
         expect(
           screen.getAllByText(labels.buyback.referenceUnknown),

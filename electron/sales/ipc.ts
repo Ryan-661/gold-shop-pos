@@ -78,7 +78,12 @@ export function attachSaleIpc(
     const saved = await store.detail(request.id, d.passphrase as string, true);
     try {
       return {
-        printed: await printer(saved, request.language, store.owner.sessions),
+        printed: await printer(
+          saved,
+          request.language,
+          store.owner.sessions,
+          store.owner.isLiveOperational(),
+        ),
       };
     } catch {
       return saleFail("sale_print_failed");

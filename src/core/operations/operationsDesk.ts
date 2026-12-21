@@ -1099,13 +1099,24 @@ function summarizeBookDay(input: OperationsBookDayInput): {
   const bankInMmk = bookMoney(verifiedTotals.bankIn);
   const bankOutMmk = bookMoney(verifiedTotals.bankOut);
 
+  const buybackEntries = input.entries.filter(
+    (entry) => entry.kind === "buyback_out",
+  );
+  const buybackPurchasesMmk =
+    verifiedTotals.buybackPurchases ??
+    (buybackEntries.length > 0
+      ? buybackEntries
+          .reduce((sum, entry) => sum + BigInt(bookMoney(entry.total)), 0n)
+          .toString()
+      : undefined);
+
   const activity: OperationsDateActivitySummary = freezeInventory({
     ...(verifiedTotals.exchangeOffset !== undefined
       ? {
           exchangeOffsetMmk: verifiedTotals.exchangeOffset,
-          buybackPurchasesMmk: verifiedTotals.buybackPurchases!,
         }
       : {}),
+    ...(buybackPurchasesMmk !== undefined ? { buybackPurchasesMmk } : {}),
     date,
     grossSalesCount: input.entries.filter((entry) => entry.kind === "sale")
       .length,

@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -194,6 +195,7 @@ function SavedExchangeStatement({ record }: { record: SavedExchange }) {
 }
 export function GoldExchangePage() {
   const { t } = useTranslation(),
+    live = useLiveOperationalMode(),
     location = useLocation(),
     api = window.goldExchange;
   const [workspace, setWorkspace] = useState<ExchangeWorkspace>(),
@@ -228,7 +230,12 @@ export function GoldExchangePage() {
     setSearch(new URLSearchParams(location.search).get("reference") ?? "");
   }, [location.key]);
   useEffect(() => {
+    const off = window.goldRates?.onChanged?.(() => {
+      setReview(undefined);
+      setReviewed(false);
+    });
     return () => {
+      off?.();
       generation.current++;
       active.current = false;
     };
@@ -286,6 +293,17 @@ export function GoldExchangePage() {
     }
   });
 
+  function exchangeErrorKey(code: string) {
+    return [
+      "invalid_exchange",
+      "exchange_unavailable",
+      "exchange_stale",
+      "exchange_storage_unavailable",
+      "authorization_denied",
+    ].includes(code)
+      ? `exchange.errors.${code}`
+      : "exchange.error";
+  }
   async function action<T>(
     work: (credential: string) => Promise<ExchangeResult<T>>,
     success: (value: T) => void,
@@ -307,7 +325,7 @@ export function GoldExchangePage() {
       if (token !== generation.current) return;
       if (!r.ok) {
         failed?.(r.error);
-        setError("exchange.error");
+        setError(exchangeErrorKey(r.error));
         return;
       }
       success(r.value);
@@ -365,7 +383,7 @@ export function GoldExchangePage() {
 
       if (token !== generation.current) return;
       if (r.ok) setReview(r.value);
-      else setError("exchange.error");
+      else setError(exchangeErrorKey(r.error));
     } catch {
       if (!sessionValid()) return;
 
@@ -491,7 +509,7 @@ export function GoldExchangePage() {
     <PageFrame title={t("exchange.title")}>
       <main className="page-container pawn-page checkout-page exchange-page">
         <h1>{t("exchange.title")}</h1>
-        <p className="inventory-missing">{t("exchange.notice")}</p>
+        {!live && <p className="inventory-missing">{t("exchange.notice")}</p>}
         {!api ? (
           <p>{t("recovery.desktopOnly")}</p>
         ) : (
@@ -507,6 +525,7 @@ export function GoldExchangePage() {
                 <label htmlFor="exchange-search">{t("exchange.search")}</label>
                 <input
                   id="exchange-search"
+                  maxLength={120}
                   value={search}
                   onChange={(e) => {
                     generation.current++;
@@ -530,6 +549,7 @@ export function GoldExchangePage() {
                       type="password"
                       autoComplete="off"
                       maxLength={1024}
+                      disabled={busy}
                       value={secret}
                       onChange={(e) => setSecret(e.currentTarget.value)}
                     />
@@ -578,7 +598,7 @@ export function GoldExchangePage() {
                       }
                       onClick={commit}
                     >
-                      {t("exchange.commit")}
+                      {t(live ? "exchange.commitLive" : "exchange.commit")}
                     </button>
                     <button
                       id="exchange-abandon"

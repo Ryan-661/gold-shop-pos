@@ -26,6 +26,8 @@ import { GoldRateStore } from "../rates/store";
 import { JewelrySaleStore } from "../sales/store";
 import { APP_MIGRATIONS } from "../appMigrations";
 import { createOwnerCredential } from "../rates/credentials";
+import { fixtureInventoryDraft } from "../../src/core/gold/inventoryRegistration.test-support";
+import { randomUUID } from "node:crypto";
 const owned: string[] = [];
 const connections: SqliteConnection[] = [];
 afterEach(async () => {
@@ -415,6 +417,66 @@ describe(
         fixtureKey,
         { sale: null, inventory: null },
       );
+    });
+    it("restores and confirms a V8 archive when all 3 browser pending drafts exist (sale + inventory + stocktaking)", async () => {
+      const f = await fixture();
+      const pendingSale = f.sales.protect(await f.command());
+      const pendingInventory = JSON.stringify({
+        operation: "register_inventory",
+        retryId: randomUUID(),
+        draft: fixtureInventoryDraft(),
+      });
+      const pendingStocktaking = JSON.stringify({
+        operation: "start",
+        retryId: randomUUID(),
+      });
+      await f.service.backup(f.archive, fixtureOwner, fixtureKey, {
+        sale: pendingSale,
+        inventory: pendingInventory,
+        stocktaking: pendingStocktaking,
+      });
+      const targetProtection = independentTestProtection();
+      const summary = await restoreProtectedArchive(
+        f.archive,
+        f.target,
+        fixtureKey,
+        fixtureOwner,
+        targetProtection,
+        f.service.status().ownerFingerprint,
+      );
+      expect(summary.pendingCount).toBe(3);
+      await rename(
+        path.join(f.target, "restored-pending-v1"),
+        path.join(f.target, "restored-pending-installed-v1"),
+      );
+      const targetDb = new SqliteConnection(
+        path.join(f.target, "rates-v1.sqlite"),
+      );
+      connections.push(targetDb);
+      const targetRates = new GoldRateStore(targetDb, f.clock, APP_MIGRATIONS);
+      const targetService = new ProtectedRecoveryService(
+        targetDb,
+        targetRates,
+        targetProtection,
+        f.target,
+      );
+      const targetStatus = targetService.status();
+      expect(targetStatus.pendingCount).toBe(3);
+      const restored = await targetService.restoredPending();
+      expect(restored?.installed).toBe(true);
+      expect(restored?.state.stocktaking).toBe(pendingStocktaking);
+      const confirmed = await targetService.confirm(
+        {
+          lastReference: targetStatus.lastReference,
+          lastAtUtc: targetStatus.lastAtUtc,
+          nextCounter: targetStatus.nextCounter,
+          complete: true,
+          pendingReviewed: true,
+        },
+        fixtureOwner,
+        restored!.state,
+      );
+      expect(confirmed.locked).toBe(false);
     });
   },
 );

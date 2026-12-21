@@ -347,11 +347,15 @@ export function ReportsPage({
                 inspection.selectedActivity.exchangeOffsetMmk,
               )}
             </dd>
+          </>
+        )}
+        {inspection.selectedActivity.buybackPurchasesMmk !== undefined && (
+          <>
             <dt>{t("exchange.buybackGross")}</dt>
             <dd>
               {formatOperationsMmk(
                 t,
-                inspection.selectedActivity.buybackPurchasesMmk!,
+                inspection.selectedActivity.buybackPurchasesMmk,
               )}
             </dd>
           </>

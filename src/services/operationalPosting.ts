@@ -15,6 +15,11 @@ export interface PostingStatus extends PostingState {
   readonly effective: boolean;
   readonly blocked: string | null;
   readonly pendingIds: readonly string[];
+  readonly installedArtifact?: {
+    readonly digest: string;
+    readonly sourceCommit: string;
+  } | null;
+  readonly updatePending?: boolean;
 }
 export interface PostingReadiness {
   readonly technical: string;
@@ -78,6 +83,14 @@ export interface OperationalPostingApi {
     requestId: string,
     passphrase: string,
   ): Promise<PostingResult<PostingRecovery>>;
+  activateLive?(
+    reason: string,
+    passphrase: string,
+  ): Promise<PostingResult<PostingStatus>>;
+  deactivateLive?(
+    reason: string,
+    passphrase: string,
+  ): Promise<PostingResult<PostingStatus>>;
 }
 declare global {
   interface Window {

@@ -223,8 +223,12 @@ export function DashboardPage() {
                           : t(
                               "operations.readiness.postingOperationalBlocked",
                               {
-                                reason:
-                                  readiness.postingBlockedReason ?? "disabled",
+                                reason: t(
+                                  `posting.block.${readiness.postingBlockedReason ?? "disabled"}`,
+                                  {
+                                    defaultValue: t("posting.block.disabled"),
+                                  },
+                                ),
                               },
                             )}
                     </span>

@@ -5,17 +5,19 @@ import type { PawnDetail } from "../../src/services/pawnDesk.js";
 export function savedPawnTicketWindow(
   detail: PawnDetail,
   language: "en" | "my",
+  live = false,
 ) {
   return savedDocumentWindow(`pawn-print-${detail.state.contract.id}`, (font) =>
-    pawnTicketHtml(detail, language, font),
+    pawnTicketHtml(detail, language, font, live),
   );
 }
 export async function printPawnTicket(
   detail: PawnDetail,
   language: "en" | "my",
   sessions?: OwnerSessions,
+  live = false,
 ) {
-  const window = await savedPawnTicketWindow(detail, language);
+  const window = await savedPawnTicketWindow(detail, language, live);
   let detach = () => {};
   try {
     detach = guardPrintSession(window, sessions);

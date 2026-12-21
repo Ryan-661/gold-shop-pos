@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -93,6 +94,7 @@ function BuybackRows({
 }
 export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
   const { t, i18n } = useTranslation(),
+    live = useLiveOperationalMode(),
     api = window.customerBuyback;
   const { secret, setSecret, canAuthorize, showPassphrase } =
       useOwnerCredential(),
@@ -157,7 +159,7 @@ export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
       <h2>
         {t("buyback.voucherTitle")} — {record.reference}
       </h2>
-      <p>{t("buyback.voucherNotice")}</p>
+      {!live && <p>{t("buyback.voucherNotice")}</p>}
       <BuybackRows
         command={record.prepared.command}
         reference={record.reference}
@@ -210,6 +212,7 @@ export function SavedBuybackVoucher({ record }: { record: SavedBuyback }) {
 }
 export function CustomerBuybackPage() {
   const { t } = useTranslation(),
+    live = useLiveOperationalMode(),
     api = window.customerBuyback,
     [params] = useSearchParams(),
     location = useLocation();
@@ -566,7 +569,7 @@ export function CustomerBuybackPage() {
     <PageFrame title={t("buyback.title")}>
       <div className="page-container pawn-page checkout-page">
         <h1>{t("buyback.title")}</h1>
-        <p className="offline-note">{t("buyback.testNotice")}</p>
+        {!live && <p className="offline-note">{t("buyback.testNotice")}</p>}
         {!api ? (
           <p>{t("buyback.desktopOnly")}</p>
         ) : (
@@ -675,7 +678,7 @@ export function CustomerBuybackPage() {
                     }
                     onClick={() => void commit()}
                   >
-                    {t("buyback.commit")}
+                    {t(live ? "buyback.commitLive" : "buyback.commit")}
                   </button>
                   <button
                     id="buyback-abandon"

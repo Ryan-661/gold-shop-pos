@@ -113,6 +113,9 @@ export class LocalOwnerAuthority {
   get posting() {
     return this.#posting;
   }
+  isLiveOperational() {
+    return this.#posting?.isLiveOperational?.() ?? false;
+  }
   bindPosting(policy: PostingPolicy) {
     if (this.#posting) throw new AuthorizationDeniedError();
     this.#posting = policy;

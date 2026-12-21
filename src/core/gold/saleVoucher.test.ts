@@ -214,4 +214,20 @@ describe("customer voucher presentation", () => {
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;img");
   });
+  it.each(["en", "my"] as const)(
+    "omits the TEST / LAB notice when rendered in live operational mode (%s)",
+    (language) => {
+      const sale = fixtureVoucher();
+      const liveHtml = saleVoucherHtml(
+        sale,
+        language,
+        "data:font/woff2;base64,AA==",
+        true,
+      );
+      expect(liveHtml).not.toContain(
+        (language === "en" ? en : my).voucher.testNotice,
+      );
+      expect(liveHtml).toContain(sale.reference);
+    },
+  );
 });

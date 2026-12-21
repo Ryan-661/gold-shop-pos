@@ -27,12 +27,16 @@ import {
   verifyPostingJournal,
 } from "./evidence.js";
 import type { PostingPolicy } from "./policy.js";
-import type { VerifiedPostingArtifact } from "./artifact.js";
+import type {
+  InstalledPostingArtifact,
+  VerifiedPostingArtifact,
+} from "./artifact.js";
 
 export interface PostingRuntime {
   readonly namespace: "operational" | "lab" | "synthetic" | "disabled";
   readonly profile: string;
   readonly verifyArtifact: (expected: string) => VerifiedPostingArtifact;
+  readonly inspectArtifact?: () => InstalledPostingArtifact;
 }
 export interface PostingBrowserPending {
   readonly sale: string | null;
@@ -81,6 +85,12 @@ const nonfinancial = new Set([
 export class OperationalPostingStore implements PostingPolicy {
   readonly runtime: PostingRuntime;
   #artifactBlocked = false;
+  #verifiedArtifact: {
+    readonly expected: string;
+    readonly commit: string | undefined;
+    readonly result: VerifiedPostingArtifact;
+  } | null = null;
+  #cachedInstalled: InstalledPostingArtifact | null | undefined = undefined;
   #browser: (() => Promise<PostingBrowserPending>) | undefined;
   constructor(
     readonly db: SqliteConnection,
@@ -149,14 +159,35 @@ export class OperationalPostingStore implements PostingPolicy {
       }
     }
   }
-  #artifact(digest: string, commit?: string) {
-    if (this.#artifactBlocked) return failPosting("posting_blocked");
+  #installed(force = false): InstalledPostingArtifact | null {
+    if (!this.runtime.inspectArtifact) return null;
+    if (!force && this.#cachedInstalled !== undefined)
+      return this.#cachedInstalled;
+    try {
+      this.#cachedInstalled = this.runtime.inspectArtifact();
+    } catch {
+      this.#cachedInstalled = null;
+    }
+    return this.#cachedInstalled;
+  }
+  #artifact(digest: string, commit?: string, force = false) {
+    if (!force && this.#artifactBlocked) return failPosting("posting_blocked");
+    if (
+      !force &&
+      this.#verifiedArtifact &&
+      this.#verifiedArtifact.expected === digest &&
+      (!commit || this.#verifiedArtifact.result.sourceCommit === commit)
+    )
+      return this.#verifiedArtifact.result;
     try {
       const verified = this.runtime.verifyArtifact(digest);
       if (commit && verified.sourceCommit !== commit)
         throw new Error("source_mismatch");
+      this.#artifactBlocked = false;
+      this.#verifiedArtifact = { expected: digest, commit, result: verified };
       return verified;
     } catch {
+      this.#verifiedArtifact = null;
       this.#artifactBlocked = true;
       return failPosting("posting_blocked");
     }
@@ -237,9 +268,19 @@ export class OperationalPostingStore implements PostingPolicy {
       return false;
     }
   }
+  isLiveOperational(tx: SqliteExecutor = this.db) {
+    return this.runtime.namespace === "operational" && this.canPost(tx);
+  }
   status(tx: SqliteExecutor = this.db): PostingStatus {
     const checked = verifyPostingJournal(tx, this.protection),
       state = readPostingState(tx);
+    const installedArtifact =
+      this.runtime.namespace === "operational" ? this.#installed() : null;
+    const updatePending =
+      state.state === "active" &&
+      !!installedArtifact &&
+      (state.expectedDigest !== installedArtifact.digest ||
+        state.sourceCommit !== installedArtifact.sourceCommit);
     let blocked: string | null = null;
     if (this.runtime.namespace !== "operational") blocked = "namespace";
     else if (
@@ -247,8 +288,9 @@ export class OperationalPostingStore implements PostingPolicy {
         ?.locked !== 0n
     )
       blocked = "continuity";
-    else if (state.purpose !== "operational") blocked = "purpose";
-    else if (state.state !== "active") blocked = "disabled";
+    else if (state.purpose === "synthetic") blocked = "purpose";
+    else if (state.state !== "active")
+      blocked = state.purpose === "operational" ? "disabled" : "purpose";
     else {
       try {
         this.#active(tx);
@@ -262,6 +304,8 @@ export class OperationalPostingStore implements PostingPolicy {
       effective: blocked === null,
       blocked,
       pendingIds: checked.pendingIds,
+      ...(installedArtifact !== null ? { installedArtifact } : {}),
+      ...(updatePending ? { updatePending: true } : {}),
     };
   }
   #noBusinessPending(tx: SqliteExecutor) {
@@ -298,7 +342,7 @@ export class OperationalPostingStore implements PostingPolicy {
     if (s.purpose !== "operational" || s.state !== "disabled")
       return failPosting("posting_blocked");
     this.#noBusinessPending(tx);
-    const artifact = this.#artifact(expected);
+    const artifact = this.#artifact(expected, undefined, true);
     const value = {
       instanceId: s.instanceId,
       revision: s.revision,
@@ -370,16 +414,10 @@ export class OperationalPostingStore implements PostingPolicy {
         if (!tx.get("SELECT id FROM posting_requests WHERE id=?", [id])) {
           // Complete local journal plus an intact, never-restored instance can prove
           // a rejected preparation did not persist. An older restored snapshot cannot.
-          const s = readPostingState(tx),
-            control = tx.get(
-              "SELECT * FROM recovery_control WHERE singleton=1",
-            );
-          if (
-            s.sourceInstanceId !== null ||
-            control?.locked !== 0n ||
-            control.archive_id !== null
-          )
-            return failPosting("posting_blocked");
+          const control = tx.get(
+            "SELECT * FROM recovery_control WHERE singleton=1",
+          );
+          if (control?.locked !== 0n) return failPosting("posting_blocked");
           return {
             command: null,
             outcome: "not_prepared",
@@ -518,6 +556,7 @@ export class OperationalPostingStore implements PostingPolicy {
         } else {
           if (s.state !== "active") return failPosting("posting_stale");
           next = { ...s, state: "disabled" };
+          this.#verifiedArtifact = null;
           tx.run("DELETE FROM posting_local_binding");
         }
         appendPostingEvent(
@@ -584,6 +623,255 @@ export class OperationalPostingStore implements PostingPolicy {
         id,
       );
       return this.#recover(id, tx);
+    });
+  }
+  /** Clean 1-step owner activation (or app-update re-confirmation) on packaged operational builds. */
+  async activateLive(reasonInput: unknown, credential: string) {
+    const raw =
+      typeof reasonInput === "string" && reasonInput.trim()
+        ? reasonInput.trim()
+        : "Shop owner live mode activation";
+    if (
+      raw.length > 300 ||
+      [...raw].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
+    )
+      return failPosting("posting_invalid");
+    return this.owner.run(
+      "change_posting",
+      credential,
+      (tx, actor, at) => {
+        const checked = verifyPostingJournal(tx, this.protection);
+        if (checked.pendingIds.length) return failPosting("posting_blocked");
+        let s = readPostingState(tx);
+        this.#eligible(tx, s);
+        if (s.purpose === "unclassified") {
+          for (const table of [
+            "jewelry_sales",
+            "pawn_contracts",
+            "book_events",
+            "correction_records",
+            "buyback_records",
+            "exchange_records",
+            "pawn_pending",
+            "book_pending",
+            "correction_pending",
+            "buyback_pending",
+            "exchange_pending",
+          ])
+            if (tx.get(`SELECT 1 AS found FROM ${table} LIMIT 1`))
+              return failPosting("posting_blocked");
+        }
+        this.#noBusinessPending(tx);
+        const installed = this.#installed(true);
+        if (!installed) return failPosting("posting_blocked");
+        const verified = this.#artifact(
+          installed.digest,
+          installed.sourceCommit,
+          true,
+        );
+        if (
+          s.state === "active" &&
+          s.expectedDigest === installed.digest &&
+          s.sourceCommit === verified.sourceCommit
+        )
+          return this.status(tx);
+        if (s.purpose === "unclassified") {
+          const designateId = randomUUID();
+          const designateCmd: PostingCommand = {
+            requestId: designateId,
+            action: "designate",
+            instanceId: s.instanceId,
+            expectedRevision: s.revision,
+            reason: raw,
+            review: null,
+          };
+          tx.run("INSERT INTO posting_requests VALUES(?,?,?,?)", [
+            designateId,
+            actor.staffId,
+            hashPosting(designateCmd),
+            this.protection.seal(serial(designateCmd)),
+          ]);
+          s = appendPostingEvent(
+            tx,
+            {
+              action: "designate",
+              previous: s,
+              next: { ...s, purpose: "operational" },
+              actor,
+              reason: raw,
+              command: designateCmd,
+              archiveId: null,
+            },
+            at,
+            designateId,
+          );
+        } else if (s.state === "active") {
+          const pauseId = randomUUID();
+          const pauseCmd: PostingCommand = {
+            requestId: pauseId,
+            action: "deactivate",
+            instanceId: s.instanceId,
+            expectedRevision: s.revision,
+            reason: raw,
+            review: null,
+          };
+          tx.run("INSERT INTO posting_requests VALUES(?,?,?,?)", [
+            pauseId,
+            actor.staffId,
+            hashPosting(pauseCmd),
+            this.protection.seal(serial(pauseCmd)),
+          ]);
+          tx.run("DELETE FROM posting_local_binding");
+          s = appendPostingEvent(
+            tx,
+            {
+              action: "deactivate",
+              previous: s,
+              next: { ...s, state: "disabled" },
+              actor,
+              reason: raw,
+              command: pauseCmd,
+              archiveId: null,
+            },
+            at,
+            pauseId,
+          );
+        }
+        const identity = this.owner.identity(tx)!;
+        const readiness: PostingReadiness = {
+          technical: "Verified packaged workstation artifact",
+          recovery: "Protected backup/restore configured",
+          human: "Shop owner confirmed on workstation",
+          opening: "Opening stock and rates managed by owner",
+          singleWriter: "Single shop workstation confirmed",
+        };
+        const reviewBase = {
+          instanceId: s.instanceId,
+          revision: s.revision,
+          expectedDigest: installed.digest,
+          sourceCommit: verified.sourceCommit,
+          readiness,
+          contextDigest: hashPosting({
+            profile: path.resolve(this.runtime.profile).toLowerCase(),
+            namespace: this.runtime.namespace,
+            ownerId: identity.owner_id,
+            branchId: identity.branch_id,
+            deviceId: identity.device_id,
+          }),
+        };
+        const review: PostingReview = {
+          ...reviewBase,
+          digest: hashPosting(reviewBase),
+        };
+        const requestId = randomUUID();
+        const command: PostingCommand = {
+          requestId,
+          action: "activate",
+          instanceId: s.instanceId,
+          expectedRevision: s.revision,
+          reason: raw,
+          review,
+        };
+        const next: PostingState = {
+          ...s,
+          purpose: "operational",
+          state: "active",
+          workstationId: randomUUID(),
+          expectedDigest: installed.digest,
+          sourceCommit: verified.sourceCommit,
+        };
+        tx.run("INSERT INTO posting_requests VALUES(?,?,?,?)", [
+          requestId,
+          actor.staffId,
+          hashPosting(command),
+          this.protection.seal(serial(command)),
+        ]);
+        tx.run("INSERT OR REPLACE INTO posting_local_binding VALUES(1,?)", [
+          this.protection.seal(
+            serial({
+              instanceId: s.instanceId,
+              workstationId: next.workstationId,
+              profile: path.resolve(this.runtime.profile).toLowerCase(),
+              expectedDigest: installed.digest,
+              sourceCommit: verified.sourceCommit,
+              ownerId: identity.owner_id,
+              branchId: identity.branch_id,
+              deviceId: identity.device_id,
+            }),
+          ),
+        ]);
+        appendPostingEvent(
+          tx,
+          {
+            action: "activate",
+            previous: s,
+            next,
+            actor,
+            reason: raw,
+            command,
+            archiveId: null,
+          },
+          at,
+          requestId,
+        );
+        return this.status(tx);
+      },
+      undefined,
+      async () => {
+        await this.#browserEmpty();
+      },
+    );
+  }
+  /** Clean 1-step owner pause of live financial posting (allowed even if recovery-locked). */
+  async deactivateLive(reasonInput: unknown, credential: string) {
+    const raw =
+      typeof reasonInput === "string" && reasonInput.trim()
+        ? reasonInput.trim()
+        : "Shop owner paused live mode";
+    if (
+      raw.length > 300 ||
+      [...raw].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
+    )
+      return failPosting("posting_invalid");
+    return this.owner.run("change_posting", credential, (tx, actor, at) => {
+      verifyPostingJournal(tx, this.protection);
+      const s = readPostingState(tx);
+      if (this.runtime.namespace !== "operational" || s.purpose === "synthetic")
+        return failPosting("posting_blocked");
+      if (s.state !== "active") return failPosting("posting_stale");
+      const requestId = randomUUID();
+      const command: PostingCommand = {
+        requestId,
+        action: "deactivate",
+        instanceId: s.instanceId,
+        expectedRevision: s.revision,
+        reason: raw,
+        review: null,
+      };
+      const next: PostingState = { ...s, state: "disabled" };
+      this.#verifiedArtifact = null;
+      tx.run("INSERT INTO posting_requests VALUES(?,?,?,?)", [
+        requestId,
+        actor.staffId,
+        hashPosting(command),
+        this.protection.seal(serial(command)),
+      ]);
+      tx.run("DELETE FROM posting_local_binding");
+      appendPostingEvent(
+        tx,
+        {
+          action: "deactivate",
+          previous: s,
+          next,
+          actor,
+          reason: raw,
+          command,
+          archiveId: null,
+        },
+        at,
+        requestId,
+      );
+      return this.status(tx);
     });
   }
 }

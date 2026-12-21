@@ -663,7 +663,7 @@ export class ProtectedRecoveryService {
       typeof data.pendingCount !== "number" ||
       !Number.isInteger(data.pendingCount) ||
       data.pendingCount < 0 ||
-      data.pendingCount > 2
+      data.pendingCount > pendingKeys.length
     )
       throw new RecoveryError();
     return data.pendingCount;

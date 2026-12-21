@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -234,12 +235,16 @@ export function DailyBooksPage() {
     );
   }
   const s = workspace?.day.snapshot,
-    language = i18n.resolvedLanguage === "my" ? "my" : "en";
+    language = i18n.resolvedLanguage === "my" ? "my" : "en",
+    live = useLiveOperationalMode();
   return (
     <PageFrame title={t("books.title")}>
-      <div className="page-stack pawn-page checkout-page" data-daily-books>
+      <div
+        className="page-container page-stack pawn-page checkout-page"
+        data-daily-books
+      >
         <h1>{t("books.title")}</h1>
-        <p>{t("books.notice")}</p>
+        {!live && <p>{t("books.notice")}</p>}
         {!api ? (
           <p role="status">{t("books.desktop")}</p>
         ) : (
@@ -456,7 +461,7 @@ export function DailyBooksPage() {
                               ? `/sale-history/${e.recordId}`
                               : e.kind === "buyback_out"
                                 ? `/buy-gold?reference=${encodeURIComponent(e.reference)}`
-                                : "/pawn"
+                                : `/pawn?reference=${encodeURIComponent(e.reference)}`
                         }
                       >
                         {e.reference}

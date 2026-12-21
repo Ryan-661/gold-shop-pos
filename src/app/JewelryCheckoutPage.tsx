@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -34,7 +35,8 @@ const initialPricing: SalePricingInput = {
 };
 export function JewelryCheckoutPage() {
   const { t, i18n } = useTranslation(),
-    api = window.jewelrySales;
+    api = window.jewelrySales,
+    live = useLiveOperationalMode();
   const [params] = useSearchParams();
   const [enabled, setEnabled] = useState(false);
   const [selectedItem, setSelectedItem] =
@@ -295,10 +297,10 @@ export function JewelryCheckoutPage() {
     }
   }
   return (
-    <PageFrame title={t("checkout.title")}>
+    <PageFrame title={t(live ? "checkout.liveTitle" : "checkout.title")}>
       <div className="page-container inventory-page checkout-page">
-        <h1>{t("checkout.title")}</h1>
-        <p>{t("checkout.warning")}</p>
+        <h1>{t(live ? "checkout.liveTitle" : "checkout.title")}</h1>
+        {!live && <p>{t("checkout.warning")}</p>}
         <Link to="/sales">{t("nav.sales")}</Link>
         {" · "}
         <Link to="/sale-history">{t("checkout.history")}</Link>
@@ -586,7 +588,13 @@ export function JewelryCheckoutPage() {
                 (!envelope && (!review || reviewed !== key))
               }
             >
-              {t(envelope ? "checkout.retry" : "checkout.finalize")}
+              {t(
+                envelope
+                  ? "checkout.retry"
+                  : live
+                    ? "checkout.finalizeLive"
+                    : "checkout.finalize",
+              )}
             </button>
           </form>
         )}

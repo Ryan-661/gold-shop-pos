@@ -83,6 +83,8 @@ const channels: Readonly<Record<string, readonly Operation[]>> = {
   "pos-posting:commit": ["change_posting"],
   "pos-posting:recover": ["inspect_posting"],
   "pos-posting:abandon": ["change_posting"],
+  "pos-posting:activate-live": ["change_posting"],
+  "pos-posting:deactivate-live": ["change_posting"],
 };
 const freshOperations: readonly Operation[] = [
   "publish_shop_rate",

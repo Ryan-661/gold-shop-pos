@@ -28,9 +28,10 @@ export function guardPrintSession(
 export async function savedVoucherWindow(
   sale: SavedJewelrySale,
   language: "en" | "my",
+  live = false,
 ): Promise<BrowserWindow> {
   return savedDocumentWindow(`sale-print-${sale.id}`, (font) =>
-    saleVoucherHtml(sale, language, font),
+    saleVoucherHtml(sale, language, font, live),
   );
 }
 
@@ -83,8 +84,9 @@ export async function printSavedSale(
   sale: SavedJewelrySale,
   language: "en" | "my",
   sessions?: OwnerSessions,
+  live = false,
 ): Promise<boolean> {
-  const window = await savedVoucherWindow(sale, language);
+  const window = await savedVoucherWindow(sale, language, live);
   let detach = () => {};
   try {
     detach = guardPrintSession(window, sessions);

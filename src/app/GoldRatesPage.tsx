@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
@@ -272,13 +273,16 @@ function RateCard({
 }
 export function GoldRatesPage() {
   const { t } = useTranslation();
+  const live = useLiveOperationalMode();
   const { api, board, error, refresh } = useRateBoard();
   return (
     <PageFrame title={t("rates.title")}>
       <div className="page-container rate-page">
         <h1>{t("rates.title")}</h1>
         <p>{t("rates.intro")}</p>
-        <p className="preview-limitation">{t("rates.limitations")}</p>
+        {!live && (
+          <p className="preview-limitation">{t("rates.limitations")}</p>
+        )}
         {!api ? (
           <p role="status">{t("rates.desktopOnly")}</p>
         ) : error && !board ? (

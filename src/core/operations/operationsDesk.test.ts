@@ -885,4 +885,41 @@ describe("operationsDesk pure projections and invariants", () => {
       buildCustomerDirectory([], [], "", null, [tamperedBuyback]),
     ).toThrow("invalid_buyback");
   });
+
+  it("includes standalone buyback gross in activity totals even on days with zero gold exchanges", () => {
+    const buybackEntry: BookTransaction = {
+      id: UUID_1,
+      recordId: UUID_2,
+      reference: "BUY-000001",
+      atUtc: "2026-05-01T04:00:00.000Z",
+      customer: "Standalone Seller",
+      item: "Old Ring",
+      kind: "buyback_out",
+      cash: "600000",
+      mmqr: "200000",
+      bank: "0",
+      total: "800000",
+      principal: "0",
+      interest: "0",
+    };
+    const dayInput = makeBookDay("2026-05-01", [buybackEntry], "1000000");
+    const inspection = buildOperationsInspection({
+      today: "2026-05-01",
+      postingEnabled: false,
+      recoveryLocked: false,
+      request: {
+        date: "2026-05-01",
+        customerSearch: "",
+        customerId: null,
+      },
+      shopItems: [],
+      sales: [],
+      pawns: [],
+      todayBook: dayInput,
+      selectedBook: dayInput,
+    });
+    expect(inspection.todayActivity.buybackPurchasesMmk).toBe("800000");
+    expect(inspection.todayActivity.exchangeOffsetMmk).toBeUndefined();
+    expect(inspection.selectedActivity.buybackPurchasesMmk).toBe("800000");
+  });
 });

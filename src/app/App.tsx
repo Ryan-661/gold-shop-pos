@@ -17,7 +17,6 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
-import type { RecordListKind } from "./RecordListPage";
 import { PageFrame } from "./PageFrame";
 import { appRoutes } from "./routes";
 import { DisplayPreferencesProvider } from "./DisplayPreferences";
@@ -32,7 +31,7 @@ const StocktakingPage = lazy(() =>
     default: module.StocktakingPage,
   })),
 );
-const PawnOverviewPage = lazy(() =>
+const PawnDeskPage = lazy(() =>
   import("./PawnDeskPage").then((module) => ({
     default: module.PawnDeskPage,
   })),
@@ -45,21 +44,6 @@ const OwnerCorrectionsPage = lazy(() =>
 const DailyBooksPage = lazy(() =>
   import("./DailyBooksPage").then((module) => ({
     default: module.DailyBooksPage,
-  })),
-);
-const RecordListPage = lazy(() =>
-  import("./RecordListPage").then((module) => ({
-    default: module.RecordListPage,
-  })),
-);
-const RecordDetailPage = lazy(() =>
-  import("./RecordDetailPage").then((module) => ({
-    default: module.RecordDetailPage,
-  })),
-);
-const PlaceholderPage = lazy(() =>
-  import("./PlaceholderPage").then((module) => ({
-    default: module.PlaceholderPage,
   })),
 );
 const JewelryPricePreviewPage = lazy(() =>
@@ -171,59 +155,31 @@ function AppLayout() {
       <main id="main-content" className="main-content">
         <Suspense fallback={<RouteLoading />}>
           <Routes>
-            <Route path="/corrections" element={<OwnerCorrectionsPage />} />
-            <Route path="/daily-books" element={<DailyBooksPage />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/checkout" element={<JewelryCheckoutPage />} />
             <Route path="/sale-history" element={<JewelrySaleHistoryPage />} />
             <Route
               path="/sale-history/:id"
               element={<JewelrySaleHistoryPage />}
             />
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/inventory/:id" element={<InventoryDetailPage />} />
+            <Route path="/sales" element={<JewelryPricePreviewPage />} />
+            <Route path="/buy-gold" element={<CustomerBuybackPage />} />
+            <Route path="/exchange" element={<GoldExchangePage />} />
+            <Route path="/pawn" element={<PawnDeskPage />} />
+            <Route path="/inventory" element={<InventoryListPage />} />
             <Route path="/inventory/new" element={<InventoryRegisterPage />} />
+            <Route path="/inventory/:id" element={<InventoryDetailPage />} />
             <Route path="/stocktaking" element={<StocktakingPage />} />
+            <Route path="/rates" element={<GoldRatesPage />} />
+            <Route path="/daily-books" element={<DailyBooksPage />} />
+            <Route path="/customers" element={<CustomersPage />} />
             <Route path="/customers/:id" element={<CustomersPage />} />
-            <Route
-              path="/suppliers/:id"
-              element={<RecordDetailPage kind="suppliers" />}
-            />
-            {appRoutes.map((route) => (
-              <Route
-                key={route.path}
-                path={route.path}
-                element={
-                  route.labelKey === "dashboard" ? (
-                    <DashboardPage />
-                  ) : route.labelKey === "exchange" ? (
-                    <GoldExchangePage />
-                  ) : route.labelKey === "buyGold" ? (
-                    <CustomerBuybackPage />
-                  ) : route.labelKey === "sales" ? (
-                    <JewelryPricePreviewPage />
-                  ) : route.labelKey === "settings" ? (
-                    <DisplaySettingsPage />
-                  ) : route.labelKey === "rates" ? (
-                    <GoldRatesPage />
-                  ) : route.labelKey === "pawn" ? (
-                    <PawnOverviewPage />
-                  ) : route.labelKey === "inventory" ? (
-                    <InventoryListPage />
-                  ) : route.labelKey === "customers" ? (
-                    <CustomersPage />
-                  ) : route.labelKey === "reports" ? (
-                    <ReportsPage mode="reports" />
-                  ) : route.labelKey === "payments" ? (
-                    <ReportsPage mode="payments" />
-                  ) : route.labelKey === "suppliers" ? (
-                    <RecordListPage kind={route.labelKey as RecordListKind} />
-                  ) : (
-                    <PlaceholderPage route={route} />
-                  )
-                }
-              />
-            ))}
-            <Route path="*" element={<PlaceholderPage />} />
+            <Route path="/reports" element={<ReportsPage mode="reports" />} />
+            <Route path="/payments" element={<ReportsPage mode="payments" />} />
+            <Route path="/corrections" element={<OwnerCorrectionsPage />} />
+            <Route path="/settings" element={<DisplaySettingsPage />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Suspense>
         <nav aria-label={t("app.menu")} className="mobile-bottom-nav">

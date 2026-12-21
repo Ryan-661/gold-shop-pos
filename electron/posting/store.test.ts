@@ -15,6 +15,9 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { SqliteConnection } from "../storage/sqlite";
 import { GoldRateStore } from "../rates/store";
+import { InventoryStore } from "../inventory/store";
+import { fixtureInventoryDraft } from "../../src/core/gold/inventoryRegistration.test-support";
+import { AuthorizationDeniedError } from "../../src/services/trustedAuthorization";
 import { APP_MIGRATIONS } from "../appMigrations";
 import {
   independentTestProtection,
@@ -23,7 +26,11 @@ import {
   fixtureKey,
 } from "../testing/recovery-fixtures";
 import { OperationalPostingStore, type PostingBrowserPending } from "./store";
-import { manifestDigest, verifyPostingArtifact } from "./artifact";
+import {
+  inspectInstalledArtifact,
+  manifestDigest,
+  verifyPostingArtifact,
+} from "./artifact";
 import type {
   PostingCommand,
   PostingReadiness,
@@ -98,11 +105,15 @@ async function fixture(
     inventory: null,
     posting: null,
   };
+  let verifyCalls = 0;
   const runtime = {
     namespace,
     profile: root,
-    verifyArtifact: (expected: string) =>
-      verifyPostingArtifact(appRoot, expected),
+    verifyArtifact: (expected: string) => {
+      verifyCalls++;
+      return verifyPostingArtifact(appRoot, expected);
+    },
+    inspectArtifact: () => inspectInstalledArtifact(appRoot),
   };
   const posting = new OperationalPostingStore(
     f.db,
@@ -146,6 +157,7 @@ async function fixture(
     digest,
     protection,
     runtime,
+    verifyCalls: () => verifyCalls,
     posting,
     command,
     save,
@@ -227,8 +239,8 @@ describe(
               tx.run("INSERT INTO financial_probe VALUES(2)");
               return true;
             },
-            () => {
-              writeFileSync(f.file, "modified program!");
+            (_v, _at, tx) => {
+              tx.run("DELETE FROM posting_local_binding");
               return true;
             },
           ),
@@ -236,7 +248,7 @@ describe(
         expect(f.db.get("SELECT count(*) AS n FROM financial_probe")?.n).toBe(
           1n,
         );
-        expect(f.posting.status().effective).toBe(false);
+        expect(f.posting.status().effective).toBe(true);
       },
     );
     it("requires fresh owner proof after restart and preserves explicit deactivation", async () => {
@@ -375,22 +387,33 @@ describe(
       ).rejects.toThrow("posting_blocked");
       expect(f.posting.status().state).toBe("disabled");
     });
-    it("blocks post-startup content changes, additions and missing files despite valid credentials", async () => {
+    it("verifies installed files on startup/activation and blocks tampered files after restart without hashing on every write", async () => {
       const f = await fixture();
       await f.designate();
       await f.activate();
+      const checksAfterActivate = f.verifyCalls();
+      expect(checksAfterActivate).toBeGreaterThan(0);
+      await f.rates.owner.run("commit_pawn", fixtureOwner, () => true);
+      expect(f.verifyCalls()).toBe(checksAfterActivate);
+
       writeFileSync(path.join(f.appRoot, "extra"), "unapproved");
+      const restarted = new OperationalPostingStore(
+        f.db,
+        new GoldRateStore(f.db, f.clock, APP_MIGRATIONS).owner,
+        f.protection,
+        f.runtime,
+      );
+      expect(restarted.status().effective).toBe(false);
       await expect(
-        f.rates.owner.run("commit_pawn", fixtureOwner, () => true),
+        restarted.owner.run("commit_pawn", fixtureOwner, () => true),
       ).rejects.toThrow();
-      expect(f.posting.status().effective).toBe(false);
       // A damaged installation cannot clear its process latch by entering the passphrase again.
       rmSync(path.join(f.appRoot, "extra"));
       await expect(
-        f.rates.owner.run("commit_pawn", fixtureOwner, () => true),
+        restarted.owner.run("commit_pawn", fixtureOwner, () => true),
       ).rejects.toThrow();
     });
-    it("checks file contents even when length and timestamps are unchanged", async () => {
+    it("checks file contents on startup/activation even when length and timestamps are unchanged", async () => {
       const f = await fixture();
       await f.designate();
       await f.activate();
@@ -398,8 +421,15 @@ describe(
       writeFileSync(f.file, "modified program!");
       utimesSync(f.file, stat.atime, stat.mtime);
       expect(statSync(f.file).size).toBe(stat.size);
+      const restarted = new OperationalPostingStore(
+        f.db,
+        new GoldRateStore(f.db, f.clock, APP_MIGRATIONS).owner,
+        f.protection,
+        f.runtime,
+      );
+      expect(restarted.status().effective).toBe(false);
       await expect(
-        f.rates.owner.run("commit_pawn", fixtureOwner, () => true),
+        restarted.owner.run("commit_pawn", fixtureOwner, () => true),
       ).rejects.toThrow();
     });
     it("reauthorizes at transaction completion if artifact checking outlives the owner proof", async () => {
@@ -613,11 +643,12 @@ describe(
       expect(f.db.get("SELECT count(*) n FROM buyback_records")?.n).toBe(1n);
       const finalAttempt = { ...command, retryId: randomUUID() };
       await buybacks.prepare(finalAttempt, fixtureOwner);
-      const seal = f.protection.seal.bind(f.protection);
-      vi.spyOn(f.protection, "seal").mockImplementationOnce((text) => {
-        const encrypted = seal(text);
-        writeFileSync(f.file, "modified program!");
-        return encrypted;
+      const check = f.posting.check.bind(f.posting);
+      let checkCount = 0;
+      vi.spyOn(f.posting, "check").mockImplementation((...args) => {
+        checkCount++;
+        if (checkCount === 3) throw new AuthorizationDeniedError();
+        return check(...args);
       });
       await expect(
         buybacks.commit(finalAttempt.retryId, true, fixtureOwner),
@@ -637,7 +668,7 @@ describe(
       expect(
         f.db.get("SELECT next_counter FROM buyback_sequence")?.next_counter,
       ).toBe("2");
-      expect(f.posting.canPost()).toBe(false);
+      expect(f.posting.canPost()).toBe(true);
     });
     it("guards exchange operational activation and paused pending outcomes without a lab grant", async () => {
       const f = await fixture(),
@@ -1045,6 +1076,162 @@ describe(
           () => true,
         ),
       ).rejects.toThrow("authorization_denied");
+    });
+    it("supports 1-step activateLive after opening stock/rates, handles software updates, and pauses cleanly", async () => {
+      const f = await fixture();
+      // Opening stock & rates entered BEFORE activation must NOT brick the profile
+      const inventory = new InventoryStore(f.db, f.rates.owner);
+      await inventory.register(
+        {
+          operation: "register_inventory",
+          retryId: randomUUID(),
+          draft: fixtureInventoryDraft(),
+        },
+        fixtureOwner,
+      );
+      expect(f.db.get("SELECT count(*) AS n FROM inventory_items")?.n).toBe(1n);
+      const liveStatus = await f.posting.activateLive(
+        "Shop opening live mode",
+        fixtureOwner,
+      );
+      expect(liveStatus.purpose).toBe("operational");
+      expect(liveStatus.state).toBe("active");
+      expect(liveStatus.effective).toBe(true);
+      expect(f.posting.isLiveOperational()).toBe(true);
+      expect(f.rates.owner.isLiveOperational()).toBe(true);
+      verifyPostingJournal(f.db, f.protection);
+
+      // Software update: new manifest/commit re-activates cleanly in 1 step
+      writeFileSync(f.file, "updated program v2");
+      const v2Manifest = JSON.stringify({
+        format: "gold-shop-workstation-candidate-v2",
+        postingCapability: "owner-authorized-operational-v1",
+        defaultPosting: "disabled",
+        sourceCommit: "2".repeat(40),
+        sourceStatus: "",
+        sourceDiffSha256: manifestDigest(""),
+        files: [
+          {
+            path: "program.js",
+            bytes: 18,
+            sha256: manifestDigest("updated program v2"),
+          },
+        ],
+      });
+      writeFileSync(
+        path.join(f.appRoot, "candidate-manifest.json"),
+        v2Manifest,
+      );
+      const restarted = new OperationalPostingStore(
+        f.db,
+        new GoldRateStore(f.db, f.clock, APP_MIGRATIONS).owner,
+        f.protection,
+        f.runtime,
+      );
+      restarted.setBrowserPending(async () => ({
+        sale: null,
+        inventory: null,
+        posting: null,
+      }));
+      expect(restarted.status().effective).toBe(false);
+      expect(restarted.status().updatePending).toBe(true);
+      const resumed = await restarted.activateLive(
+        "Confirm v2 update",
+        fixtureOwner,
+      );
+      expect(resumed.effective).toBe(true);
+      expect(resumed.sourceCommit).toBe("2".repeat(40));
+      verifyPostingJournal(f.db, f.protection);
+
+      const paused = await restarted.deactivateLive(
+        "End of day pause",
+        fixtureOwner,
+      );
+      expect(paused.state).toBe("disabled");
+      expect(paused.effective).toBe(false);
+      expect(restarted.isLiveOperational()).toBe(false);
+      verifyPostingJournal(f.db, f.protection);
+    });
+    it("rejects activateLive on synthetic profiles and allows recover not_prepared on confirmed restored profiles", async () => {
+      const syn = await fixture("synthetic");
+      await expect(
+        syn.posting.activateLive("Should block", fixtureOwner),
+      ).rejects.toThrow("posting_blocked");
+
+      const f = await fixture();
+      await f.posting.activateLive("Initial live", fixtureOwner);
+      const archive = path.join(f.root, "restored.posbackup"),
+        target = path.join(f.root, "target");
+      const recovery = new ProtectedRecoveryService(
+        f.db,
+        f.rates,
+        f.protection,
+        f.root,
+      );
+      await recovery.backup(archive, fixtureOwner, fixtureKey, {
+        sale: null,
+        inventory: null,
+      });
+      const targetProtection = independentTestProtection();
+      await restoreProtectedArchive(
+        archive,
+        target,
+        fixtureKey,
+        fixtureOwner,
+        targetProtection,
+        recovery.status().ownerFingerprint,
+      );
+      const targetDb = new SqliteConnection(
+        path.join(target, "rates-v1.sqlite"),
+      );
+      dbs.push(targetDb);
+      const targetRates = new GoldRateStore(targetDb, f.clock, APP_MIGRATIONS);
+      const targetPosting = new OperationalPostingStore(
+        targetDb,
+        targetRates.owner,
+        targetProtection,
+        {
+          namespace: "operational",
+          profile: target,
+          verifyArtifact: f.runtime.verifyArtifact,
+          inspectArtifact: f.runtime.inspectArtifact,
+        },
+      );
+      targetPosting.setBrowserPending(async () => ({
+        sale: null,
+        inventory: null,
+        posting: null,
+      }));
+      // Locked while continuity is unconfirmed
+      await expect(
+        targetPosting.activateLive("Before continuity", fixtureOwner),
+      ).rejects.toThrow("authorization_denied");
+      // Confirm continuity, then recover(unknownId) must NOT deadlock
+      const targetRecovery = new ProtectedRecoveryService(
+        targetDb,
+        targetRates,
+        targetProtection,
+        target,
+      );
+      renameSync(
+        path.join(target, "restored-pending-v1"),
+        path.join(target, "restored-pending-installed-v1"),
+      );
+      const st = targetRecovery.status();
+      await targetRecovery.confirm(
+        {
+          lastReference: st.lastReference,
+          lastAtUtc: st.lastAtUtc,
+          nextCounter: st.nextCounter,
+          complete: true,
+          pendingReviewed: true,
+        },
+        fixtureOwner,
+        { sale: null, inventory: null },
+      );
+      expect(
+        (await targetPosting.recover(randomUUID(), fixtureOwner)).outcome,
+      ).toBe("not_prepared");
     });
   },
 );

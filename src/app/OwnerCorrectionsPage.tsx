@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import { monthlyRatePercent, pawnFinancialRows } from "../core/pawn/ticket";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -71,7 +72,8 @@ export function OwnerCorrectionsPage() {
     locked = !!pending || uncertain,
     language = i18n.resolvedLanguage === "my" ? "my" : "en",
     context = workspace?.context;
-  const freshAction = pending?.command.operation === "reverse";
+  const freshAction = pending?.command.operation === "reverse",
+    live = useLiveOperationalMode();
   const { secret, setSecret, canAuthorize, showPassphrase } =
     useOwnerCredential();
   const canWrite = canAuthorize && (!freshAction || !!secret);
@@ -335,9 +337,12 @@ export function OwnerCorrectionsPage() {
   );
   return (
     <PageFrame title={t("corrections.title")}>
-      <div className="page-stack pawn-page checkout-page" data-corrections>
+      <div
+        className="page-container page-stack pawn-page checkout-page"
+        data-corrections
+      >
         <h1>{t("corrections.title")}</h1>
-        <p>{t("corrections.notice")}</p>
+        {!live && <p>{t("corrections.notice")}</p>}
         <p>{t("corrections.limits")}</p>
         {!api ? (
           <p>{t("corrections.desktop")}</p>
@@ -519,7 +524,11 @@ export function OwnerCorrectionsPage() {
                                 checked={cash}
                                 onChange={(e) => setCash(e.target.checked)}
                               />
-                              {t("corrections.cashHandover")}
+                              {t(
+                                live
+                                  ? "corrections.cashHandoverLive"
+                                  : "corrections.cashHandover",
+                              )}
                             </label>
                             {context.kind === "sale" && (
                               <label className="inventory-check">
@@ -529,7 +538,11 @@ export function OwnerCorrectionsPage() {
                                   checked={item}
                                   onChange={(e) => setItem(e.target.checked)}
                                 />
-                                {t("corrections.itemReceived")}
+                                {t(
+                                  live
+                                    ? "corrections.itemReceivedLive"
+                                    : "corrections.itemReceived",
+                                )}
                               </label>
                             )}
                           </>

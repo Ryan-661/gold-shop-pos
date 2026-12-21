@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -15,6 +16,7 @@ export function SavedSaleVoucher({
   readonly sale: SavedJewelrySale;
 }) {
   const { t, i18n } = useTranslation(),
+    live = useLiveOperationalMode(),
     { secret, setSecret, canAuthorize, showPassphrase } = useOwnerCredential(),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
@@ -64,7 +66,7 @@ export function SavedSaleVoucher({
         <h2>
           {t("voucher.title")} — {sale.reference}
         </h2>
-        <p>{t("voucher.testNotice")}</p>
+        {!live && <p>{t("voucher.testNotice")}</p>}
         {saleVoucherSections(sale, language).map((section) => (
           <section
             key={section.id}

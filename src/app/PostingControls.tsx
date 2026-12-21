@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { notifyPostingChanged } from "./useLiveOperationalMode";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
@@ -71,7 +72,9 @@ export function PostingControls() {
     [readiness, setReadiness] = useState(emptyReadiness),
     [review, setReview] = useState<PostingReview>();
   const [action, setAction] = useState<PostingCommand["action"]>("designate"),
-    [confirmed, setConfirmed] = useState(false);
+    [confirmed, setConfirmed] = useState(false),
+    [liveNote, setLiveNote] = useState(""),
+    [liveConfirmed, setLiveConfirmed] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null),
     [recovery, setRecovery] = useState<PostingRecovery>();
   const [storageBlocked, setStorageBlocked] = useState(false),
@@ -117,6 +120,7 @@ export function PostingControls() {
     running.current = false;
     setBusy(false);
     setConfirmed(false);
+    setLiveConfirmed(false);
   });
   if (!api) return null;
   function savePointer(id: string) {
@@ -142,6 +146,7 @@ export function PostingControls() {
             ? "activate"
             : "designate",
       );
+      notifyPostingChanged();
     }
   }
 
@@ -169,6 +174,24 @@ export function PostingControls() {
       }
     }
   }
+  const hasSimpleLive = Boolean(api.activateLive && api.deactivateLive);
+  const canSimpleActivate =
+    hasSimpleLive &&
+    !!status &&
+    !storageBlocked &&
+    !pendingId &&
+    status.purpose !== "synthetic" &&
+    status.blocked !== "namespace" &&
+    status.blocked !== "continuity" &&
+    (status.state !== "active" || Boolean(status.updatePending));
+  const canSimpleDeactivate =
+    hasSimpleLive &&
+    !!status &&
+    !storageBlocked &&
+    !pendingId &&
+    status.purpose !== "synthetic" &&
+    status.blocked !== "namespace" &&
+    status.state === "active";
   const canPrepare =
     !!status &&
     !storageBlocked &&
@@ -253,8 +276,106 @@ export function PostingControls() {
           onChange={(e) => setSecret(e.target.value)}
         />
       </label>
+      {!pendingId && hasSimpleLive && status && (
+        <section
+          className="posting-live-card"
+          aria-labelledby="posting-live-title"
+        >
+          <h3 id="posting-live-title">{t("posting.liveModeTitle")}</h3>
+          <p>{t("posting.liveModeHint")}</p>
+          {status.updatePending && (
+            <p role="status">{t("posting.updateBanner")}</p>
+          )}
+          {(canSimpleActivate || canSimpleDeactivate) && (
+            <>
+              <label>
+                {t("posting.liveNote")}
+                <input
+                  id="posting-live-reason"
+                  value={liveNote}
+                  maxLength={300}
+                  disabled={busy}
+                  placeholder={t("posting.liveNotePlaceholder")}
+                  onChange={(e) => setLiveNote(e.target.value)}
+                />
+              </label>
+              <label className="inventory-check">
+                <input
+                  id="posting-live-confirm"
+                  type="checkbox"
+                  checked={liveConfirmed}
+                  disabled={busy}
+                  onChange={(e) => setLiveConfirmed(e.target.checked)}
+                />
+                {t("posting.liveConfirm")}
+              </label>
+              <div>
+                {canSimpleActivate && (
+                  <button
+                    id="posting-live-activate"
+                    type="button"
+                    disabled={busy || !secret || !liveConfirmed}
+                    onClick={() =>
+                      void run(async (credential) => {
+                        const sessionValid = ownerAttempt();
+                        const result = await api.activateLive!(
+                          liveNote,
+                          credential,
+                        );
+                        if (!sessionValid()) return;
+                        if (result.ok) {
+                          setStatus(result.value);
+                          setLiveConfirmed(false);
+                          setLiveNote("");
+                          setAction("deactivate");
+                          setMessage("live_activated");
+                          notifyPostingChanged();
+                        } else setMessage(result.error);
+                      })
+                    }
+                  >
+                    {t(
+                      status.updatePending
+                        ? "posting.liveUpdateActivate"
+                        : "posting.liveActivate",
+                    )}
+                  </button>
+                )}
+                {canSimpleDeactivate && (
+                  <button
+                    id="posting-live-deactivate"
+                    type="button"
+                    disabled={busy || !secret || !liveConfirmed}
+                    onClick={() =>
+                      void run(async (credential) => {
+                        const sessionValid = ownerAttempt();
+                        const result = await api.deactivateLive!(
+                          liveNote,
+                          credential,
+                        );
+                        if (!sessionValid()) return;
+                        if (result.ok) {
+                          setStatus(result.value);
+                          setLiveConfirmed(false);
+                          setLiveNote("");
+                          setAction("activate");
+                          setMessage("live_deactivated");
+                          notifyPostingChanged();
+                        } else setMessage(result.error);
+                      })
+                    }
+                  >
+                    {t("posting.liveDeactivate")}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
       {!pendingId && (
-        <>
+        <details id="posting-advanced" open={!hasSimpleLive}>
+          <summary>{t("posting.advancedToggle")}</summary>
           <label>
             {t("posting.action")}
             <select
@@ -385,13 +506,26 @@ export function PostingControls() {
                 if (result.ok) {
                   accept(result.value);
                   setMessage("prepared");
-                } else setMessage(result.error);
+                } else {
+                  if (
+                    [
+                      "authorization_denied",
+                      "posting_invalid",
+                      "posting_blocked",
+                      "posting_stale",
+                    ].includes(result.error)
+                  ) {
+                    localStorage.removeItem(postingPendingKey);
+                    setPendingId(null);
+                  }
+                  setMessage(result.error);
+                }
               })
             }
           >
             {t("posting.prepare")}
           </button>
-        </>
+        </details>
       )}
       {pendingId && (
         <>

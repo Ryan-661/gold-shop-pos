@@ -1,4 +1,5 @@
 import { useOwnerCredential, useOwnerAttempt } from "./OwnerSession";
+import { useLiveOperationalMode } from "./useLiveOperationalMode";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
@@ -26,6 +27,7 @@ import purityDefinitions from "../config/purity-grades.json";
 
 export function PawnDeskPage() {
   const { t, i18n } = useTranslation(),
+    live = useLiveOperationalMode(),
     [params] = useSearchParams(),
     initialReference = params.get("reference")?.trim() ?? "",
     language = i18n.resolvedLanguage === "my" ? "my" : "en";
@@ -416,7 +418,7 @@ export function PawnDeskPage() {
         data-pawn-desk
       >
         <h1>{t("pawnDesk.title")}</h1>
-        <p className="offline-note">{t("pawnDesk.intro")}</p>
+        {!live && <p className="offline-note">{t("pawnDesk.intro")}</p>}
         {!status.enabled && <p>{t("pawnDesk.disabled")}</p>}
         {status.locked && <p role="status">{t("pawnDesk.locked")}</p>}
         <p data-pawn-date>

@@ -9,5 +9,6 @@ export interface PostingPolicy {
   ): void;
   canPost(tx?: SqliteExecutor): boolean;
   canRead(tx?: SqliteExecutor): boolean;
+  isLiveOperational?(tx?: SqliteExecutor): boolean;
   preflight(operation: string): Promise<void>;
 }

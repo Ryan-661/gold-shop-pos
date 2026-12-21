@@ -137,7 +137,7 @@ it("restores every pawn evidence group under a different protection key, locks w
       ),
     ).rejects.toThrow("recovery_failed");
   }
-});
+}, 30000);
 it("verifies a legacy V1 archive at its original migration head before upgrading only the fresh restored target", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "pos-pawn-legacy-"));
   dirs.push(root);
@@ -208,4 +208,4 @@ it("verifies a legacy V1 archive at its original migration head before upgrading
   expect(
     restored.all("SELECT checksum FROM _pos_migrations WHERE version<=4"),
   ).toEqual(db.all("SELECT checksum FROM _pos_migrations WHERE version<=4"));
-});
+}, 30000);

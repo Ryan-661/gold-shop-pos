@@ -19,7 +19,7 @@ describe("fixed operational-posting IPC", () => {
       setBrowserPending: vi.fn(),
     } as unknown as OperationalPostingStore;
     const detach = attachPostingIpc(window, service, false),
-      calls = vi.mocked(ipcMain.handle).mock.calls.slice(-6);
+      calls = vi.mocked(ipcMain.handle).mock.calls.slice(-8);
     const getter = vi.fn(() => {
       throw new Error("synthetic-private-credential");
     });
@@ -48,8 +48,8 @@ describe("fixed operational-posting IPC", () => {
     }
     expect(getter).not.toHaveBeenCalled();
     detach();
-    expect(vi.mocked(ipcMain.removeHandler).mock.calls.slice(-6)).toHaveLength(
-      6,
+    expect(vi.mocked(ipcMain.removeHandler).mock.calls.slice(-8)).toHaveLength(
+      8,
     );
   });
   it("rejects accessors and extra enable/path/role fields on valid frames", async () => {
