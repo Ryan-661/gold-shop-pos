@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
 import { PhysicalGramsSwitch } from "./PhysicalGramsSwitch";
+import { ShopProfileControls } from "./ShopProfileControls";
+import { PrinterRoutingControls } from "./PrinterRoutingControls";
 import { BackupControls } from "./BackupControls";
 import { PostingControls } from "./PostingControls";
 
@@ -14,6 +16,8 @@ export function DisplaySettingsPage() {
         <p className="display-settings-hint">
           {t("displaySettings.deviceHint")}
         </p>
+        <ShopProfileControls />
+        <PrinterRoutingControls />
         <BackupControls />
         <PostingControls />
       </div>

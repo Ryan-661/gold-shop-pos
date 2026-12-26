@@ -22,11 +22,15 @@ describe("inventory narrow IPC", () => {
       detail = vi.spyOn(store, "detail"),
       register = vi.spyOn(store, "register");
     const detach = attachInventoryIpc(window, store, false);
-    const handlers = vi.mocked(ipcMain.handle).mock.calls.slice(-3);
+    const handlers = vi.mocked(ipcMain.handle).mock.calls.slice(-7);
     expect(handlers.map(([name]) => name)).toEqual([
       "pos-inventory:list",
       "pos-inventory:detail",
+      "pos-inventory:resolve",
       "pos-inventory:register",
+      "pos-inventory:register-bulk",
+      "pos-inventory:save-template",
+      "pos-inventory:print-tags",
     ]);
     const hook = vi.fn(() => {
       throw new Error("synthetic-private");

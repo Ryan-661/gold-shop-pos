@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
+import { CsvExportButton } from "./CsvExportButton";
 import { PhysicalMeasurementInput } from "./PhysicalMeasurementInput";
 import {
   physicalMeasurementForm,
@@ -616,6 +617,7 @@ export function CustomerBuybackPage() {
                 >
                   {t("buyback.open")}
                 </button>
+                <CsvExportButton dataset="buybacks" />
                 {(workspace || busy) && (
                   <button id="buyback-lock" type="button" onClick={lock}>
                     {t("buyback.lock")}

@@ -9,38 +9,33 @@ import {
 import { StocktakingError } from "../../src/core/stocktaking.js";
 import type { StocktakingStore } from "./store.js";
 import type { StockCount } from "../../src/core/stocktaking.js";
-import { savedDocumentWindow, guardPrintSession } from "../sales/printing.js";
+import { savedDocumentWindow } from "../sales/printing.js";
 import { stocktakingHtml } from "../../src/core/stocktakingReport.js";
+import type { ShopProfileDraft } from "../../src/core/shopProfile.js";
 import type { OwnerSessions } from "../ownerSession.js";
+import { printA5Window } from "../printers/print.js";
+import type { ShopProfileStore } from "../shopProfile/store.js";
+import type { PrinterRoutingStore } from "../printers/store.js";
 export async function printStocktaking(
   count: StockCount,
   language: "en" | "my",
   sessions?: OwnerSessions,
   live = false,
+  shopProfile?: ShopProfileDraft | null,
+  routing?: PrinterRoutingStore,
 ) {
   const doc = await savedDocumentWindow(`stocktaking-${count.id}`, (font) =>
-    stocktakingHtml(count, language, font, live),
+    stocktakingHtml(count, language, font, live, shopProfile),
   );
-  let detach = () => {};
-  try {
-    detach = guardPrintSession(doc, sessions);
-    return await new Promise<boolean>((resolve) => {
-      doc.once("closed", () => resolve(false));
-      doc.webContents.print(
-        { silent: false, pageSize: "A5", printBackground: true },
-        (ok) => resolve(ok),
-      );
-    });
-  } finally {
-    detach();
-    if (!doc.isDestroyed()) doc.destroy();
-  }
+  return printA5Window(doc, sessions, routing);
 }
 export function attachStocktakingIpc(
   window: BrowserWindow,
   store: StocktakingStore,
   development: boolean,
   printer = printStocktaking,
+  shopProfile?: ShopProfileStore,
+  routing?: PrinterRoutingStore,
 ) {
   for (const name of ["list", "detail", "recover", "write", "print"] as const)
     ipcMain.handle(`pos-stocktaking:${name}`, async (event, input: unknown) => {
@@ -77,6 +72,8 @@ export function attachStocktakingIpc(
               d.language,
               store.owner.sessions,
               store.owner.isLiveOperational(),
+              shopProfile?.read() ?? null,
+              routing,
             );
           },
         );

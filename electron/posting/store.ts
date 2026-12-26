@@ -51,6 +51,7 @@ const financial = new Set([
   "write_buyback",
   "write_exchange",
   "write_corrections",
+  "write_expense",
 ]);
 const nonfinancial = new Set([
   "read_stocktaking",
@@ -58,6 +59,13 @@ const nonfinancial = new Set([
   "publish_shop_rate",
   "reconfirm_shop_rate",
   "register_inventory",
+  "register_inventory_bulk",
+  "write_shop_profile",
+  "export_csv",
+  "read_expenses",
+  "abandon_expense",
+  "read_media",
+  "write_media",
   "abandon_pawn",
   "abandon_books",
   "abandon_corrections",
@@ -309,14 +317,19 @@ export class OperationalPostingStore implements PostingPolicy {
     };
   }
   #noBusinessPending(tx: SqliteExecutor) {
-    for (const [pending, resolution] of [
+    const pairs: readonly (readonly [string, string])[] = [
       ["pawn_pending", "pawn_pending_resolutions"],
       ["book_pending", "book_resolutions"],
       ["correction_pending", "correction_resolutions"],
       ["buyback_pending", "buyback_resolutions"],
       ["exchange_pending", "exchange_resolutions"],
-    ]) {
+      ["expense_pending", "expense_resolutions"],
+    ];
+    for (const [pending, resolution] of pairs) {
       if (
+        tx.get("SELECT name FROM sqlite_master WHERE type='table' AND name=?", [
+          pending,
+        ]) &&
         tx.get(
           `SELECT p.id FROM ${pending} p LEFT JOIN ${resolution} r ON r.id=p.id WHERE r.id IS NULL LIMIT 1`,
         )
@@ -515,8 +528,16 @@ export class OperationalPostingStore implements PostingPolicy {
             "correction_pending",
             "buyback_pending",
             "exchange_pending",
+            "shop_expenses",
+            "expense_pending",
           ])
-            if (tx.get(`SELECT 1 AS found FROM ${table} LIMIT 1`))
+            if (
+              tx.get(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                [table],
+              ) &&
+              tx.get(`SELECT 1 AS found FROM ${table} LIMIT 1`)
+            )
               return failPosting("posting_blocked");
           next = { ...s, purpose: "operational" };
         } else if (command.action === "activate") {
@@ -657,8 +678,16 @@ export class OperationalPostingStore implements PostingPolicy {
             "correction_pending",
             "buyback_pending",
             "exchange_pending",
+            "shop_expenses",
+            "expense_pending",
           ])
-            if (tx.get(`SELECT 1 AS found FROM ${table} LIMIT 1`))
+            if (
+              tx.get(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                [table],
+              ) &&
+              tx.get(`SELECT 1 AS found FROM ${table} LIMIT 1`)
+            )
               return failPosting("posting_blocked");
         }
         this.#noBusinessPending(tx);

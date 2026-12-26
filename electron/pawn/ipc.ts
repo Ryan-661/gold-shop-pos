@@ -6,6 +6,8 @@ import { PawnError, pawnFail, pawnFields } from "../../src/core/pawn/desk.js";
 import type { PawnResult } from "../../src/services/pawnDesk.js";
 import type { PawnStore } from "./store.js";
 import { printPawnTicket } from "./printing.js";
+import type { ShopProfileStore } from "../shopProfile/store.js";
+import type { PrinterRoutingStore } from "../printers/store.js";
 export async function pawnApiResult<T>(
   work: () => T | Promise<T>,
 ): Promise<PawnResult<T>> {
@@ -36,6 +38,8 @@ export function attachPawnIpc(
   store: PawnStore,
   development: boolean,
   printer = printPawnTicket,
+  shopProfile?: ShopProfileStore,
+  routing?: PrinterRoutingStore,
 ) {
   const guard = (event: IpcMainInvokeEvent) => {
     if (!isLocalMainFrameSender(event, window, development))
@@ -95,6 +99,8 @@ export function attachPawnIpc(
           d.language,
           store.owner.sessions,
           store.owner.isLiveOperational(),
+          shopProfile?.read() ?? null,
+          routing,
         ),
       };
     } catch {

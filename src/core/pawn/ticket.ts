@@ -4,6 +4,8 @@ import { exactRational, multiplyExact } from "../common";
 import { formatExactPreviewValue } from "../../app/jewelryPreviewModel";
 import { formatSaleVoucherTime } from "../gold/saleVoucher";
 import type { PawnDetail, PawnPrepared } from "../../services/pawnDesk";
+import { shopLetterheadParts } from "../shopLetterhead";
+import type { ShopProfileDraft } from "../shopProfile";
 import {
   pawnMoney,
   type PawnContract,
@@ -237,13 +239,15 @@ export function pawnTicketHtml(
   language: "en" | "my",
   font: string,
   live = false,
+  shopProfile?: ShopProfileDraft | null,
 ): string {
   const t = (language === "my" ? my : en).pawnDesk;
+  const letterhead = shopLetterheadParts(shopProfile, language);
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"><title>${escape(detail.state.contract.reference)}</title><style>
 @font-face{font-family:Myanmar;src:url(${font});unicode-range:U+1000-109F,U+A9E0-A9FF,U+AA60-AA7F}
 @page{size:A5;margin:9mm;@top-left{content:${css(detail.state.contract.reference)};font:9pt Arial,Myanmar,sans-serif}@top-right{content:${css(t.page + " ")} counter(page) " / " counter(pages);font:9pt Arial,Myanmar,sans-serif}}
-*{box-sizing:border-box}body{margin:0;font:10pt/1.35 Arial,Myanmar,sans-serif;color:#111}h1{font-size:13pt;margin:0 0 2mm}h2{font-size:10pt;margin:1mm 0 0;padding:0.5mm 0;border-bottom:1px solid #666;break-after:avoid}p{font-size:9pt;margin:1mm 0}table{border-collapse:collapse;table-layout:fixed;width:100%}th,td{text-align:left;vertical-align:top;overflow-wrap:anywhere;padding:0.2mm 0.5mm;border-bottom:.3pt solid #ddd}th{width:51%;font-weight:400}tr{break-inside:avoid}.payments{break-inside:avoid}
-</style></head><body><h1>${escape(t.ticketTitle)} — ${escape(detail.state.contract.reference)}</h1>${live ? "" : `<p>${escape(t.testNotice)}</p>`}${pawnTicketSections(
+*{box-sizing:border-box}body{margin:0;font:10pt/1.35 Arial,Myanmar,sans-serif;color:#111}h1{font-size:13pt;margin:0 0 2mm}h2{font-size:10pt;margin:1mm 0 0;padding:0.5mm 0;border-bottom:1px solid #666;break-after:avoid}p{font-size:9pt;margin:1mm 0}table{border-collapse:collapse;table-layout:fixed;width:100%}th,td{text-align:left;vertical-align:top;overflow-wrap:anywhere;padding:0.2mm 0.5mm;border-bottom:.3pt solid #ddd}th{width:51%;font-weight:400}tr{break-inside:avoid}.payments{break-inside:avoid}${letterhead.css}
+</style></head><body>${letterhead.headerHtml}<h1>${escape(t.ticketTitle)} — ${escape(detail.state.contract.reference)}</h1>${live ? "" : `<p>${escape(t.testNotice)}</p>`}${pawnTicketSections(
     detail,
     language,
   )
@@ -253,5 +257,5 @@ export function pawnTicketHtml(
     )
     .join(
       "",
-    )}<p>${escape(t.policyNote)}</p><p>${escape(t.releaseNote)}</p></body></html>`;
+    )}<p>${escape(t.policyNote)}</p><p>${escape(t.releaseNote)}</p>${letterhead.footerHtml}</body></html>`;
 }

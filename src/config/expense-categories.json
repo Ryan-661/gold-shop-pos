@@ -1,0 +1,41 @@
+{
+  "version": "EXPENSE-CATEGORIES-V1",
+  "categories": [
+    { "code": "rent", "en": "Shop Rent", "my": "ဆိုင်ခန်းငှားခ" },
+    {
+      "code": "utilities",
+      "en": "Electricity & Utilities",
+      "my": "မီတာခနှင့် ရေ/ဖုန်း"
+    },
+    {
+      "code": "staff_meals",
+      "en": "Staff Meals & Welfare",
+      "my": "ဝန်ထမ်းစားစရိတ်"
+    },
+    {
+      "code": "packaging",
+      "en": "Boxes, Bags & Vouchers",
+      "my": "ဗူး၊ အိတ်နှင့် ဘောက်ချာစရိတ်"
+    },
+    {
+      "code": "workshop_misc",
+      "en": "Workshop & Goldsmith Misc",
+      "my": "ပန်းထိမ်နှင့် အသေးသုံး"
+    },
+    {
+      "code": "transport",
+      "en": "Transport & Delivery",
+      "my": "သယ်ယူပို့ဆောင်စရိတ်"
+    },
+    {
+      "code": "supplies",
+      "en": "Shop Supplies & Cleaning",
+      "my": "ဆိုင်သုံးပစ္စည်းနှင့် သန့်ရှင်းရေး"
+    },
+    {
+      "code": "other",
+      "en": "Other Shop Expense",
+      "my": "အခြားဆိုင်အသုံးစရိတ်"
+    }
+  ]
+}

@@ -120,6 +120,16 @@ export class GoldExchangeStore {
       return exchangeFail("exchange_stale");
     }
   }
+  validatedExchanges(tx: SqliteExecutor = this.db): readonly SavedExchange[] {
+    const records = tx.all(
+      "SELECT id FROM exchange_records ORDER BY at_utc DESC, id DESC",
+    );
+    if (records.length > 10000)
+      return exchangeFail("exchange_storage_unavailable");
+    return freezeInventory(
+      records.map((row) => savedExchange(tx, this.protection, saleId(row.id))),
+    );
+  }
   verifyRecovery(tx: SqliteExecutor = this.db) {
     const sales = this.sales.validatedSales(tx),
       buybacks = this.buybacks.validatedBuybacks(tx);

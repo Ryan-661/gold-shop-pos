@@ -40,7 +40,10 @@ export function useOperationsInspection(target: string) {
     };
   }, [api, routeKey, target, lock]);
 
-  async function load(request: OperationsInspectRequest) {
+  async function load(
+    request: OperationsInspectRequest,
+    mergeMode?: "customers" | "attention",
+  ) {
     if (!api || !canAuthorize || inFlight.current !== null) return;
     const token = ++generation.current;
     inFlight.current = token;
@@ -51,8 +54,37 @@ export function useOperationsInspection(target: string) {
     try {
       const result = await api.inspect(request, passphrase);
       if (generation.current !== token) return;
-      if (result.ok) setInspection(result.value);
-      else setError(result.error);
+      if (result.ok) {
+        const next = result.value;
+        setInspection((prev) => {
+          if (!prev || !mergeMode) return next;
+          if (mergeMode === "customers") {
+            const seen = new Set(prev.customers.map((c) => c.id));
+            return {
+              ...next,
+              customers: [
+                ...prev.customers,
+                ...next.customers.filter((c) => !seen.has(c.id)),
+              ],
+            };
+          }
+          const seen = new Set(
+            prev.pawnPortfolio.attentionItems.map((a) => a.contractId),
+          );
+          return {
+            ...next,
+            pawnPortfolio: {
+              ...next.pawnPortfolio,
+              attentionItems: [
+                ...prev.pawnPortfolio.attentionItems,
+                ...next.pawnPortfolio.attentionItems.filter(
+                  (a) => !seen.has(a.contractId),
+                ),
+              ],
+            },
+          };
+        });
+      } else setError(result.error);
     } catch {
       if (generation.current === token)
         setError("operations_storage_unavailable");

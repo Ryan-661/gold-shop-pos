@@ -242,6 +242,9 @@ function makeFixtureInspection(
       redeemedCount: 0,
       heldCollateralCount: 2,
       outstandingPrincipalMmk: "300000",
+      totalAttentionCount: 2,
+      hasMoreAttentionItems: false,
+      nextAttentionOffset: 2,
       attentionItems: [
         {
           contractId: "11111111-1111-4111-8111-111111111111",
@@ -273,6 +276,8 @@ function makeFixtureInspection(
     },
     totalCustomerCount: 2,
     matchingCustomerCount: 1,
+    hasMoreCustomers: false,
+    nextCustomerOffset: 1,
     customers: [
       {
         id: custId,

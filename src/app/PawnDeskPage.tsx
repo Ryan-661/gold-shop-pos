@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageFrame } from "./PageFrame";
+import { CsvExportButton } from "./CsvExportButton";
+import { ItemPhotoPanel } from "./ItemPhotoPanel";
 import { PhysicalMeasurementInput } from "./PhysicalMeasurementInput";
 import { InventoryMeasurementView } from "./InventoryShared";
 import { PawnSummary } from "./PawnSummary";
@@ -418,6 +420,9 @@ export function PawnDeskPage() {
         data-pawn-desk
       >
         <h1>{t("pawnDesk.title")}</h1>
+        <div className="operations-link-row">
+          <CsvExportButton dataset="pawns" />
+        </div>
         {!live && <p className="offline-note">{t("pawnDesk.intro")}</p>}
         {!status.enabled && <p>{t("pawnDesk.disabled")}</p>}
         {status.locked && <p role="status">{t("pawnDesk.locked")}</p>}
@@ -546,6 +551,10 @@ export function PawnDeskPage() {
                       />
                     </div>
                   ))}
+                  <ItemPhotoPanel
+                    targetKind="pawn"
+                    targetId={selected.state.contract.id}
+                  />
                   <button
                     type="button"
                     id="pawn-print"

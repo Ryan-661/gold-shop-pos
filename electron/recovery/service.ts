@@ -2,6 +2,10 @@ import { captureCountCommand } from "../../src/core/stocktaking.js";
 import { StocktakingStore } from "../stocktaking/store.js";
 import { GoldExchangeStore } from "../exchange/store.js";
 import { CustomerBuybackStore } from "../buyback/store.js";
+import { ShopProfileStore } from "../shopProfile/store.js";
+import { ShopExpenseStore } from "../expenses/store.js";
+import { MediaStore } from "../media/store.js";
+import { writeLastBackupMarker } from "./backupMarker.js";
 import { verifyPostingJournal } from "../posting/evidence.js";
 import { disableRestoredPosting } from "../posting/store.js";
 import { OwnerCorrectionsStore } from "../corrections/store.js";
@@ -113,7 +117,29 @@ const tables = [
   "stocktaking_expected",
   "stocktaking_events",
   "stocktaking_retries",
+  "shop_profile",
+  "shop_profile_audit",
+  "inventory_tag_sequence",
+  "inventory_tags",
+  "expense_sequence",
+  "expense_pending",
+  "shop_expenses",
+  "expense_audit",
+  "expense_resolutions",
+  "media_attachments",
 ] as const;
+const v15Tables = new Set<string>([
+  "shop_profile",
+  "shop_profile_audit",
+  "inventory_tag_sequence",
+  "inventory_tags",
+  "expense_sequence",
+  "expense_pending",
+  "shop_expenses",
+  "expense_audit",
+  "expense_resolutions",
+  "media_attachments",
+]);
 const protectedTables = new Set<string>([
   "exchange_pending",
   "exchange_records",
@@ -132,6 +158,9 @@ const protectedTables = new Set<string>([
   "buyback_records",
   "buyback_payments",
   "buyback_holding",
+  "expense_pending",
+  "shop_expenses",
+  "media_attachments",
 ]);
 export const pendingKeys = [
   "pos-jewelry-sale-pending-v1",
@@ -263,6 +292,22 @@ const tableColumns: Record<(typeof tables)[number], string> = {
   posting_control: "singleton,evidence",
   posting_requests: "id,actor_id,payload_hash,evidence",
   posting_events: "id,request_id,at_utc,evidence",
+  shop_profile:
+    "singleton,revision,actor_id,device_id,branch_id,updated_at,evidence",
+  shop_profile_audit:
+    "id,revision,actor_id,device_id,branch_id,at_utc,evidence",
+  inventory_tag_sequence: "singleton,next_counter",
+  inventory_tags:
+    "item_id,tag_code,source,counter,actor_id,branch_id,device_id,assigned_at",
+  expense_sequence: "singleton,next_counter",
+  expense_pending:
+    "id,actor_id,branch_id,device_id,at_utc,payload_hash,evidence",
+  shop_expenses:
+    "id,retry_id,reference,counter,date,category_code,branch_id,actor_id,device_id,at_utc,evidence",
+  expense_audit: "expense_id,retry_id,payload_hash",
+  expense_resolutions: "id,operation,expense_id,actor_id,at_utc",
+  media_attachments:
+    "id,target_kind,target_id,revision,operation,content_hash,media_type,byte_size,at_utc,actor_id,device_id,branch_id,evidence",
 };
 const columns = (table: (typeof tables)[number]) =>
   tableColumns[table].split(",");
@@ -357,7 +402,8 @@ export function verifyRecoveryDatabase(
       (catalog.length >= 8 || !t.startsWith("posting_")) &&
       (catalog.length >= 9 || !t.startsWith("buyback_")) &&
       (catalog.length >= 10 || !t.startsWith("exchange_")) &&
-      (catalog.length >= 11 || !t.startsWith("stocktaking_")),
+      (catalog.length >= 11 || !t.startsWith("stocktaking_")) &&
+      (catalog.length >= 12 || !v15Tables.has(t)),
   );
   const known = new Set<string>([
     "_pos_migrations",
@@ -384,9 +430,18 @@ export function verifyRecoveryDatabase(
           true,
         )
       : undefined;
+  const expenses =
+    catalog.length >= 12
+      ? new ShopExpenseStore(db, rates.owner, protection, true)
+      : undefined;
   rates.verifyRecovery();
   const items = inventory.verifyRecovery(),
     saleSummary = sales.verifyRecovery();
+  if (catalog.length >= 12) {
+    new ShopProfileStore(db, rates.owner).verifyRecovery();
+    expenses?.verifyRecovery();
+    new MediaStore(db, rates.owner, protection).verifyRecovery();
+  }
   const identity = rates.owner.identity();
   if (typeof identity?.branch_id !== "string") throw new RecoveryError();
   const control = db.get("SELECT * FROM recovery_control WHERE singleton=1");
@@ -448,6 +503,7 @@ export function verifyRecoveryDatabase(
             true,
             false,
             buybacks,
+            expenses,
           ).verifyRecovery(),
         }
       : {}),
@@ -600,10 +656,11 @@ export class ProtectedRecoveryService {
             ),
           );
         }
+        const createdAtUtc = new Date().toISOString();
         payload = JSON.stringify({
-          version: "GOLD-PROTECTED-BACKUP-V8",
+          version: "GOLD-PROTECTED-BACKUP-V9",
           archiveId: randomUUID(),
-          createdAtUtc: new Date().toISOString(),
+          createdAtUtc,
           migrations: copy
             .all("SELECT * FROM _pos_migrations")
             .map((row) => ({ ...row, version: String(row.version) })),
@@ -631,6 +688,15 @@ export class ProtectedRecoveryService {
           return {};
         },
       );
+      try {
+        writeLastBackupMarker(
+          this.profile,
+          new Date().toISOString(),
+          "GOLD-PROTECTED-BACKUP-V9",
+        );
+      } catch {
+        // Marker is an advisory UI reminder only; never fail a published backup.
+      }
       return summary;
     } catch (error) {
       if (error instanceof AuthorizationDeniedError) throw error;
@@ -1024,6 +1090,12 @@ export class ProtectedRecoveryService {
                 this.protection,
                 true,
               ),
+              new ShopExpenseStore(
+                this.db,
+                this.rates.owner,
+                this.protection,
+                true,
+              ),
             );
           const current = books.verifyRecovery(tx);
           if (
@@ -1124,7 +1196,8 @@ export async function restoreProtectedArchive(
       content.version !== "GOLD-PROTECTED-BACKUP-V5" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V6" &&
       content.version !== "GOLD-PROTECTED-BACKUP-V7" &&
-      content.version !== "GOLD-PROTECTED-BACKUP-V8") ||
+      content.version !== "GOLD-PROTECTED-BACKUP-V8" &&
+      content.version !== "GOLD-PROTECTED-BACKUP-V9") ||
     typeof content.archiveId !== "string" ||
     !/^[0-9a-f-]{36}$/.test(content.archiveId)
   )
@@ -1145,7 +1218,9 @@ export async function restoreProtectedArchive(
               ? 9
               : content.version === "GOLD-PROTECTED-BACKUP-V7"
                 ? 10
-                : 11;
+                : content.version === "GOLD-PROTECTED-BACKUP-V8"
+                  ? 11
+                  : 12;
   const archiveCatalog = APP_MIGRATIONS.slice(0, head);
   const archiveTables = tables.filter(
     (t) =>
@@ -1155,7 +1230,8 @@ export async function restoreProtectedArchive(
       (head >= 8 || !t.startsWith("posting_")) &&
       (head >= 9 || !t.startsWith("buyback_")) &&
       (head >= 10 || !t.startsWith("exchange_")) &&
-      (head >= 11 || !t.startsWith("stocktaking_")),
+      (head >= 11 || !t.startsWith("stocktaking_")) &&
+      (head >= 12 || !v15Tables.has(t)),
   );
   const data = archiveFields(content.data, archiveTables);
   const identity = data.rate_identity;
@@ -1240,7 +1316,9 @@ export async function restoreProtectedArchive(
           table === "recovery_control" ||
           table === "posting_control" ||
           table === "pawn_sequence" ||
-          table === "buyback_sequence"
+          table === "buyback_sequence" ||
+          table === "inventory_tag_sequence" ||
+          table === "expense_sequence"
         ) {
           if (rows.length !== 1) throw new RecoveryError();
           const row = rows[0];

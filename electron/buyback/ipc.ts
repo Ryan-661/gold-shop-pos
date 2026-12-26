@@ -11,6 +11,9 @@ import type { BuybackResult } from "../../src/services/customerBuyback.js";
 import type { CustomerBuybackStore } from "./store.js";
 import { savedDocumentWindow, guardPrintSession } from "../sales/printing.js";
 import { buybackVoucherHtml } from "../../src/core/gold/buybackVoucher.js";
+import { printA5Window } from "../printers/print.js";
+import type { ShopProfileStore } from "../shopProfile/store.js";
+import type { PrinterRoutingStore } from "../printers/store.js";
 export async function buybackApiResult<T>(
   work: () => T | Promise<T>,
 ): Promise<BuybackResult<T>> {
@@ -36,24 +39,24 @@ export async function printBuyback(
   language: unknown,
   credential: string,
   printer?: (window: BrowserWindow) => Promise<boolean>,
+  shopProfile?: ShopProfileStore,
+  routing?: PrinterRoutingStore,
 ) {
   if (language !== "en" && language !== "my") return buybackFail();
   const record = await store.detail(id, credential, true),
     live = store.owner.isLiveOperational(),
+    profile = shopProfile?.read() ?? null,
     window = await savedDocumentWindow("buyback-print-" + record.id, (font) =>
-      buybackVoucherHtml(record, language, font, live),
+      buybackVoucherHtml(record, language, font, live, profile),
     );
+  if (!printer) {
+    const success = await printA5Window(window, store.owner.sessions, routing);
+    return success ? ("printed" as const) : ("cancelled" as const);
+  }
   let detach = () => {};
   try {
     detach = guardPrintSession(window, store.owner.sessions);
-    const success = printer
-      ? await printer(window)
-      : await new Promise<boolean>((resolve) =>
-          window.webContents.print(
-            { silent: false, pageSize: "A5", printBackground: true },
-            (success) => resolve(success),
-          ),
-        );
+    const success = await printer(window);
     return success ? ("printed" as const) : ("cancelled" as const);
   } finally {
     detach();
@@ -65,6 +68,8 @@ export function attachBuybackIpc(
   store: CustomerBuybackStore,
   development: boolean,
   printer?: (window: BrowserWindow) => Promise<boolean>,
+  shopProfile?: ShopProfileStore,
+  routing?: PrinterRoutingStore,
 ) {
   const handle = (
     name: string,
@@ -103,7 +108,15 @@ export function attachBuybackIpc(
     store.abandon(d.id, d.passphrase as string),
   );
   handle("print", ["id", "language", "passphrase"], (d) =>
-    printBuyback(store, d.id, d.language, d.passphrase as string, printer),
+    printBuyback(
+      store,
+      d.id,
+      d.language,
+      d.passphrase as string,
+      printer,
+      shopProfile,
+      routing,
+    ),
   );
   return () => {
     for (const name of [

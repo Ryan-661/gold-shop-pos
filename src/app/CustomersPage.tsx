@@ -8,6 +8,7 @@ import {
   formatOperationsMmk,
 } from "./operationsPresentation";
 import { PageFrame } from "./PageFrame";
+import { CsvExportButton } from "./CsvExportButton";
 import { useOperationsInspection } from "./useOperationsInspection";
 
 export function CustomersPage() {
@@ -125,6 +126,7 @@ export function CustomersPage() {
                       {t("operations.clearUnlocked")}
                     </button>
                   )}
+                  <CsvExportButton dataset="customers" />
                 </div>
               </form>
 
@@ -242,6 +244,33 @@ export function CustomersPage() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {inspection.hasMoreCustomers && (
+                  <div className="operations-link-row">
+                    <button
+                      id="customer-load-more"
+                      type="button"
+                      className="operations-button operations-button-secondary"
+                      disabled={busy || !canAuthorize}
+                      onClick={() =>
+                        void load(
+                          {
+                            date: null,
+                            customerSearch: search,
+                            customerId: null,
+                            customerOffset: inspection.nextCustomerOffset,
+                          },
+                          "customers",
+                        )
+                      }
+                    >
+                      {t("operations.loadMore", {
+                        remaining:
+                          inspection.matchingCustomerCount -
+                          inspection.customers.length,
+                      })}
+                    </button>
+                  </div>
                 )}
               </section>
             )}

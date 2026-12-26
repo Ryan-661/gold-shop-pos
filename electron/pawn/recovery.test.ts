@@ -178,7 +178,12 @@ it("verifies a legacy V1 archive at its original migration head before upgrading
       name.startsWith("posting_") ||
       name.startsWith("buyback_") ||
       name.startsWith("exchange_") ||
-      name.startsWith("stocktaking_")
+      name.startsWith("stocktaking_") ||
+      name.startsWith("shop_profile") ||
+      name.startsWith("inventory_tag") ||
+      name.startsWith("expense_") ||
+      name === "shop_expenses" ||
+      name === "media_attachments"
     )
       delete payload.data[name];
   const legacy = path.join(root, "legacy.posbackup");

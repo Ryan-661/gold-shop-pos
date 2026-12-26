@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
+import { CsvExportButton } from "./CsvExportButton";
 import { saleVoucherSections } from "../core/gold/saleVoucher";
 import type {
   SavedJewelrySale,
@@ -200,7 +201,10 @@ export function JewelrySaleHistoryPage() {
     <PageFrame title={t("checkout.history")}>
       <div className="page-container inventory-page checkout-page">
         <h1>{t("checkout.history")}</h1>
-        <Link to="/checkout">{t("checkout.open")}</Link>
+        <div className="operations-link-row">
+          <Link to="/checkout">{t("checkout.open")}</Link>
+          <CsvExportButton dataset="sales" />
+        </div>
         <p>{t("checkout.locked")}</p>
         <form
           onSubmit={(e) => {

@@ -2,9 +2,12 @@ import { BrowserWindow } from "electron";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { saleVoucherHtml } from "../../src/core/gold/saleVoucher.js";
+import type { ShopProfileDraft } from "../../src/core/shopProfile.js";
 import type { SavedJewelrySale } from "../../src/services/jewelrySale.js";
 import { RENDERER_PREFERENCES } from "../security.js";
 import type { OwnerSessions } from "../ownerSession.js";
+import { printA5Window } from "../printers/print.js";
+import type { PrinterRoutingStore } from "../printers/store.js";
 
 /** End application-owned print views on lock; already-spooled paper cannot be recalled. */
 export function guardPrintSession(
@@ -29,9 +32,10 @@ export async function savedVoucherWindow(
   sale: SavedJewelrySale,
   language: "en" | "my",
   live = false,
+  shopProfile?: ShopProfileDraft | null,
 ): Promise<BrowserWindow> {
   return savedDocumentWindow(`sale-print-${sale.id}`, (font) =>
-    saleVoucherHtml(sale, language, font, live),
+    saleVoucherHtml(sale, language, font, live, shopProfile),
   );
 }
 
@@ -85,20 +89,9 @@ export async function printSavedSale(
   language: "en" | "my",
   sessions?: OwnerSessions,
   live = false,
+  shopProfile?: ShopProfileDraft | null,
+  routing?: PrinterRoutingStore,
 ): Promise<boolean> {
-  const window = await savedVoucherWindow(sale, language, live);
-  let detach = () => {};
-  try {
-    detach = guardPrintSession(window, sessions);
-    return await new Promise<boolean>((resolve) => {
-      window.once("closed", () => resolve(false));
-      window.webContents.print(
-        { silent: false, pageSize: "A5", printBackground: true },
-        (success) => resolve(success),
-      );
-    });
-  } finally {
-    detach();
-    if (!window.isDestroyed()) window.destroy();
-  }
+  const window = await savedVoucherWindow(sale, language, live, shopProfile);
+  return printA5Window(window, sessions, routing);
 }

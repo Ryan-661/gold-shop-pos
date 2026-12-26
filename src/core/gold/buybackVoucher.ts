@@ -9,6 +9,8 @@ import {
 import { wholeSaleMmk } from "./jewelryCheckout";
 import { formatSaleVoucherTime } from "./saleVoucher";
 import type { SavedBuyback } from "../../services/customerBuyback";
+import { shopLetterheadParts } from "../shopLetterhead";
+import type { ShopProfileDraft } from "../shopProfile";
 export function buybackVoucherSections(
   input: BuybackCommand,
   language: "en" | "my",
@@ -127,13 +129,15 @@ export function buybackVoucherHtml(
   language: "en" | "my",
   font: string,
   live = false,
+  shopProfile?: ShopProfileDraft | null,
 ): string {
   const t = (language === "my" ? my : en).buyback;
+  const letterhead = shopLetterheadParts(shopProfile, language);
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"><title>${escape(record.reference)}</title><style>
 @font-face{font-family:Myanmar;src:url(${font});unicode-range:U+1000-109F,U+A9E0-A9FF,U+AA60-AA7F}
 @page{size:A5;margin:9mm;@top-left{content:${css(record.reference)};font:9pt Arial,Myanmar,sans-serif;width:70%;text-align:left}@top-right{content:${css(t.page + " ")} counter(page) " / " counter(pages);font:9pt Arial,Myanmar,sans-serif;text-align:right}}
-*{box-sizing:border-box}body{margin:0;font:10pt/1.35 Arial,Myanmar,sans-serif;color:#111}h1{font-size:13pt;line-height:1.4;margin:0 0 2mm}section{margin:0 0 1mm}section:last-child{margin-bottom:0}h2{font-size:10pt;line-height:1.35;margin:0;padding:.4mm 0;border-bottom:1px solid #555;break-after:avoid}p{font-size:9pt;margin:1mm 0;line-height:1.4}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{text-align:left;vertical-align:top;overflow-wrap:anywhere;padding:.1mm .5mm;border-bottom:.3pt solid #ddd}th{width:53%;font-weight:400}tr{break-inside:avoid}.payments{break-inside:avoid}
-</style></head><body><h1>${escape(t.voucherTitle)} — ${escape(record.reference)}</h1>${live ? "" : `<p>${escape(t.voucherNotice)}</p>`}${buybackVoucherSections(
+*{box-sizing:border-box}body{margin:0;font:10pt/1.35 Arial,Myanmar,sans-serif;color:#111}h1{font-size:13pt;line-height:1.4;margin:0 0 2mm}section{margin:0 0 1mm}section:last-child{margin-bottom:0}h2{font-size:10pt;line-height:1.35;margin:0;padding:.4mm 0;border-bottom:1px solid #555;break-after:avoid}p{font-size:9pt;margin:1mm 0;line-height:1.4}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{text-align:left;vertical-align:top;overflow-wrap:anywhere;padding:.1mm .5mm;border-bottom:.3pt solid #ddd}th{width:53%;font-weight:400}tr{break-inside:avoid}.payments{break-inside:avoid}${letterhead.css}
+</style></head><body>${letterhead.headerHtml}<h1>${escape(t.voucherTitle)} — ${escape(record.reference)}</h1>${live ? "" : `<p>${escape(t.voucherNotice)}</p>`}${buybackVoucherSections(
     record.prepared.command,
     language,
     record.reference,
@@ -145,5 +149,5 @@ export function buybackVoucherHtml(
           s.id === "payments" ? `<p>${escape(t.custodyNote)}</p>` : ""
         }</section>`,
     )
-    .join("")}</body></html>`;
+    .join("")}${letterhead.footerHtml}</body></html>`;
 }

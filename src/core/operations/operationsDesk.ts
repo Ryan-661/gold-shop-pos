@@ -33,6 +33,7 @@ import type {
   CorrectionKind,
   CorrectionRecord,
 } from "./ownerCorrections";
+import type { SavedExpense } from "./shopExpenses";
 
 export type OperationsDeskErrorCode =
   | "invalid_operations_input"
@@ -56,10 +57,17 @@ export function operationsFail(
   throw new OperationsDeskError(code);
 }
 
+export const DEFAULT_OPERATIONS_PAGE_LIMIT = 50;
+export const MAX_OPERATIONS_PAGE_LIMIT = 200;
+
 export interface OperationsInspectRequest {
   readonly date: string | null;
   readonly customerSearch: string;
   readonly customerId: string | null;
+  readonly customerOffset?: number;
+  readonly customerLimit?: number;
+  readonly attentionOffset?: number;
+  readonly attentionLimit?: number;
 }
 
 const CUSTOMER_ID_PATTERN =
@@ -71,21 +79,100 @@ export function captureOperationsCustomerId(value: unknown): string {
   return value;
 }
 
+function capturePageOffset(value: unknown): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < 0 ||
+    value > 100000
+  )
+    return operationsFail();
+  return value;
+}
+
+function capturePageLimit(value: unknown): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > MAX_OPERATIONS_PAGE_LIMIT
+  )
+    return operationsFail();
+  return value;
+}
+
 export function captureOperationsInspectRequest(
   value: unknown,
 ): OperationsInspectRequest {
   try {
-    const data = bookFields(value, ["date", "customerSearch", "customerId"]);
-    const date = data.date === null ? null : bookDate(data.date);
-    const customerSearch = bookText(data.customerSearch, 160, true);
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) !== Object.prototype &&
+        Object.getPrototypeOf(value) !== null)
+    )
+      return operationsFail();
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    const keys = Reflect.ownKeys(descriptors);
+    const allowedKeys = new Set<string | symbol>([
+      "date",
+      "customerSearch",
+      "customerId",
+      "customerOffset",
+      "customerLimit",
+      "attentionOffset",
+      "attentionLimit",
+    ]);
+    for (const key of keys) {
+      if (!allowedKeys.has(key)) return operationsFail();
+      const desc = descriptors[key as keyof typeof descriptors];
+      if (!desc || !Object.hasOwn(desc, "value")) return operationsFail();
+    }
+    const record = Object.fromEntries(
+      keys.map((key) => [
+        key as string,
+        descriptors[key as keyof typeof descriptors]!.value,
+      ]),
+    ) as Record<string, unknown>;
+    const base = bookFields(
+      {
+        date: record.date,
+        customerSearch: record.customerSearch,
+        customerId: record.customerId,
+      },
+      ["date", "customerSearch", "customerId"],
+    );
+    const date = base.date === null ? null : bookDate(base.date);
+    const customerSearch = bookText(base.customerSearch, 160, true);
     const customerId =
-      data.customerId === null
+      base.customerId === null
         ? null
-        : captureOperationsCustomerId(data.customerId);
+        : captureOperationsCustomerId(base.customerId);
+    const customerOffset =
+      record.customerOffset === undefined
+        ? undefined
+        : capturePageOffset(record.customerOffset);
+    const customerLimit =
+      record.customerLimit === undefined
+        ? undefined
+        : capturePageLimit(record.customerLimit);
+    const attentionOffset =
+      record.attentionOffset === undefined
+        ? undefined
+        : capturePageOffset(record.attentionOffset);
+    const attentionLimit =
+      record.attentionLimit === undefined
+        ? undefined
+        : capturePageLimit(record.attentionLimit);
     return freezeInventory({
       date,
       customerSearch,
       customerId,
+      ...(customerOffset !== undefined ? { customerOffset } : {}),
+      ...(customerLimit !== undefined ? { customerLimit } : {}),
+      ...(attentionOffset !== undefined ? { attentionOffset } : {}),
+      ...(attentionLimit !== undefined ? { attentionLimit } : {}),
     });
   } catch (error) {
     if (error instanceof OperationsDeskError) throw error;
@@ -235,9 +322,19 @@ export interface OperationsPawnInput {
   readonly corrections: readonly CorrectionRecord[];
 }
 
+export interface OperationsExpenseCategorySummary {
+  readonly categoryCode: string;
+  readonly categoryLabelEn: string;
+  readonly categoryLabelMy: string;
+  readonly count: number;
+  readonly totalMmk: string;
+}
+
 export interface OperationsDateActivitySummary {
   readonly exchangeOffsetMmk?: string;
   readonly buybackPurchasesMmk?: string;
+  readonly expensesMmk?: string;
+  readonly expensesByCategory?: readonly OperationsExpenseCategorySummary[];
   readonly date: string;
   readonly grossSalesCount: number;
   readonly saleRefundCount: number;
@@ -257,6 +354,7 @@ export interface OperationsDateActivitySummary {
 
 export interface OperationsCashChannelSummary {
   readonly buybackPayoutsOutMmk?: string;
+  readonly expensesOutMmk?: string;
   readonly salesInMmk: string;
   readonly pawnRepaymentsInMmk: string;
   readonly manualInMmk: string;
@@ -317,6 +415,9 @@ export interface OperationsPawnPortfolioSummary {
   readonly redeemedCount: number;
   readonly heldCollateralCount: number;
   readonly outstandingPrincipalMmk: string;
+  readonly totalAttentionCount: number;
+  readonly hasMoreAttentionItems: boolean;
+  readonly nextAttentionOffset: number;
   readonly attentionItems: readonly OperationsPawnAttentionItem[];
 }
 
@@ -335,6 +436,8 @@ export interface OperationsInspection {
   readonly pawnPortfolio: OperationsPawnPortfolioSummary;
   readonly totalCustomerCount: number;
   readonly matchingCustomerCount: number;
+  readonly hasMoreCustomers: boolean;
+  readonly nextCustomerOffset: number;
   readonly customers: readonly CustomerSummary[];
   readonly selectedCustomer: CustomerDetail | null;
 }
@@ -555,9 +658,13 @@ export function buildCustomerDirectory(
   customerSearch: string,
   selectedCustomerId: string | null,
   buybacksInput: readonly SavedBuyback[] = [],
+  customerOffset = 0,
+  customerLimit = DEFAULT_OPERATIONS_PAGE_LIMIT,
 ): {
   readonly totalCustomerCount: number;
   readonly matchingCustomerCount: number;
+  readonly hasMoreCustomers: boolean;
+  readonly nextCustomerOffset: number;
   readonly customers: readonly CustomerSummary[];
   readonly selectedCustomer: CustomerDetail | null;
 } {
@@ -945,7 +1052,11 @@ export function buildCustomerDirectory(
           entry.searchHaystack.includes(normalizedQuery),
         );
 
-  const customers: CustomerSummary[] = matching.slice(0, 50).map(({ detail }) =>
+  const pageSlice = matching.slice(
+    customerOffset,
+    customerOffset + customerLimit,
+  );
+  const customers: CustomerSummary[] = pageSlice.map(({ detail }) =>
     freezeInventory({
       id: detail.id,
       customer: detail.customer,
@@ -963,10 +1074,13 @@ export function buildCustomerDirectory(
       latestActivityAtUtc: detail.latestActivityAtUtc,
     }),
   );
+  const nextCustomerOffset = customerOffset + customers.length;
 
   return freezeInventory({
     totalCustomerCount: allDetails.length,
     matchingCustomerCount: matching.length,
+    hasMoreCustomers: nextCustomerOffset < matching.length,
+    nextCustomerOffset,
     customers,
     selectedCustomer,
   });
@@ -980,6 +1094,7 @@ export interface OperationsBookDayInput {
   readonly lastClose: BookEvent | null;
   readonly closeStale: boolean;
   readonly availableDates: readonly string[];
+  readonly expenses?: readonly SavedExpense[];
 }
 
 function summarizeBookDay(input: OperationsBookDayInput): {
@@ -1021,6 +1136,8 @@ function summarizeBookDay(input: OperationsBookDayInput): {
     "buybackPayouts",
     "exchangeOffset",
     "buybackPurchases",
+    "cashExpenses",
+    "expenses",
   ] as const) {
     if (
       (verifiedTotals[optionalKey] ?? "0") !==
@@ -1061,12 +1178,14 @@ function summarizeBookDay(input: OperationsBookDayInput): {
   const buybackPayoutsOutMmk = bookMoney(
     verifiedTotals.cashBuybackPayouts ?? "0",
   );
+  const expensesOutMmk = bookMoney(verifiedTotals.cashExpenses ?? "0");
   const totalOutMmk = (
     BigInt(loanPayoutsOutMmk) +
     BigInt(saleRefundsOutMmk) +
     BigInt(pawnRefundsOutMmk) +
     BigInt(manualOutMmk) +
-    BigInt(buybackPayoutsOutMmk)
+    BigInt(buybackPayoutsOutMmk) +
+    BigInt(expensesOutMmk)
   ).toString();
   const netCashMovementMmk = (
     BigInt(totalInMmk) - BigInt(totalOutMmk)
@@ -1110,6 +1229,53 @@ function summarizeBookDay(input: OperationsBookDayInput): {
           .toString()
       : undefined);
 
+  const dayExpenses = (input.expenses ?? []).filter((e) => e.date === date);
+  const categoryBuckets = new Map<
+    string,
+    {
+      categoryCode: string;
+      categoryLabelEn: string;
+      categoryLabelMy: string;
+      count: number;
+      total: bigint;
+    }
+  >();
+  for (const exp of dayExpenses) {
+    const code = exp.command.categoryCode;
+    const existing = categoryBuckets.get(code);
+    const amount = BigInt(bookMoney(exp.command.totalMmk));
+    if (existing) {
+      existing.count += 1;
+      existing.total += amount;
+    } else {
+      categoryBuckets.set(code, {
+        categoryCode: code,
+        categoryLabelEn: exp.command.categoryLabelEn,
+        categoryLabelMy: exp.command.categoryLabelMy,
+        count: 1,
+        total: amount,
+      });
+    }
+  }
+  const expensesByCategory: readonly OperationsExpenseCategorySummary[] =
+    categoryBuckets.size > 0
+      ? [...categoryBuckets.values()]
+          .sort(
+            (a, b) =>
+              (b.total > a.total ? 1 : b.total < a.total ? -1 : 0) ||
+              a.categoryCode.localeCompare(b.categoryCode),
+          )
+          .map((bucket) =>
+            freezeInventory({
+              categoryCode: bucket.categoryCode,
+              categoryLabelEn: bucket.categoryLabelEn,
+              categoryLabelMy: bucket.categoryLabelMy,
+              count: bucket.count,
+              totalMmk: bucket.total.toString(),
+            }),
+          )
+      : [];
+
   const activity: OperationsDateActivitySummary = freezeInventory({
     ...(verifiedTotals.exchangeOffset !== undefined
       ? {
@@ -1117,6 +1283,10 @@ function summarizeBookDay(input: OperationsBookDayInput): {
         }
       : {}),
     ...(buybackPurchasesMmk !== undefined ? { buybackPurchasesMmk } : {}),
+    ...(verifiedTotals.expenses !== undefined
+      ? { expensesMmk: verifiedTotals.expenses }
+      : {}),
+    ...(expensesByCategory.length > 0 ? { expensesByCategory } : {}),
     date,
     grossSalesCount: input.entries.filter((entry) => entry.kind === "sale")
       .length,
@@ -1151,6 +1321,7 @@ function summarizeBookDay(input: OperationsBookDayInput): {
       totalInMmk,
       loanPayoutsOutMmk,
       ...(verifiedTotals.buybackPayouts ? { buybackPayoutsOutMmk } : {}),
+      ...(verifiedTotals.expenses !== undefined ? { expensesOutMmk } : {}),
       saleRefundsOutMmk,
       pawnRefundsOutMmk,
       manualOutMmk,
@@ -1189,6 +1360,8 @@ function summarizeBookDay(input: OperationsBookDayInput): {
 function summarizePawnPortfolio(
   asOfDate: string,
   pawns: readonly OperationsPawnInput[],
+  attentionOffset = 0,
+  attentionLimit = DEFAULT_OPERATIONS_PAGE_LIMIT,
 ): OperationsPawnPortfolioSummary {
   const date = bookDate(asOfDate);
   let activeCount = 0;
@@ -1270,6 +1443,12 @@ function summarizePawnPortfolio(
     );
   });
 
+  const attentionPage = attentionCandidates.slice(
+    attentionOffset,
+    attentionOffset + attentionLimit,
+  );
+  const nextAttentionOffset = attentionOffset + attentionPage.length;
+
   return freezeInventory({
     asOfDate: date,
     totalContracts: pawns.length,
@@ -1280,7 +1459,10 @@ function summarizePawnPortfolio(
     redeemedCount,
     heldCollateralCount,
     outstandingPrincipalMmk: outstandingPrincipal.toString(),
-    attentionItems: attentionCandidates.slice(0, 50),
+    totalAttentionCount: attentionCandidates.length,
+    hasMoreAttentionItems: nextAttentionOffset < attentionCandidates.length,
+    nextAttentionOffset,
+    attentionItems: attentionPage,
   });
 }
 
@@ -1291,6 +1473,7 @@ export function buildOperationsInspection(input: {
   readonly request: OperationsInspectRequest;
   readonly shopItems: readonly InventoryRegistration[];
   readonly buybacks?: readonly SavedBuyback[];
+  readonly expenses?: readonly SavedExpense[];
   readonly sales: readonly OperationsSaleInput[];
   readonly pawns: readonly OperationsPawnInput[];
   readonly todayBook: OperationsBookDayInput;
@@ -1312,18 +1495,33 @@ export function buildOperationsInspection(input: {
     input.pawns,
     input.buybacks,
   );
-  const todaySummary = summarizeBookDay(input.todayBook);
+  const todayBookWithExpenses: OperationsBookDayInput =
+    input.expenses !== undefined && input.todayBook.expenses === undefined
+      ? { ...input.todayBook, expenses: input.expenses }
+      : input.todayBook;
+  const selectedBookWithExpenses: OperationsBookDayInput =
+    input.expenses !== undefined && input.selectedBook.expenses === undefined
+      ? { ...input.selectedBook, expenses: input.expenses }
+      : input.selectedBook;
+  const todaySummary = summarizeBookDay(todayBookWithExpenses);
   const selectedSummary =
     selectedDate === today
       ? todaySummary
-      : summarizeBookDay(input.selectedBook);
-  const pawnPortfolio = summarizePawnPortfolio(today, input.pawns);
+      : summarizeBookDay(selectedBookWithExpenses);
+  const pawnPortfolio = summarizePawnPortfolio(
+    today,
+    input.pawns,
+    request.attentionOffset ?? 0,
+    request.attentionLimit ?? DEFAULT_OPERATIONS_PAGE_LIMIT,
+  );
   const directory = buildCustomerDirectory(
     input.sales,
     input.pawns,
     request.customerSearch,
     request.customerId,
     input.buybacks ?? [],
+    request.customerOffset ?? 0,
+    request.customerLimit ?? DEFAULT_OPERATIONS_PAGE_LIMIT,
   );
 
   return freezeInventory({
@@ -1341,6 +1539,8 @@ export function buildOperationsInspection(input: {
     pawnPortfolio,
     totalCustomerCount: directory.totalCustomerCount,
     matchingCustomerCount: directory.matchingCustomerCount,
+    hasMoreCustomers: directory.hasMoreCustomers,
+    nextCustomerOffset: directory.nextCustomerOffset,
     customers: directory.customers,
     selectedCustomer: directory.selectedCustomer,
   });

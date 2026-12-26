@@ -10,6 +10,8 @@ import {
 } from "./goldExchange";
 import type { SavedExchange } from "../../services/goldExchange";
 import type { ManualInventoryMeasurement } from "./inventoryRegistration";
+import { shopLetterheadParts } from "../shopLetterhead";
+import type { ShopProfileDraft } from "../shopProfile";
 const escape = (s: string) =>
   s.replace(
     /[&<>"']/g,
@@ -152,11 +154,13 @@ export function exchangeStatementHtml(
   language: "en" | "my",
   font: string,
   live = false,
+  shopProfile?: ShopProfileDraft | null,
 ) {
   const t = (language === "my" ? my : en).exchange,
     ref = record.saleReference + " / " + record.buybackReference;
   const css = (s: string) => JSON.stringify(s).replace(/</g, "\\3c ");
-  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';font-src data:;base-uri 'none';form-action 'none'"><title>${escape(ref)}</title><style>@font-face{font-family:Myanmar;src:url(${font})}@page{size:A5;margin:11mm 9mm;@top-left{content:${css(ref)};font:8pt Arial,Myanmar}@top-right{content:counter(page) " / " counter(pages);font:9pt Arial}}*{box-sizing:border-box}body{margin:0;font:10pt/${language === "my" ? "1.58" : "1.35"} Arial,Myanmar,sans-serif}h1{font-size:14pt;margin:0 0 2mm}h2{font-size:11pt;margin:2mm 0 1mm;break-after:avoid}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{padding:.15mm 1mm;text-align:left;vertical-align:top;border-bottom:1px solid #ddd;overflow-wrap:anywhere}th{width:55%;font-weight:400}tr{break-inside:avoid}.payments{break-inside:avoid}p{font-size:9pt}</style></head><body><h1>${escape(t.statement)}</h1>${live ? "" : `<p>${escape(t.notice)}</p>`}${exchangeStatementSections(
+  const letterhead = shopLetterheadParts(shopProfile, language);
+  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';font-src data:;base-uri 'none';form-action 'none'"><title>${escape(ref)}</title><style>@font-face{font-family:Myanmar;src:url(${font})}@page{size:A5;margin:11mm 9mm;@top-left{content:${css(ref)};font:8pt Arial,Myanmar}@top-right{content:counter(page) " / " counter(pages);font:9pt Arial}}*{box-sizing:border-box}body{margin:0;font:10pt/${language === "my" ? "1.58" : "1.35"} Arial,Myanmar,sans-serif}h1{font-size:14pt;margin:0 0 2mm}h2{font-size:11pt;margin:2mm 0 1mm;break-after:avoid}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{padding:.15mm 1mm;text-align:left;vertical-align:top;border-bottom:1px solid #ddd;overflow-wrap:anywhere}th{width:55%;font-weight:400}tr{break-inside:avoid}.payments{break-inside:avoid}p{font-size:9pt}${letterhead.css}</style></head><body>${letterhead.headerHtml}<h1>${escape(t.statement)}</h1>${live ? "" : `<p>${escape(t.notice)}</p>`}${exchangeStatementSections(
     record.prepared.command,
     language,
     record,
@@ -165,5 +169,5 @@ export function exchangeStatementHtml(
       (s) =>
         `<section class="${s.id}"><h2>${escape(s.title)}</h2><table>${s.rows.map(([k, v]) => `<tr><th scope="row">${escape(k)}</th><td>${escape(v)}</td></tr>`).join("")}</table>${s.id === "payments" ? `<p>${escape(t.custody)}</p>` : ""}</section>`,
     )
-    .join("")}</body></html>`;
+    .join("")}${letterhead.footerHtml}</body></html>`;
 }

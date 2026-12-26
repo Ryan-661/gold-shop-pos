@@ -1200,6 +1200,193 @@ body {
   margin-top: 1rem;
 }
 
+/* V1.5 Shop-Floor Controls */
+.settings-card,
+.jewelry-tag-panel,
+.item-photo-panel {
+  margin-block: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #ded4be;
+  border-radius: 8px;
+  background: #fffdf8;
+}
+.settings-card-hint {
+  color: #5b5344;
+  margin-top: 0;
+}
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.settings-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 500;
+}
+.settings-form input[type="text"],
+.settings-form input[type="password"],
+.settings-form input[type="number"],
+.settings-form select,
+.settings-form textarea {
+  font: inherit;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #c6b99c;
+  border-radius: 6px;
+  background: #fff;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.settings-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.85rem;
+}
+.settings-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.settings-checkbox {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.settings-success {
+  color: #165e2d;
+  font-weight: 600;
+}
+.secondary-button {
+  background: #f5efe2;
+  color: #2f2616;
+  border: 1px solid #c6b99c;
+  border-radius: 6px;
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  cursor: pointer;
+  min-height: 40px;
+}
+.inventory-tag-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #f3e4bc;
+  color: #4f3607;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9rem;
+}
+.inventory-item-header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.jewelry-tag-controls,
+.jewelry-tag-batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+  margin-block: 0.75rem;
+}
+.jewelry-tag-batch-bar {
+  padding: 0.75rem 1rem;
+  border: 1px solid #d5bf8c;
+  border-radius: 8px;
+  background: #fff9ec;
+  align-items: center;
+}
+[data-scan-flash="ok"] {
+  outline: 3px solid #2b8a3e;
+  outline-offset: 2px;
+}
+[data-scan-flash="duplicate"] {
+  outline: 3px solid #d97706;
+  outline-offset: 2px;
+}
+[data-scan-flash="error"] {
+  outline: 3px solid #c92a2a;
+  outline-offset: 2px;
+}
+.csv-export-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.csv-export-status {
+  color: #165e2d;
+  font-size: 0.9rem;
+}
+.csv-export-error {
+  color: #b42318;
+  font-size: 0.9rem;
+}
+.scale-capture-helper {
+  margin-top: 0.45rem;
+  font-size: 0.92rem;
+}
+.scale-capture-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.scale-capture-row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.item-photo-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+.item-photo-thumb {
+  max-width: 240px;
+  max-height: 240px;
+  border-radius: 6px;
+  border: 1px solid #d7ccb2;
+  object-fit: contain;
+  background: #fff;
+}
+.item-photo-meta {
+  font-size: 0.85rem;
+  color: #5b5344;
+  margin: 0;
+}
+.item-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+.item-photo-upload {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.item-photo-upload input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.backup-reminder-banner {
+  background: #fff4d6;
+  border-color: #d9a441;
+}
+
 .exchange-page label,
 .exchange-page legend,
 .exchange-page h1 {

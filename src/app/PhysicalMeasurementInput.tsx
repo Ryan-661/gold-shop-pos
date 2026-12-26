@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   InventoryMeasurementName,
   InventoryTraditionalComponent,
 } from "../core/gold/inventoryRegistration";
+import { parseScaleGramReadout } from "../core/gold/scaleReadout";
 import type { InventoryMeasurementForm } from "./inventoryForm";
 /** Shared physical-source widget; defaults preserve the reviewed inventory IDs/focus contract. */
 export function PhysicalMeasurementInput({
@@ -24,10 +26,24 @@ export function PhysicalMeasurementInput({
 }) {
   const { t } = useTranslation(),
     prefix = `${idPrefix}-${name}`;
+  const [scaleRaw, setScaleRaw] = useState("");
+  const [scaleError, setScaleError] = useState<string | null>(null);
   const invalid = (key?: InventoryTraditionalComponent) =>
     error && (component === undefined || component === key);
   const described = (key?: InventoryTraditionalComponent) =>
     `${prefix}-hint${invalid(key) ? ` ${errorId}` : ""}`;
+
+  function applyScaleReadout(rawText: string) {
+    const parsed = parseScaleGramReadout(rawText);
+    if (parsed.ok) {
+      setScaleError(null);
+      setScaleRaw("");
+      onChange({ ...value, unit: "gram", grams: parsed.gramsText });
+    } else {
+      setScaleError(parsed.error);
+    }
+  }
+
   return (
     <fieldset className="inventory-measurement">
       <legend>{t(`inventory.fields.${name}`)}</legend>
@@ -78,6 +94,40 @@ export function PhysicalMeasurementInput({
                   onChange({ ...value, grams: e.currentTarget.value })
                 }
               />
+              <details className="scale-capture-helper">
+                <summary>{t("scaleCapture.toggle")}</summary>
+                <div className="scale-capture-row">
+                  <input
+                    id={`${prefix}-scale`}
+                    type="text"
+                    maxLength={80}
+                    placeholder={t("scaleCapture.placeholder")}
+                    value={scaleRaw}
+                    onChange={(e) => {
+                      setScaleRaw(e.currentTarget.value);
+                      setScaleError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        applyScaleReadout(scaleRaw);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => applyScaleReadout(scaleRaw)}
+                  >
+                    {t("scaleCapture.apply")}
+                  </button>
+                </div>
+                {scaleError && (
+                  <p role="alert" className="preview-field-hint">
+                    {t(`scaleCapture.errors.${scaleError}`)}
+                  </p>
+                )}
+              </details>
             </>
           ) : (
             <div className="inventory-components">

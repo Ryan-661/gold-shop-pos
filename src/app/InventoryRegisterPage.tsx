@@ -25,6 +25,8 @@ import {
   type InventoryForm,
 } from "./inventoryForm";
 
+import { captureCustomTagCode } from "../core/gold/inventoryTag";
+import { InventoryCsvImportPanel } from "./InventoryCsvImportPanel";
 import { PhysicalMeasurementInput as MeasurementInput } from "./PhysicalMeasurementInput";
 export function InventoryRegisterPage() {
   const { t } = useTranslation();
@@ -32,6 +34,10 @@ export function InventoryRegisterPage() {
   const api = window.inventory;
   const [initial] = useState(readPendingInventory);
   const [form, setForm] = useState(() => inventoryForm(initial.request?.draft));
+  const [customTagCode, setCustomTagCode] = useState(
+    () => initial.request?.customTagCode ?? "",
+  );
+  const [importMode, setImportMode] = useState(false);
   const [pending, setPending] = useState<
     { request: InventoryRegisterRequest; uncertain: boolean } | undefined
   >(() =>
@@ -51,7 +57,7 @@ export function InventoryRegisterPage() {
   const [component, setComponent] = useState<InventoryTraditionalComponent>();
   const [validationAttempt, setValidationAttempt] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
-  const reviewKey = JSON.stringify(form);
+  const reviewKey = JSON.stringify({ form, customTagCode });
   const locked = busy || !!pending;
   useEffect(() => {
     if (
@@ -95,10 +101,12 @@ export function InventoryRegisterPage() {
     let request = pending?.request;
     if (!request) {
       try {
+        const normalizedTag = captureCustomTagCode(customTagCode);
         request = {
           operation: "register_inventory",
           retryId: crypto.randomUUID(),
           draft: normalizeInventoryDraft(inventoryDraftFromForm(form)).draft,
+          ...(normalizedTag !== null ? { customTagCode: normalizedTag } : {}),
         };
       } catch (caught) {
         if (!sessionValid()) return;
@@ -186,8 +194,28 @@ export function InventoryRegisterPage() {
         <Link to="/inventory">{t("inventory.back")}</Link>
         <h1>{t("inventory.new")}</h1>
         <p>{t("inventory.boundary")}</p>
+        {api?.registerBulk && !pending && (
+          <div className="operations-link-row">
+            <button
+              type="button"
+              className={!importMode ? "operations-button" : "secondary-button"}
+              onClick={() => setImportMode(false)}
+            >
+              {t("inventoryImport.singleMode")}
+            </button>
+            <button
+              type="button"
+              className={importMode ? "operations-button" : "secondary-button"}
+              onClick={() => setImportMode(true)}
+            >
+              {t("inventoryImport.bulkMode")}
+            </button>
+          </div>
+        )}
         {!api ? (
           <p role="status">{t("inventory.desktopOnly")}</p>
+        ) : importMode ? (
+          <InventoryCsvImportPanel />
         ) : (
           <form
             ref={formRef}
@@ -241,6 +269,22 @@ export function InventoryRegisterPage() {
                   field === "title" ? "inventory-field-error" : undefined
                 }
                 onChange={(event) => update("title", event.currentTarget.value)}
+              />
+              <label htmlFor="inventory-tagCode">
+                {t("inventory.fields.tagCode")}
+              </label>
+              <input
+                id="inventory-tagCode"
+                maxLength={32}
+                placeholder={t("inventory.tagCodePlaceholder")}
+                value={customTagCode}
+                aria-invalid={field === "tagCode"}
+                aria-describedby={
+                  field === "tagCode" ? "inventory-field-error" : undefined
+                }
+                onChange={(event) =>
+                  setCustomTagCode(event.currentTarget.value)
+                }
               />
               <label htmlFor="inventory-purityId">
                 {t("inventory.fields.purityId")}

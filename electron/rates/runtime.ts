@@ -3,6 +3,11 @@ import { StocktakingStore } from "../stocktaking/store.js";
 import { CustomerBuybackStore } from "../buyback/store.js";
 import { OwnerCorrectionsStore } from "../corrections/store.js";
 import { OperationsDeskStore } from "../operations/store.js";
+import { ShopProfileStore } from "../shopProfile/store.js";
+import { PrinterRoutingStore } from "../printers/store.js";
+import { ShopExpenseStore } from "../expenses/store.js";
+import { MediaStore } from "../media/store.js";
+import { CsvExportService } from "../exports/service.js";
 import { app } from "electron";
 import path from "node:path";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -117,6 +122,20 @@ export function openRateRuntime(
       salesLab,
       pawns.restoredReadOnly,
     );
+    const shopProfile = new ShopProfileStore(connection, store.owner);
+    const printerRouting = new PrinterRoutingStore(profile);
+    const expenses = new ShopExpenseStore(
+      connection,
+      store.owner,
+      windowsSaleProtection,
+      salesLab,
+      pawns.restoredReadOnly,
+    );
+    const media = new MediaStore(
+      connection,
+      store.owner,
+      windowsSaleProtection,
+    );
     const books = new DailyBooksStore(
       connection,
       store.owner,
@@ -126,6 +145,7 @@ export function openRateRuntime(
       salesLab,
       pawns.restoredReadOnly,
       buybacks,
+      expenses,
     );
     const corrections = new OwnerCorrectionsStore(
       connection,
@@ -149,6 +169,20 @@ export function openRateRuntime(
       salesLab,
       pawns.restoredReadOnly,
       buybacks,
+      expenses,
+      profile,
+    );
+    const csvExport = new CsvExportService(
+      store.owner,
+      profile,
+      inventory,
+      sales,
+      pawns,
+      buybacks,
+      exchanges,
+      books,
+      corrections,
+      expenses,
     );
     return {
       stocktaking: new StocktakingStore(connection, store.owner, inventory),
@@ -162,6 +196,11 @@ export function openRateRuntime(
       operations,
       buybacks,
       exchanges,
+      shopProfile,
+      printerRouting,
+      expenses,
+      media,
+      csvExport,
       connection,
       enrollmentPath,
     };

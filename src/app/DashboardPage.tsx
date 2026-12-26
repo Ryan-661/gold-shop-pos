@@ -245,6 +245,23 @@ export function DashboardPage() {
                     </button>
                   </div>
 
+                  {readiness.backedUpToday === false && (
+                    <p
+                      className="operations-alert backup-reminder-banner"
+                      role="status"
+                      data-backup-reminder
+                    >
+                      {readiness.lastBackupDate
+                        ? t("operations.readiness.backupReminderLast", {
+                            date: readiness.lastBackupDate,
+                          })
+                        : t("operations.readiness.backupReminderNever")}{" "}
+                      <Link to="/settings">
+                        {t("operations.readiness.backupReminderAction")}
+                      </Link>
+                    </p>
+                  )}
+
                   {!readiness.enrolled && (
                     <p className="operations-alert" role="alert">
                       {t("operations.notEnrolledBanner")}

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PageFrame } from "./PageFrame";
+import { CsvExportButton } from "./CsvExportButton";
 import { CheckoutItemLookup } from "./CheckoutItemLookup";
 import { PhysicalMeasurementInput } from "./PhysicalMeasurementInput";
 import {
@@ -556,9 +557,12 @@ export function GoldExchangePage() {
                   </>
                 )}
               </div>
-              <button id="exchange-load" disabled={busy || !canAuthorize}>
-                {t("exchange.load")}
-              </button>
+              <div className="operations-link-row">
+                <button id="exchange-load" disabled={busy || !canAuthorize}>
+                  {t("exchange.load")}
+                </button>
+                <CsvExportButton dataset="exchanges" />
+              </div>
               <button type="button" id="exchange-lock" onClick={lock}>
                 {t("exchange.lock")}
               </button>

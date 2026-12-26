@@ -106,6 +106,7 @@ export interface StockCount {
   readonly stale: boolean;
   readonly expected: readonly InventoryRegistration[];
   readonly observations: readonly CountObservation[];
+  readonly tags?: Readonly<Record<string, string>>;
 }
 export function countReport(count: StockCount) {
   const foundIds = new Set(

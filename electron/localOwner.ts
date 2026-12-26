@@ -62,7 +62,15 @@ export type LocalOwnerOperation =
   | "abandon_corrections"
   | "inspect_posting"
   | "prepare_posting"
-  | "change_posting";
+  | "change_posting"
+  | "write_shop_profile"
+  | "register_inventory_bulk"
+  | "export_csv"
+  | "read_expenses"
+  | "write_expense"
+  | "abandon_expense"
+  | "read_media"
+  | "write_media";
 // Recovery does not grant a remembered privileged session or posting permission.
 type RecoveryOperation =
   "backup_profile" | "confirm_recovery_continuity" | "restore_profile";
@@ -290,6 +298,14 @@ export class LocalOwnerAuthority {
         "inspect_posting",
         "prepare_posting",
         "change_posting",
+        "write_shop_profile",
+        "register_inventory_bulk",
+        "export_csv",
+        "read_expenses",
+        "write_expense",
+        "abandon_expense",
+        "read_media",
+        "write_media",
       ].includes(operation)
     )
       throw new AuthorizationDeniedError();
@@ -333,18 +349,25 @@ export class LocalOwnerAuthority {
               "abandon_buyback",
               "abandon_exchange",
               "abandon_corrections",
+              "write_shop_profile",
+              "register_inventory_bulk",
+              "write_expense",
+              "abandon_expense",
+              "write_media",
             ].includes(operation)
           )
             this.assertWritable(tx);
           if (
             [
               "register_inventory",
+              "register_inventory_bulk",
               "finalize_jewelry_sale",
               "prepare_pawn",
               "commit_pawn",
               "write_books",
               "write_buyback",
               "write_exchange",
+              "write_expense",
             ].includes(operation) &&
             tx.get(
               "SELECT name FROM sqlite_master WHERE type='table' AND name='correction_pending'",
@@ -362,6 +385,7 @@ export class LocalOwnerAuthority {
               "write_books",
               "write_buyback",
               "write_corrections",
+              "write_expense",
             ].includes(operation) &&
             tx.get(
               "SELECT name FROM sqlite_master WHERE type='table' AND name='exchange_pending'",
@@ -395,10 +419,19 @@ export class LocalOwnerAuthority {
               "abandon_buyback",
               "abandon_exchange",
               "abandon_corrections",
+              "write_shop_profile",
+              "register_inventory_bulk",
+              "write_expense",
+              "abandon_expense",
+              "write_media",
             ].includes(operation)
           )
             this.assertWritable(tx);
-          let updateClock = !final || final(value, finished, tx);
+          let updateClock =
+            operation !== "export_csv" &&
+            operation !== "read_expenses" &&
+            operation !== "read_media" &&
+            (!final || final(value, finished, tx));
           if (postingBinding !== undefined)
             this.#posting?.check(operation, tx, postingBinding);
           // Artifact I/O must not extend a short owner proof or bypass a date boundary.

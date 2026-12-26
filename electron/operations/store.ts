@@ -1,4 +1,6 @@
 import type { CustomerBuybackStore } from "../buyback/store.js";
+import type { ShopExpenseStore } from "../expenses/store.js";
+import { readLastBackupMarker } from "../recovery/backupMarker.js";
 import { freezeInventory } from "../../src/core/gold/inventoryRegistration.js";
 import { myanmarRateDate } from "../../src/core/gold/shopRateDay.js";
 import {
@@ -38,6 +40,8 @@ export class OperationsDeskStore {
     readonly lab: boolean,
     readonly restoredReadOnly = false,
     readonly buybacks?: CustomerBuybackStore,
+    readonly expenses?: ShopExpenseStore,
+    readonly profileDir?: string,
   ) {}
 
   #readable() {
@@ -76,6 +80,9 @@ export class OperationsDeskStore {
               : null,
           }),
         );
+        const backupMarker = this.profileDir
+          ? readLastBackupMarker(this.profileDir)
+          : null;
         return freezeInventory({
           today: board.rateDate,
           enrolled: board.enrolled,
@@ -93,6 +100,13 @@ export class OperationsDeskStore {
           confirmedRateCount: rates.filter((slot) => slot.validToday).length,
           rates,
           shopOwnedStock,
+          ...(this.profileDir
+            ? {
+                lastBackupAtUtc: backupMarker?.atUtc ?? null,
+                lastBackupDate: backupMarker?.date ?? null,
+                backedUpToday: backupMarker?.date === board.rateDate,
+              }
+            : {}),
         });
       });
     } catch (error) {
@@ -145,6 +159,7 @@ export class OperationsDeskStore {
             recoveryLocked,
             shopItems,
             buybacks: this.buybacks?.validatedBuybacks(tx) ?? [],
+            expenses: this.expenses?.validatedExpenses(tx) ?? [],
             sales,
             pawns,
             todayBook,

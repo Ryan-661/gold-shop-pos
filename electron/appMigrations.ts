@@ -9,6 +9,7 @@ import { BOOK_MIGRATION } from "./books/migrations.js";
 import { CORRECTION_MIGRATION } from "./corrections/migrations.js";
 import { BUYBACK_MIGRATION } from "./buyback/migration.js";
 import { POSTING_MIGRATION } from "./posting/migration.js";
+import { V15_SHOP_FLOOR_MIGRATION } from "./v15Migration.js";
 
 /** Keep the applied rate migration bytes unchanged; append reviewed app schemas. */
 export const APP_MIGRATIONS = [
@@ -23,4 +24,5 @@ export const APP_MIGRATIONS = [
   BUYBACK_MIGRATION,
   EXCHANGE_MIGRATION,
   STOCKTAKING_MIGRATION,
+  V15_SHOP_FLOOR_MIGRATION,
 ] as const;

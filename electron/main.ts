@@ -5,6 +5,11 @@ import { attachBuybackIpc } from "./buyback/ipc.js";
 import { attachCorrectionIpc } from "./corrections/ipc.js";
 import { attachOperationsIpc } from "./operations/ipc.js";
 import { attachPostingIpc } from "./posting/ipc.js";
+import { attachShopProfileIpc } from "./shopProfile/ipc.js";
+import { attachPrinterRoutingIpc } from "./printers/ipc.js";
+import { attachCsvExportIpc } from "./exports/ipc.js";
+import { attachExpenseIpc } from "./expenses/ipc.js";
+import { attachMediaIpc } from "./media/ipc.js";
 import {
   inspectInstalledArtifact,
   verifyPostingArtifact,
@@ -95,7 +100,32 @@ async function start() {
         window,
         runtime.inventory,
         development,
+        app.getPath("userData"),
+        runtime.shopProfile,
+        runtime.printerRouting,
       );
+      const detachShopProfile = attachShopProfileIpc(
+        window,
+        runtime.shopProfile,
+        development,
+      );
+      const detachPrinters = attachPrinterRoutingIpc(
+        window,
+        runtime.store.owner,
+        runtime.printerRouting,
+        development,
+      );
+      const detachCsvExport = attachCsvExportIpc(
+        window,
+        runtime.csvExport,
+        development,
+      );
+      const detachExpenses = attachExpenseIpc(
+        window,
+        runtime.expenses,
+        development,
+      );
+      const detachMedia = attachMediaIpc(window, runtime.media, development);
       const detachRecovery = attachRecoveryIpc(
         window,
         new ProtectedRecoveryService(
@@ -121,6 +151,11 @@ async function start() {
         Boolean(rehearsalRoot) || development || salesLab,
       );
       detach = () => {
+        detachMedia();
+        detachExpenses();
+        detachCsvExport();
+        detachPrinters();
+        detachShopProfile();
         detachStocktaking();
         detachSession();
         detachExchange();
@@ -139,19 +174,42 @@ async function start() {
         window,
         runtime.exchanges,
         development,
+        undefined,
+        runtime.shopProfile,
+        runtime.printerRouting,
       );
       const detachStocktaking = attachStocktakingIpc(
         window,
         runtime.stocktaking,
         development,
+        undefined,
+        runtime.shopProfile,
+        runtime.printerRouting,
       );
       const detachBuyback = attachBuybackIpc(
         window,
         runtime.buybacks,
         development,
+        undefined,
+        runtime.shopProfile,
+        runtime.printerRouting,
       );
-      const detachSales = attachSaleIpc(window, runtime.sales, development);
-      const detachPawns = attachPawnIpc(window, runtime.pawns, development);
+      const detachSales = attachSaleIpc(
+        window,
+        runtime.sales,
+        development,
+        undefined,
+        runtime.shopProfile,
+        runtime.printerRouting,
+      );
+      const detachPawns = attachPawnIpc(
+        window,
+        runtime.pawns,
+        development,
+        undefined,
+        runtime.shopProfile,
+        runtime.printerRouting,
+      );
       const detachCorrections = attachCorrectionIpc(
         window,
         runtime.corrections,

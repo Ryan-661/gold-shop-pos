@@ -13,6 +13,7 @@ import {
   inventoryData,
   inventoryFields,
 } from "../../src/core/gold/inventoryRegistration.js";
+import { normalizeScannedCode } from "../../src/core/gold/inventoryTag.js";
 import { instant, sameContent } from "../../src/core/gold/shopRateEvidence.js";
 import type { CountOutcome } from "../../src/services/stocktaking.js";
 import type { SqliteConnection, SqliteExecutor } from "../storage/sqlite.js";
@@ -77,6 +78,45 @@ export class StocktakingStore {
         return item;
       });
     const expectedByCode = new Map(expected.map((i) => [i.lookupCode, i]));
+    const hasTags = Boolean(
+      tx.get(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='inventory_tags'",
+      ),
+    );
+    const expectedByTag = new Map<
+      string,
+      {
+        readonly item: (typeof expected)[number];
+        readonly source: string;
+        readonly assignedAt: string;
+      }
+    >();
+    const tags: Record<string, string> = {};
+    if (hasTags) {
+      const expectedById = new Map(expected.map((i) => [i.id, i]));
+      const tagRows = tx.all(
+        "SELECT item_id, tag_code, source, assigned_at FROM inventory_tags WHERE branch_id=?",
+        [row.branch_id],
+      );
+      for (const tr of tagRows) {
+        if (
+          typeof tr.item_id === "string" &&
+          typeof tr.tag_code === "string" &&
+          typeof tr.source === "string" &&
+          typeof tr.assigned_at === "string"
+        ) {
+          const matchedItem = expectedById.get(tr.item_id);
+          if (matchedItem) {
+            tags[tr.item_id] = tr.tag_code;
+            expectedByTag.set(tr.tag_code, {
+              item: matchedItem,
+              source: tr.source,
+              assignedAt: tr.assigned_at,
+            });
+          }
+        }
+      }
+    }
     const foundIds = new Set<string>();
     const seenCodes = new Set<string>();
     const baseline = inventoryFields(parse(row.baseline), [
@@ -141,8 +181,17 @@ export class StocktakingStore {
           "kind",
           "itemId",
         ]);
-        const target = expectedByCode.get(command.code.trim().toUpperCase());
-        const repeated = seenCodes.has(command.code.trim().toUpperCase());
+        const normalizedScan = normalizeScannedCode(command.code);
+        const tagMatch = expectedByTag.get(normalizedScan);
+        const tagValidAtEvent =
+          tagMatch &&
+          (tagMatch.source === "BACKFILL"
+            ? tagMatch.assignedAt < e.at_utc
+            : tagMatch.assignedAt <= e.at_utc);
+        const target =
+          expectedByCode.get(normalizedScan) ??
+          (tagValidAtEvent ? tagMatch.item : undefined);
+        const repeated = seenCodes.has(normalizedScan);
         const kind = repeated
           ? "duplicate"
           : target
@@ -169,7 +218,7 @@ export class StocktakingStore {
         )
           throw new StocktakingError("stocktaking_unavailable");
         if (!target && !repeated) {
-          const code = command.code.trim().toUpperCase();
+          const code = normalizedScan;
           if (
             o.kind === "pawn" &&
             !tx.get("SELECT id FROM pawn_contracts WHERE reference=? OR id=?", [
@@ -186,16 +235,30 @@ export class StocktakingStore {
             )
           )
             throw new StocktakingError("stocktaking_unavailable");
-          if (
-            o.kind === "retail_unavailable" &&
-            !tx.get("SELECT id FROM inventory_items WHERE lookup_code=?", [
-              code,
-            ])
-          )
-            throw new StocktakingError("stocktaking_unavailable");
+          if (o.kind === "retail_unavailable") {
+            const directItem = tx.get(
+              "SELECT id FROM inventory_items WHERE lookup_code=?",
+              [code],
+            );
+            const taggedItem =
+              !directItem && hasTags
+                ? tx.get(
+                    "SELECT item_id, source, assigned_at FROM inventory_tags WHERE tag_code=?",
+                    [code],
+                  )
+                : undefined;
+            const taggedValid =
+              taggedItem &&
+              typeof taggedItem.assigned_at === "string" &&
+              (taggedItem.source === "BACKFILL"
+                ? taggedItem.assigned_at < e.at_utc
+                : taggedItem.assigned_at <= e.at_utc);
+            if (!directItem && !taggedValid)
+              throw new StocktakingError("stocktaking_unavailable");
+          }
         }
         if (target) foundIds.add(target.id);
-        seenCodes.add(command.code.trim().toUpperCase());
+        seenCodes.add(normalizedScan);
         observations.push({
           id: countId(e.id),
           code: command.code,
@@ -218,6 +281,7 @@ export class StocktakingStore {
       finalizedAtUtc,
       expected,
       observations,
+      ...(Object.keys(tags).length > 0 ? { tags } : {}),
       stale:
         finalizedAtUtc === null &&
         !sameContent(parse(row.baseline), stockRevision(tx)),
@@ -337,8 +401,32 @@ export class StocktakingStore {
         } else {
           if (count.observations.length >= 99998)
             throw new StocktakingError("stocktaking_limit");
-          const code = command.code.trim().toUpperCase(),
-            target = count.expected.find((i) => i.lookupCode === code);
+          const code = normalizeScannedCode(command.code);
+          const hasTags = Boolean(
+            tx.get(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='inventory_tags'",
+            ),
+          );
+          const tagRow = hasTags
+            ? tx.get(
+                "SELECT item_id, source, assigned_at FROM inventory_tags WHERE tag_code=?",
+                [code],
+              )
+            : undefined;
+          const taggedItemId =
+            tagRow &&
+            typeof tagRow.item_id === "string" &&
+            typeof tagRow.assigned_at === "string" &&
+            (tagRow.source === "BACKFILL"
+              ? tagRow.assigned_at < at
+              : tagRow.assigned_at <= at)
+              ? tagRow.item_id
+              : null;
+          const target =
+            count.expected.find((i) => i.lookupCode === code) ??
+            (taggedItemId
+              ? count.expected.find((i) => i.id === taggedItemId)
+              : undefined);
           let kind: ScanKind = "unexpected",
             itemId: string | null = null;
           if (target) {
@@ -349,7 +437,9 @@ export class StocktakingStore {
               ? "duplicate"
               : "found";
           } else if (
-            count.observations.some((o) => o.code.trim().toUpperCase() === code)
+            count.observations.some(
+              (o) => normalizeScannedCode(o.code) === code,
+            )
           )
             kind = "duplicate";
           else if (
@@ -372,6 +462,12 @@ export class StocktakingStore {
             kind = this.inventory
               .availableItems(tx)
               .some((i) => i.lookupCode === code)
+              ? "unexpected"
+              : "retail_unavailable";
+          else if (taggedItemId)
+            kind = this.inventory
+              .availableItems(tx)
+              .some((i) => i.id === taggedItemId)
               ? "unexpected"
               : "retail_unavailable";
           evidence = { code: command.code, kind, itemId };

@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { InventoryRegistration } from "../core/gold/inventoryRegistration";
+import { normalizeScannedCode } from "../core/gold/inventoryTag";
 import type { InventoryErrorCode } from "../services/inventory";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
+import { playScannerTone } from "./scannerFeedback";
 
 interface Match {
   readonly item: InventoryRegistration;
+  readonly tagCode?: string;
   readonly sold: boolean;
 }
 const codeId = (text: string) =>
@@ -35,6 +38,7 @@ export function CheckoutItemLookup({
     "idle" | "loading" | "checking" | "ready" | "error"
   >("idle");
   const [error, setError] = useState<InventoryErrorCode>();
+  const [scanFlash, setScanFlash] = useState<"ok" | "error" | null>(null);
   const generation = useRef(0),
     initialized = useRef(false);
   const lockedNow = useRef(locked);
@@ -43,10 +47,17 @@ export function CheckoutItemLookup({
     token === generation.current && !lockedNow.current;
   const loading = state === "loading" || state === "checking";
 
+  function flash(kind: "ok" | "error") {
+    playScannerTone(kind);
+    setScanFlash(kind);
+    window.setTimeout(() => setScanFlash(null), 650);
+  }
+
   function fail(code: InventoryErrorCode, token: number) {
     if (!current(token)) return;
     setError(code);
     setState("error");
+    flash("error");
   }
   async function inspect(id: string, token: number, select: boolean) {
     if (!current(token)) return;
@@ -57,7 +68,11 @@ export function CheckoutItemLookup({
       const result = await api.detail(id);
       if (!current(token)) return;
       if (!result.ok) return fail(result.error, token);
-      const match = { item: result.value.item, sold: !!result.value.sale };
+      const match: Match = {
+        item: result.value.item,
+        ...(result.value.tag ? { tagCode: result.value.tag.tagCode } : {}),
+        sold: !!result.value.sale,
+      };
       setMatches((previous) => {
         const found = previous.some(({ item }) => item.id === match.item.id);
         return found
@@ -69,8 +84,12 @@ export function CheckoutItemLookup({
         !match.sold &&
         match.item.purity &&
         match.item.measurements.netGold
-      )
+      ) {
         onSelect(match.item);
+        flash("ok");
+      } else if (match.sold) {
+        flash("error");
+      }
       setState("ready");
     } catch {
       fail("inventory_storage_unavailable", token);
@@ -79,6 +98,7 @@ export function CheckoutItemLookup({
   async function load(query: string, after: string | null, autoSelect = false) {
     if (lockedNow.current) return;
     const token = ++generation.current;
+    const normalizedQuery = normalizeScannedCode(query);
     if (autoSelect && codeId(query)) onSelect(null);
     setError(undefined);
     setState("loading");
@@ -100,22 +120,67 @@ export function CheckoutItemLookup({
           ...rows,
           ...page.items
             .filter((item) => !ids.has(item.id))
-            .map((item) => ({ item, sold: false })),
+            .map((item) => {
+              const tagCode = page.tags?.[item.id];
+              return {
+                item,
+                ...(tagCode ? { tagCode } : {}),
+                sold: false,
+              };
+            }),
         ];
       });
       setNextAfter(page.nextAfter);
       setState("ready");
-      // Only a sole, complete exact-code result can select automatically.
+      // Only a sole, complete exact-code (or exact short-tag) result can select automatically.
       // Descriptions/partial codes and paged/ambiguous results require a click.
+      const single = page.items.length === 1 && page.nextAfter === null;
+      const singleTag = single ? page.tags?.[page.items[0]!.id] : undefined;
       const exact =
-        page.items.length === 1 &&
-        page.nextAfter === null &&
-        page.items[0]!.lookupCode.toLowerCase() === query.toLowerCase();
-      if (autoSelect && exact) await inspect(page.items[0]!.id, token, true);
-      else if (page.items.length === 0 && codeId(query))
+        single &&
+        (page.items[0]!.lookupCode.toLowerCase() === query.toLowerCase() ||
+          (singleTag !== undefined &&
+            normalizedQuery !== "" &&
+            singleTag.toUpperCase() === normalizedQuery));
+      if (autoSelect && exact) {
+        await inspect(page.items[0]!.id, token, true);
+      } else if (page.items.length === 0 && codeId(query)) {
         // Available-stock search intentionally omits sold stock. Detail explains
         // a scanned sold code without changing that API's availability contract.
         await inspect(codeId(query)!, token, false);
+      } else if (
+        page.items.length === 0 &&
+        normalizedQuery !== "" &&
+        api.resolve
+      ) {
+        const resolved = await api.resolve(normalizedQuery);
+        if (!current(token)) return;
+        if (resolved.ok && resolved.value.item) {
+          const rItem = resolved.value.item;
+          const rTag = resolved.value.tag?.tagCode;
+          const isSold = resolved.value.status === "sold";
+          setMatches([
+            {
+              item: rItem,
+              ...(rTag ? { tagCode: rTag } : {}),
+              sold: isSold,
+            },
+          ]);
+          if (
+            autoSelect &&
+            !isSold &&
+            rItem.purity &&
+            rItem.measurements.netGold
+          ) {
+            onSelect(rItem);
+            flash("ok");
+          } else if (isSold) {
+            flash("error");
+          }
+        } else if (autoSelect) {
+          flash("error");
+        }
+      }
     } catch {
       fail("inventory_storage_unavailable", token);
     }
@@ -147,7 +212,11 @@ export function CheckoutItemLookup({
     }
   }
   return (
-    <section className="checkout-lookup" aria-labelledby="sale-lookup-title">
+    <section
+      className="checkout-lookup"
+      aria-labelledby="sale-lookup-title"
+      data-scan-flash={scanFlash ?? undefined}
+    >
       <h2 id="sale-lookup-title">{t("checkout.lookup.title")}</h2>
       <form
         role="search"
@@ -213,7 +282,7 @@ export function CheckoutItemLookup({
             className="checkout-lookup-results"
             aria-label={t("checkout.lookup.matches")}
           >
-            {matches.map(({ item, sold }) => {
+            {matches.map(({ item, tagCode, sold }) => {
               const reasons = [
                 sold && "sold",
                 !item.purity && "purity",
@@ -223,6 +292,9 @@ export function CheckoutItemLookup({
                 <li key={item.id} data-checkout-match={item.id}>
                   <div>
                     <strong>{item.draft.title}</strong>
+                    {tagCode && (
+                      <span className="inventory-tag-badge">{tagCode}</span>
+                    )}
                     <p className="checkout-item-code">{item.lookupCode}</p>
                     <p>
                       {t("checkout.purity")}:{" "}

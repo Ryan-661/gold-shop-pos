@@ -12,6 +12,7 @@ import {
 import { stocktakingRows } from "../core/stocktakingReport";
 import type { StocktakingApi } from "../services/stocktaking";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
+import { playScannerTone } from "./scannerFeedback";
 const pendingKey = "pos-stocktaking-request-v1";
 function restoredRequest(): CountCommand | null {
   const text = localStorage.getItem(pendingKey);
@@ -41,11 +42,16 @@ export function StocktakingPage() {
     [pendingReviewed, setPendingReviewed] = useState(false),
     [storageBlocked, setStorageBlocked] = useState(false),
     [visible, setVisible] = useState(50),
-    [historyVisible, setHistoryVisible] = useState(50);
+    [historyVisible, setHistoryVisible] = useState(50),
+    [scanFlash, setScanFlash] = useState<"ok" | "duplicate" | "error" | null>(
+      null,
+    );
   const inFlight = useRef(false),
-    input = useRef<HTMLInputElement>(null);
+    input = useRef<HTMLInputElement>(null),
+    scanQueue = useRef<string[]>([]);
   const begin = useOwnerAttempt(() => {
     inFlight.current = false;
+    scanQueue.current = [];
     setCount(undefined);
     setHistory([]);
     setReviewed(false);
@@ -177,17 +183,48 @@ export function StocktakingPage() {
       setCode("");
       const detail = await api.detail(r.value.countId);
       if (!current()) return;
-      if (detail.ok) setCount(detail.value);
-      else setError(true);
+      if (detail.ok) {
+        setCount(detail.value);
+        if (command.operation === "scan") {
+          const latestObs = detail.value.observations.at(-1);
+          const tone =
+            latestObs?.kind === "found"
+              ? "ok"
+              : latestObs?.kind === "duplicate"
+                ? "duplicate"
+                : "error";
+          playScannerTone(tone);
+          setScanFlash(tone);
+          window.setTimeout(() => setScanFlash(null), 550);
+        }
+      } else {
+        setError(true);
+      }
       const list = await api.list();
       if (current() && list.ok) setHistory(list.value);
       if (current()) input.current?.focus();
     } catch {
-      if (current()) setError(true);
+      if (current()) {
+        setError(true);
+        playScannerTone("error");
+      }
     } finally {
       if (current()) {
         inFlight.current = false;
         setBusy(false);
+        if (
+          command.operation === "scan" &&
+          scanQueue.current.length > 0 &&
+          localStorage.getItem(pendingKey) === null
+        ) {
+          const nextCode = scanQueue.current.shift()!;
+          void write({
+            operation: "scan",
+            retryId: crypto.randomUUID(),
+            countId: command.countId,
+            code: nextCode,
+          });
+        }
       }
     }
   }
@@ -294,9 +331,19 @@ export function StocktakingPage() {
                 {!count.finalizedAtUtc && (
                   <>
                     <form
+                      data-scan-flash={scanFlash ?? undefined}
                       onSubmit={(e) => {
                         e.preventDefault();
-                        if (!locked && code.trim())
+                        const trimmed = code.trim();
+                        if (!trimmed || storageBlocked) return;
+                        if (inFlight.current) {
+                          if (scanQueue.current.length < 20) {
+                            scanQueue.current.push(trimmed);
+                            setCode("");
+                          }
+                          return;
+                        }
+                        if (!locked)
                           void write({
                             operation: "scan",
                             retryId: crypto.randomUUID(),
@@ -313,7 +360,10 @@ export function StocktakingPage() {
                         id="stocktaking-code"
                         value={code}
                         maxLength={160}
-                        disabled={locked}
+                        disabled={
+                          storageBlocked ||
+                          (pending !== null && !inFlight.current)
+                        }
                         onChange={(e) => {
                           setCode(e.target.value);
                           setReviewed(false);

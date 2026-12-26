@@ -4,6 +4,11 @@ import type { CustomerBuybackApi } from "../src/services/customerBuyback.js";
 import type { OwnerCorrectionsApi } from "../src/services/ownerCorrections.js";
 import type { OperationsDeskApi } from "../src/services/operationsDesk.js";
 import type { OperationalPostingApi } from "../src/services/operationalPosting.js";
+import type { ShopProfileApi } from "../src/services/shopProfile.js";
+import type { PrinterRoutingApi } from "../src/services/printerRouting.js";
+import type { CsvExportApi } from "../src/services/csvExport.js";
+import type { ShopExpensesApi } from "../src/services/shopExpenses.js";
+import type { MediaAttachmentsApi } from "../src/services/mediaAttachments.js";
 import { contextBridge, ipcRenderer } from "electron";
 import type { GoldRateApi } from "../src/services/goldRateManagement.js";
 import type { InventoryApi } from "../src/services/inventory.js";
@@ -77,8 +82,13 @@ contextBridge.exposeInMainWorld("goldRates", Object.freeze(api));
 const inventory: InventoryApi = {
   list: (request) => invoke("pos-inventory:list", request),
   detail: (id) => invoke("pos-inventory:detail", id),
+  resolve: (code) => invoke("pos-inventory:resolve", code),
   register: (request, passphrase) =>
     invoke("pos-inventory:register", { request, passphrase }),
+  registerBulk: (request, passphrase) =>
+    invoke("pos-inventory:register-bulk", { request, passphrase }),
+  saveImportTemplate: () => invoke("pos-inventory:save-template"),
+  printTags: (request) => invoke("pos-inventory:print-tags", request),
 };
 contextBridge.exposeInMainWorld("inventory", Object.freeze(inventory));
 const stocktaking: StocktakingApi = {
@@ -226,3 +236,52 @@ const exchanges: GoldExchangeApi = {
     invoke("pos-exchange:print", { id, language, passphrase }),
 };
 contextBridge.exposeInMainWorld("goldExchange", Object.freeze(exchanges));
+
+const shopProfile: ShopProfileApi = {
+  read: () => invoke("pos-shop-profile:read"),
+  save: (draft, passphrase) =>
+    invoke("pos-shop-profile:save", { draft, passphrase }),
+};
+contextBridge.exposeInMainWorld("shopProfile", Object.freeze(shopProfile));
+
+const printerRouting: PrinterRoutingApi = {
+  read: () => invoke("pos-printers:read"),
+  save: (config) => invoke("pos-printers:save", config),
+};
+contextBridge.exposeInMainWorld(
+  "printerRouting",
+  Object.freeze(printerRouting),
+);
+
+const csvExport: CsvExportApi = {
+  exportCsv: (request, passphrase) =>
+    invoke("pos-export:csv", { request, passphrase }),
+};
+contextBridge.exposeInMainWorld("csvExport", Object.freeze(csvExport));
+
+const shopExpenses: ShopExpensesApi = {
+  read: (request, passphrase) =>
+    invoke("pos-expenses:read", { request, passphrase }),
+  prepare: (command, passphrase) =>
+    invoke("pos-expenses:prepare", { command, passphrase }),
+  commit: (id, reviewed, passphrase) =>
+    invoke("pos-expenses:commit", { id, reviewed, passphrase }),
+  recover: (id, passphrase) =>
+    invoke("pos-expenses:recover", { id, passphrase }),
+  abandon: (id, passphrase) =>
+    invoke("pos-expenses:abandon", { id, passphrase }),
+};
+contextBridge.exposeInMainWorld("shopExpenses", Object.freeze(shopExpenses));
+
+const mediaAttachments: MediaAttachmentsApi = {
+  read: (targetKind, targetId) =>
+    invoke("pos-media:read", { targetKind, targetId }),
+  attach: (attachment, passphrase) =>
+    invoke("pos-media:attach", { attachment, passphrase }),
+  remove: (targetKind, targetId, passphrase) =>
+    invoke("pos-media:remove", { targetKind, targetId, passphrase }),
+};
+contextBridge.exposeInMainWorld(
+  "mediaAttachments",
+  Object.freeze(mediaAttachments),
+);

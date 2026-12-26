@@ -31,6 +31,9 @@ export interface OperationsReadiness {
   readonly confirmedRateCount: number;
   readonly rates: readonly OperationsRateReadinessSlot[];
   readonly shopOwnedStock: PhysicalGoldPoolSummary;
+  readonly lastBackupAtUtc?: string | null;
+  readonly lastBackupDate?: string | null;
+  readonly backedUpToday?: boolean;
 }
 
 export type OperationsDeskResult<T> =

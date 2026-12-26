@@ -15,7 +15,8 @@ export function ReportsPage({
 }: {
   readonly mode?: "reports" | "payments";
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage === "my" ? "my" : "en";
   const { showPhysicalGrams } = useDisplayPreferences();
   const api = window.operationsDesk;
   const title = mode === "payments" ? t("nav.payments") : t("nav.reports");
@@ -146,6 +147,18 @@ export function ReportsPage({
                     t,
                     inspection.selectedPaymentChannels.cash
                       .buybackPayoutsOutMmk,
+                  )}
+                </dd>
+              </>
+            )}
+            {inspection.selectedPaymentChannels.cash.expensesOutMmk !==
+              undefined && (
+              <>
+                <dt>{t("shopExpenses.cashOutLabel")}</dt>
+                <dd>
+                  {formatOperationsMmk(
+                    t,
+                    inspection.selectedPaymentChannels.cash.expensesOutMmk,
                   )}
                 </dd>
               </>
@@ -360,6 +373,14 @@ export function ReportsPage({
             </dd>
           </>
         )}
+        {inspection.selectedActivity.expensesMmk !== undefined && (
+          <>
+            <dt>{t("shopExpenses.totalLabel")}</dt>
+            <dd>
+              {formatOperationsMmk(t, inspection.selectedActivity.expensesMmk)}
+            </dd>
+          </>
+        )}
         <dt>
           {t("operations.reports.grossSales", {
             count: inspection.selectedActivity.grossSalesCount,
@@ -521,6 +542,52 @@ export function ReportsPage({
             </li>
           ))}
         </ul>
+      )}
+      {inspection.selectedActivity.expensesByCategory &&
+        inspection.selectedActivity.expensesByCategory.length > 0 && (
+          <div className="operations-card" data-expense-breakdown>
+            <h3>{t("shopExpenses.categoryBreakdownTitle")}</h3>
+            <dl className="operations-dl">
+              {inspection.selectedActivity.expensesByCategory.map((cat) => (
+                <div key={cat.categoryCode}>
+                  <dt>
+                    {language === "my"
+                      ? cat.categoryLabelMy
+                      : cat.categoryLabelEn}{" "}
+                    ({cat.count})
+                  </dt>
+                  <dd>{formatOperationsMmk(t, cat.totalMmk)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      {inspection.pawnPortfolio.hasMoreAttentionItems && (
+        <div className="operations-link-row">
+          <button
+            id="attention-load-more"
+            type="button"
+            className="operations-button operations-button-secondary"
+            disabled={busy || !canAuthorize}
+            onClick={() =>
+              void load(
+                {
+                  date: dateInput.trim() || null,
+                  customerSearch: "",
+                  customerId: null,
+                  attentionOffset: inspection.pawnPortfolio.nextAttentionOffset,
+                },
+                "attention",
+              )
+            }
+          >
+            {t("operations.loadMore", {
+              remaining:
+                inspection.pawnPortfolio.totalAttentionCount -
+                inspection.pawnPortfolio.attentionItems.length,
+            })}
+          </button>
+        </div>
       )}
     </section>
   );

@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { PageFrame } from "./PageFrame";
+import { CsvExportButton } from "./CsvExportButton";
+import { ShopExpensesPanel } from "./ShopExpensesPanel";
 import { exactRational } from "../core/common";
 import { normalizeWeightDigits } from "../core/gold/manualWeightInput";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
@@ -297,9 +299,16 @@ export function DailyBooksPage() {
                   </>
                 )}
               </div>
-              <button id="book-load" disabled={busy || !canAuthorize}>
-                {t("books.load")}
-              </button>
+              <div className="operations-link-row">
+                <button id="book-load" disabled={busy || !canAuthorize}>
+                  {t("books.load")}
+                </button>
+                <CsvExportButton
+                  dataset="daily_books"
+                  fromDate={date || null}
+                  toDate={date || null}
+                />
+              </div>
             </form>
             {error && <p role="alert">{t(`books.errors.${error}`)}</p>}
             {uncertain && <p role="alert">{t("books.uncertain")}</p>}
@@ -597,6 +606,12 @@ export function DailyBooksPage() {
                 {t("books.recover")}
               </button>
             )}
+            <ShopExpensesPanel
+              selectedDate={date || null}
+              onChanged={() => {
+                if (workspace) load();
+              }}
+            />
           </>
         )}
       </div>

@@ -894,7 +894,7 @@ describe(
       const payload = JSON.parse(
         await decryptArchive(readFileSync(archive), fixtureKey),
       );
-      expect(payload.version).toBe("GOLD-PROTECTED-BACKUP-V8");
+      expect(payload.version).toBe("GOLD-PROTECTED-BACKUP-V9");
       expect(payload.data.posting_local_binding).toBeUndefined();
       const target = path.join(f.root, "restored"),
         protection = independentTestProtection();
@@ -1006,7 +1006,12 @@ describe(
           key.startsWith("posting_") ||
           key.startsWith("buyback_") ||
           key.startsWith("exchange_") ||
-          key.startsWith("stocktaking_")
+          key.startsWith("stocktaking_") ||
+          key.startsWith("shop_profile") ||
+          key.startsWith("inventory_tag") ||
+          key.startsWith("expense_") ||
+          key === "shop_expenses" ||
+          key === "media_attachments"
         )
           delete data.data[key];
       writeFileSync(

@@ -519,7 +519,12 @@ describe("owner-authorized atomic daily books", { timeout: 30000 }, () => {
         name.startsWith("posting_") ||
         name.startsWith("buyback_") ||
         name.startsWith("exchange_") ||
-        name.startsWith("stocktaking_")
+        name.startsWith("stocktaking_") ||
+        name.startsWith("shop_profile") ||
+        name.startsWith("inventory_tag") ||
+        name.startsWith("expense_") ||
+        name === "shop_expenses" ||
+        name === "media_attachments"
       )
         delete payload.data[name];
     writeFileSync(legacy, await encryptArchive(JSON.stringify(payload), key));

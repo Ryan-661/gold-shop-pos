@@ -10,6 +10,8 @@ import {
 import type { SaleResult } from "../../src/services/jewelrySale.js";
 import type { JewelrySaleStore } from "./store.js";
 import { printSavedSale } from "./printing.js";
+import type { ShopProfileStore } from "../shopProfile/store.js";
+import type { PrinterRoutingStore } from "../printers/store.js";
 
 export async function saleApiResult<T>(
   operation: () => T | Promise<T>,
@@ -33,6 +35,8 @@ export function attachSaleIpc(
   store: JewelrySaleStore,
   development: boolean,
   printer = printSavedSale,
+  shopProfile?: ShopProfileStore,
+  routing?: PrinterRoutingStore,
 ) {
   const guard = (event: IpcMainInvokeEvent) => {
     if (!isLocalMainFrameSender(event, window, development))
@@ -83,6 +87,8 @@ export function attachSaleIpc(
           request.language,
           store.owner.sessions,
           store.owner.isLiveOperational(),
+          shopProfile?.read() ?? null,
+          routing,
         ),
       };
     } catch {

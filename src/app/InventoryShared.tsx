@@ -4,6 +4,7 @@ import type {
   InventoryRegistration,
   InventoryMeasurement,
 } from "../core/gold/inventoryRegistration";
+import type { InventoryTag } from "../core/gold/inventoryTag";
 import { formatExactPreviewValue } from "./jewelryPreviewModel";
 import { formatExactGoldGrams } from "./operationsPresentation";
 
@@ -54,8 +55,10 @@ export function InventoryMeasurementView({
 }
 export function InventoryKnownFields({
   item,
+  tag,
 }: {
   item: InventoryRegistration;
+  tag?: InventoryTag | null;
 }) {
   const { t } = useTranslation();
   return (
@@ -63,6 +66,14 @@ export function InventoryKnownFields({
       <dl className="inventory-facts">
         <dt>{t("inventory.fields.source")}</dt>
         <dd>{t(`inventory.sources.${item.draft.source}`)}</dd>
+        {tag && (
+          <>
+            <dt>{t("inventory.tagCode")}</dt>
+            <dd className="inventory-exact inventory-tag-badge">
+              {tag.tagCode}
+            </dd>
+          </>
+        )}
         <dt>{t("inventory.lookupCode")}</dt>
         <dd className="inventory-exact">{item.lookupCode}</dd>
         <dt>{t("inventory.fields.purityId")}</dt>

@@ -11,6 +11,9 @@ import type { ExchangeResult } from "../../src/services/goldExchange.js";
 import type { GoldExchangeStore } from "./store.js";
 import { savedDocumentWindow, guardPrintSession } from "../sales/printing.js";
 import { exchangeStatementHtml } from "../../src/core/gold/exchangeStatement.js";
+import { printA5Window } from "../printers/print.js";
+import type { ShopProfileStore } from "../shopProfile/store.js";
+import type { PrinterRoutingStore } from "../printers/store.js";
 export async function exchangeApiResult<T>(
   work: () => T | Promise<T>,
 ): Promise<ExchangeResult<T>> {
@@ -36,24 +39,24 @@ export async function printExchange(
   language: unknown,
   credential: string,
   printer?: (w: BrowserWindow) => Promise<boolean>,
+  shopProfile?: ShopProfileStore,
+  routing?: PrinterRoutingStore,
 ) {
   if (language !== "en" && language !== "my") return exchangeFail();
   const record = await store.detail(id, credential, true),
     live = store.owner.isLiveOperational(),
+    profile = shopProfile?.read() ?? null,
     window = await savedDocumentWindow("exchange-print-" + record.id, (font) =>
-      exchangeStatementHtml(record, language, font, live),
+      exchangeStatementHtml(record, language, font, live, profile),
     );
+  if (!printer) {
+    const ok = await printA5Window(window, store.owner.sessions, routing);
+    return ok ? ("printed" as const) : ("cancelled" as const);
+  }
   let detach = () => {};
   try {
     detach = guardPrintSession(window, store.owner.sessions);
-    const ok = printer
-      ? await printer(window)
-      : await new Promise<boolean>((resolve) =>
-          window.webContents.print(
-            { silent: false, pageSize: "A5", printBackground: true },
-            (success) => resolve(success),
-          ),
-        );
+    const ok = await printer(window);
     return ok ? ("printed" as const) : ("cancelled" as const);
   } finally {
     detach();
@@ -65,6 +68,8 @@ export function attachExchangeIpc(
   store: GoldExchangeStore,
   development: boolean,
   printer?: (w: BrowserWindow) => Promise<boolean>,
+  shopProfile?: ShopProfileStore,
+  routing?: PrinterRoutingStore,
 ) {
   const handle = (
     name: string,
@@ -103,7 +108,15 @@ export function attachExchangeIpc(
     store.abandon(d.id, d.passphrase as string),
   );
   handle("print", ["id", "language", "passphrase"], (d) =>
-    printExchange(store, d.id, d.language, d.passphrase as string, printer),
+    printExchange(
+      store,
+      d.id,
+      d.language,
+      d.passphrase as string,
+      printer,
+      shopProfile,
+      routing,
+    ),
   );
   return () => {
     for (const n of [

@@ -250,7 +250,12 @@ describe("protected V6 buyback recovery", { timeout: 30000 }, () => {
       if (
         key.startsWith("buyback_") ||
         key.startsWith("exchange_") ||
-        key.startsWith("stocktaking_")
+        key.startsWith("stocktaking_") ||
+        key.startsWith("shop_profile") ||
+        key.startsWith("inventory_tag") ||
+        key.startsWith("expense_") ||
+        key === "shop_expenses" ||
+        key === "media_attachments"
       )
         delete legacy.data[key];
     const filename = path.join(dir, "legacy.posbackup");

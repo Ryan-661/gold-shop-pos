@@ -223,7 +223,15 @@ describe("complete V7 exchange recovery", { timeout: 30000 }, () => {
     delete legacy.summary.exchanges;
     delete legacy.summary.stocktaking;
     for (const k of Object.keys(legacy.data))
-      if (k.startsWith("exchange_") || k.startsWith("stocktaking_"))
+      if (
+        k.startsWith("exchange_") ||
+        k.startsWith("stocktaking_") ||
+        k.startsWith("shop_profile") ||
+        k.startsWith("inventory_tag") ||
+        k.startsWith("expense_") ||
+        k === "shop_expenses" ||
+        k === "media_attachments"
+      )
         delete legacy.data[k];
     const file = path.join(dir, "legacy.posbackup");
     writeFileSync(

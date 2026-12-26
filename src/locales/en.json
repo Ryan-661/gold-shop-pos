@@ -496,6 +496,7 @@
     "unknownCash": "Opening cash not recorded",
     "noneRecorded": "None recorded",
     "notProvided": "—",
+    "loadMore": "Load more ({{remaining}} remaining)",
     "errors": {
       "authorization_denied": "Owner authorization denied or temporarily throttled. Wait one second and verify the owner passphrase.",
       "invalid_operations_input": "Invalid search or date filter. Check the entered date (YYYY-MM-DD) and search text.",
@@ -532,7 +533,10 @@
       "quickInventory": "Register stock",
       "quickDailyBooks": "Daily books",
       "quickCustomers": "Customer history",
-      "quickReports": "Reconciled reports"
+      "quickReports": "Reconciled reports",
+      "backupReminderNever": "No protected backup has been exported from this workstation yet.",
+      "backupReminderLast": "No protected backup exported today (last backup: {{date}}).",
+      "backupReminderAction": "Back up in Settings"
     },
     "dashboardSummary": {
       "heading": "Protected today summary ({{date}})",
@@ -828,6 +832,8 @@
     "actor": "Owner identity",
     "branch": "Branch identity",
     "device": "Device identity",
+    "tagCode": "Short tag code",
+    "tagCodePlaceholder": "Leave blank to auto-assign G-000001",
     "record": "registration",
     "checkField": "Check: {{field}}.",
     "sources": {
@@ -837,6 +843,7 @@
     "fields": {
       "source": "Registration source",
       "title": "Item name / description",
+      "tagCode": "Custom barcode / tag code (optional)",
       "purityId": "Known purity (optional)",
       "gross": "Gross weight",
       "stone": "Stone weight",
@@ -1105,7 +1112,8 @@
       "pawn_in": "Pawn repayment",
       "sale_refund": "Sale refund",
       "pawn_refund": "Pawn payment refund",
-      "buyback_out": "Customer gold buyback"
+      "buyback_out": "Customer gold buyback",
+      "expense_out": "Shop expense"
     },
     "totals": {
       "cashSales": "Cash sales (MMK)",
@@ -1299,5 +1307,179 @@
     "reload": "Owner: recover original request",
     "offsetTotal": "Exchange offset (non-cash)",
     "buybackGross": "Gross old-gold purchase value"
+  },
+  "shopProfile": {
+    "title": "Shop profile & voucher letterhead",
+    "hint": "Saved in the local shop database and included in backups. Printed automatically on A5 sales vouchers, pawn tickets, buyback vouchers, exchange statements, and stocktaking reports.",
+    "nameEn": "Shop name (English)",
+    "nameMy": "Shop name (Burmese)",
+    "addressEn": "Shop address (English)",
+    "addressMy": "Shop address (Burmese)",
+    "phone": "Shop phone number(s)",
+    "footerEn": "Voucher footer / shop terms (English)",
+    "footerMy": "Voucher footer / shop terms (Burmese)",
+    "saveButton": "Save shop profile",
+    "saving": "Saving…",
+    "saved": "Shop profile saved for future A5 prints.",
+    "errors": {
+      "invalid_shop_profile": "Check shop profile fields for unsupported characters or length limits.",
+      "authorization_denied": "Owner authorization is required to update the shop profile.",
+      "shop_profile_storage_unavailable": "Shop profile could not be loaded or saved."
+    }
+  },
+  "printerRouting": {
+    "title": "Printer routing & scanner feedback",
+    "hint": "Saved on this workstation only. If a pinned printer is disconnected, printing safely falls back to the Windows print dialog.",
+    "voucherPrinter": "A5 voucher & ticket printer",
+    "tagPrinter": "Jewelry tag printer",
+    "systemDialog": "Ask every time (Windows print dialog)",
+    "osDefault": "Windows default",
+    "disconnected": "not currently connected",
+    "silentPrint": "Print silently without dialog (when connected)",
+    "defaultTagLayout": "Default jewelry tag layout",
+    "scannerBeep": "Play audio beep on barcode scan",
+    "saveButton": "Save printer settings",
+    "saving": "Saving…",
+    "saved": "Printer settings saved on this workstation.",
+    "refreshPrinters": "Refresh printer list",
+    "errors": {
+      "invalid_printer_routing": "Invalid printer selection.",
+      "authorization_denied": "Sign in as owner to change printer settings.",
+      "printer_routing_unavailable": "Printer settings could not be loaded or saved."
+    }
+  },
+  "jewelryTags": {
+    "title": "Print jewelry barcode tag",
+    "layout": "Tag paper / label format",
+    "symbology": "Barcode type",
+    "startSlot": "A4 start slot (0–29)",
+    "layouts": {
+      "thermal_rattail": "Thermal rat-tail label (88.9 × 11 mm)",
+      "a4_sheet": "A4 sticker sheet (30-up, 3 × 10)"
+    },
+    "symbologies": {
+      "qr": "QR code (recommended)",
+      "code128": "Code-128 linear barcode"
+    },
+    "printButton": "Print tag",
+    "printing": "Preparing tag…",
+    "printed": "Tag sent to printer.",
+    "cancelled": "Tag print cancelled.",
+    "selectItem": "Select item for tag printing",
+    "selectedCount": "{{count}} item(s) selected for tag printing",
+    "printSelected": "Print selected tags",
+    "clearSelection": "Clear selection"
+  },
+  "csvExport": {
+    "button": "Export CSV (Excel)",
+    "exporting": "Exporting…",
+    "saved": "Exported {{count}} row(s) to {{fileName}}.",
+    "errors": {
+      "invalid_export_request": "Check export filter dates.",
+      "authorization_denied": "Owner sign-in is required to export CSV records.",
+      "export_unsafe_destination": "Choose a destination folder outside the POS database profile.",
+      "export_storage_unavailable": "Unable to write CSV export file."
+    }
+  },
+  "inventoryImport": {
+    "singleMode": "Single item",
+    "bulkMode": "Bulk opening stock CSV",
+    "title": "Bulk opening stock CSV import",
+    "hint": "Download the Excel-safe CSV template, fill items using either gram or Kyattha/Pae/Yway columns, verify every row below, then commit atomically with your owner passphrase.",
+    "downloadTemplate": "Save CSV template",
+    "templateSaved": "Template saved to {{fileName}}.",
+    "chooseFile": "Load CSV file",
+    "pasteLabel": "Or paste CSV rows here",
+    "summary": "Preview: {{valid}} valid row(s), {{errors}} error(s).",
+    "autoTag": "Auto (G-…)",
+    "rowValid": "Ready",
+    "columns": {
+      "row": "Row",
+      "title": "Item title",
+      "purity": "Purity",
+      "tag": "Tag code",
+      "status": "Validation"
+    },
+    "confirmBatch": "I reviewed all {{count}} item(s) and confirm they belong to opening shop stock.",
+    "importButton": "Owner: import {{count}} item(s)",
+    "importing": "Importing…",
+    "importedSummary": "Imported {{count}} inventory item(s) with short tag codes.",
+    "fatal": {
+      "empty_csv": "CSV contains no item rows.",
+      "csv_too_large": "CSV exceeds the 150 KB single-batch limit. Split into smaller files.",
+      "too_many_rows": "CSV exceeds the 500-row single-batch limit. Split into smaller files.",
+      "invalid_csv_format": "CSV formatting is invalid (check unclosed quotes).",
+      "missing_required_headers": "Required CSV headers (source, title) are missing. Use the official template."
+    }
+  },
+  "shopExpenses": {
+    "title": "Daily shop expenses",
+    "hint": "Structured operational expenses (utilities, packaging, security, staff meals, etc.). Cash expenses deduct automatically from Daily Books expected cash.",
+    "category": "Expense category",
+    "payee": "Payee / vendor (optional)",
+    "note": "Expense description / note",
+    "cash": "Cash (MMK)",
+    "mmqr": "MMQR (MMK)",
+    "bank": "Bank transfer (MMK)",
+    "provider": "Electronic provider (if MMQR/Bank > 0)",
+    "prepareButton": "Prepare expense",
+    "pendingTitle": "Review prepared expense before saving",
+    "confirmReview": "I verified the category, amount, payment split, and payee.",
+    "commitButton": "Confirm & save expense",
+    "abandonButton": "Cancel prepared expense",
+    "savedNotice": "Saved shop expense {{reference}}.",
+    "dayTotal": "Expenses on {{date}}: {{amount}} MMK",
+    "empty": "No structured shop expenses recorded for this date.",
+    "cashOutLabel": "Structured shop expenses (cash)",
+    "totalLabel": "Total structured shop expenses",
+    "categoryBreakdownTitle": "Expenses by category",
+    "columns": {
+      "reference": "Ref",
+      "category": "Category",
+      "payee": "Payee",
+      "note": "Note",
+      "total": "Total"
+    },
+    "errors": {
+      "invalid_expense_input": "Check category, description, payment total (> 0 MMK), and provider for MMQR/bank.",
+      "expense_disabled": "Shop expenses require active live or sales-lab posting.",
+      "expense_pending": "Complete or cancel the existing prepared expense first.",
+      "expense_conflict": "This expense request conflicts with a saved record.",
+      "expense_date_changed": "Business date changed. Reload Daily Books before recording expenses.",
+      "expense_storage_unavailable": "Expense storage could not be verified.",
+      "expense_clock_blocked": "System clock moved backwards. Verify Windows time before saving.",
+      "authorization_denied": "Owner authorization is required for shop expenses."
+    }
+  },
+  "scaleCapture": {
+    "toggle": "Capture from digital gram scale (paste / USB-HID)",
+    "placeholder": "Focus here & press Print on scale, or paste e.g. 16.329 g",
+    "apply": "Apply grams",
+    "errors": {
+      "empty": "No scale readout entered.",
+      "unstable": "Scale reading is marked unstable. Wait for a steady reading.",
+      "overload": "Scale reported overload or error.",
+      "negative_or_zero": "Weight must be greater than zero.",
+      "unsupported_unit": "Only gram (g) readouts are accepted; switch the scale to grams.",
+      "excess_precision": "More than 3 decimal places (0.001 g) cannot be silently rounded.",
+      "unrecognized": "Could not read a valid gram value from that scale frame."
+    }
+  },
+  "mediaPhoto": {
+    "title": "Item / collateral photo (local)",
+    "alt": "Compressed local item photo",
+    "empty": "No photo attached yet.",
+    "upload": "Attach photo",
+    "replace": "Replace photo",
+    "remove": "Remove photo",
+    "saving": "Compressing & saving…",
+    "errors": {
+      "invalid_media_input": "Choose a valid JPEG, PNG, or WebP image file.",
+      "media_too_large": "Image could not be compressed under the 64 KB backup-safe limit.",
+      "media_quota_exceeded": "Local photo storage limit (24 MB) reached.",
+      "media_target_not_found": "Target item or pawn contract was not found.",
+      "authorization_denied": "Owner sign-in is required to attach or remove photos.",
+      "media_storage_unavailable": "Local photo storage is unavailable."
+    }
   }
 }
